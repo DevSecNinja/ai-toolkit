@@ -40,7 +40,8 @@ jobs:
       lychee-version: "0.24.2"
       # Root-relative links (/docs/apm.md) resolve from the repo root, as on
       # GitHub. The commit-and-release skill uses github.com/OWNER/REPO as
-      # example URLs.
+      # example URLs. lychee-action evaluates args in a shell (github.workspace
+      # is empty here).
       args: >-
-        --root-dir ${{ github.workspace }}
+        --root-dir "$GITHUB_WORKSPACE"
         --exclude '^https://github\.com/OWNER/REPO/'
