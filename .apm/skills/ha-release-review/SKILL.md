@@ -42,6 +42,7 @@ Use it to do the heavy lifting for sections 1–3, then verify its candidates wi
    - `NEW_MAJOR: no (...)` → already current or patch-only; follow section 1's table.
    - `LIKELY_AFFECTS_YOU` → candidates only. Confirm each with targeted live checks (Spook `find_usages`, templates, config entries) and label confirmed / possibly / not applicable.
    - `CHECK_ENTITY_PLATFORM` → only a generic platform matched (cover, event, …); usually not applicable unless the named integration is in use.
+   - `GENERAL_CHANGES` → breaking changes that link no integration (e.g. Core, authentication, recorder). They can affect any install, so review each one against the live setup.
    - `NO_MATCH` → integrations not detected; mention only if detection could be wrong (e.g. a disabled entry).
    - `HEADLINE SECTIONS`, `IMPROVEMENTS TO YOUR INTEGRATIONS`, `NEW INTEGRATIONS` → raw material for enhancements and coolest features; read the full blog section before recommending.
    - `release notes NOT FOUND` → fall back to the blog/GitHub release in section 2.

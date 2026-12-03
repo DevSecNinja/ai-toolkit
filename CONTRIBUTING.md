@@ -118,7 +118,7 @@ What runs on **pre-commit**:
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_renovate_prs.py'`
   — exercises the Renovate helper with offline GitHub fixtures.
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_ha_skills.py'`
-  — exercises the Home Assistant skill helpers offline (blueprint checks skip without PyYAML).
+  — exercises the Home Assistant skill helpers offline (blueprint checks skip without PyYAML locally; CI installs it and sets `HA_SKILLS_REQUIRE_YAML=1` so they always run).
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_release_please_config.py'`
   — checks release-please can still find and bump the version in `apm.yml`.
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_manifest.py'`

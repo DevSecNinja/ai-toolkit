@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -26,6 +27,8 @@ rr = load("release_review", SKILLS / "ha-release-review" / "scripts" / "release_
 try:
     import yaml  # noqa: F401
 except ImportError:
+    if os.environ.get("HA_SKILLS_REQUIRE_YAML") == "1":
+        raise
     cb = None
 else:
     cb = load("compare_blueprints", SKILLS / "ha-blueprint-updates" / "scripts" / "compare_blueprints.py")
@@ -51,6 +54,10 @@ The [cover](/integrations/cover) platform changed.
 
 {% details "Unused" %}
 The [Foo][foo] integration changed.
+{% enddetails %}
+
+{% details "Authentication" %}
+Long-lived tokens now expire.
 {% enddetails %}
 
 [hue]: /integrations/hue
@@ -147,6 +154,8 @@ class ReleaseReviewTests(unittest.TestCase):
         self.assertIn("LIKELY_AFFECTS_YOU (1)", out)
         self.assertIn("#### Hue  [matched: hue]", out)
         self.assertIn("- Covers [cover]", out)
+        self.assertIn("GENERAL_CHANGES (1)", out)
+        self.assertIn("- Authentication: Long-lived tokens now expire.", out)
         self.assertIn("NO_MATCH (1): Unused", out)
 
 

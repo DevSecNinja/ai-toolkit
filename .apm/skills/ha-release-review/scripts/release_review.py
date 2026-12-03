@@ -177,7 +177,7 @@ def review(y, m, installed, yaml_doms):
     print("\n### BREAKING CHANGES")
     bic = section(md, r"Backward-incompatible changes")
     blocks = re.findall(r'{%\s*details\s+"([^"]+)"\s*%}(.*?){%\s*enddetails\s*%}', bic, flags=re.S)
-    affected, check, rest = [], [], []
+    affected, check, general, rest = [], [], [], []
     for name, text in blocks:
         doms = domains_in(name + text, refmap)
         hit = sorted(x for x in doms if x in used and x not in GENERIC)
@@ -187,6 +187,8 @@ def review(y, m, installed, yaml_doms):
             affected.append((name, hit, custom, text))
         elif generic:
             check.append((name, generic, text))
+        elif not doms:
+            general.append((name, text))
         else:
             rest.append(name)
     print(f"LIKELY_AFFECTS_YOU ({len(affected)}) — confirm usage with live HA before calling it confirmed:")
@@ -199,6 +201,10 @@ def review(y, m, installed, yaml_doms):
           "verify the user has the named integration:")
     for name, generic, text in check:
         print(f"- {name} [{', '.join(generic)}]: {' '.join(clean(text).split())[:300]}")
+    print(f"\nGENERAL_CHANGES ({len(general)}) — no integration linked (Core or cross-cutting); "
+          "may affect any install, review each:")
+    for name, text in general:
+        print(f"- {name}: {' '.join(clean(text).split())[:300]}")
     print(f"\nNO_MATCH ({len(rest)}): {', '.join(rest)}")
 
     print("\n### IMPROVEMENTS TO YOUR INTEGRATIONS")
