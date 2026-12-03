@@ -104,22 +104,47 @@ def domains_in(text, refmap):
     return found
 
 
+PACKAGES_RE = re.compile(r"^\s+packages:\s*!(include_dir_named|include_dir_merge_named|include)\s+(\S+)", re.M)
+
+
+def package_files(base, conf):
+    """(file, key indent) pairs for `homeassistant: packages:` includes, plus gaps."""
+    files, gaps = [], []
+    for kind, target in PACKAGES_RE.findall(conf):
+        path = base / target.strip("'\"")
+        if kind == "include":
+            found = [path] if path.is_file() else []
+        else:
+            found = sorted(path.rglob("*.yaml")) if path.is_dir() else []
+        if not found:
+            gaps.append(f"packages: !{kind} {target} (not found)")
+        # merge_named/include files nest domains under a package name.
+        files += [(f, "  " if kind != "include_dir_named" else "") for f in found]
+    for line in re.findall(r"^\s+packages:.*$", conf, flags=re.M):
+        if not PACKAGES_RE.search(line):
+            gaps.append(f"unsupported packages declaration: {line.strip()}")
+    return files, gaps
+
+
 def yaml_domains(config_dir):
-    """Top-level keys and platform: values from configuration.yaml + packages dir."""
+    """Top-level keys and platform: values from configuration.yaml, packages and integrations/."""
     if not config_dir:
-        return set()
+        return set(), []
     base = Path(config_dir).expanduser()
-    files = [base / "configuration.yaml"] + sorted((base / "integrations").glob("*.yaml"))
+    conf_path = base / "configuration.yaml"
+    conf = conf_path.read_text(errors="ignore") if conf_path.exists() else ""
+    pkgs, gaps = package_files(base, conf)
+    files = [(conf_path, ""), *pkgs] + [(f, "") for f in sorted((base / "integrations").glob("*.yaml"))]
     doms = set()
-    for f in files:
+    for f, indent in files:
         if not f.exists():
             continue
         txt = f.read_text(errors="ignore")
-        doms |= set(re.findall(r"^([a-z_][a-z0-9_]*):", txt, flags=re.M))
+        doms |= set(re.findall(rf"^{indent}([a-z_][a-z0-9_]*):", txt, flags=re.M))
         doms |= set(re.findall(r"^\s*-?\s*platform:\s*([a-z0-9_]+)", txt, flags=re.M))
         if f.parent.name == "integrations":
             doms.add(f.stem)
-    return doms
+    return doms, gaps
 
 
 def review(y, m, installed, yaml_doms):
@@ -178,10 +203,10 @@ def review(y, m, installed, yaml_doms):
 
     print("\n### IMPROVEMENTS TO YOUR INTEGRATIONS")
     imp = section(md, r"Noteworthy improvements to existing integrations", level=3)
-    for name, text in re.findall(r"^- \*\*\[([^\]]+)\]\*\*(.*)$", imp, flags=re.M):
-        dom = refmap.get(name)
-        if dom and dom in used:
-            print(f"- [{dom}] {name} {clean(text)}")
+    for bullet in re.findall(r"^\s*- (.+)$", imp, flags=re.M):
+        hit = sorted(d for d in domains_in(bullet, refmap) if d in used)
+        if hit:
+            print(f"- [{', '.join(hit)}] {' '.join(clean(bullet).split())}")
 
     ui = section(md, r"Now available to set up from the UI", level=3)
     names = [n for n in re.findall(r"^- \*\*\[([^\]]+)\]\*\*", ui, flags=re.M) if refmap.get(n) in yaml_doms]
@@ -190,9 +215,17 @@ def review(y, m, installed, yaml_doms):
 
     print("\n### REMOVED INTEGRATIONS")
     bye = section(md, r"Farewell to the following", level=3)
-    for name, text in re.findall(r"^- \*\*(.+?)\*\*(.*)$", bye, flags=re.M):
-        dom = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
-        flag = "  <-- YOU USE THIS" if dom in used else ""
+    print("(domains are guessed from display names; verify every removal against your domains manually)")
+    for name, text in re.findall(r"^\s*- \*\*(.+?)\*\*(.*)$", bye, flags=re.M):
+        slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+        linked = domains_in(name + text, refmap) & used
+        near = sorted(d for d in used - GENERIC if len(d) > 3 and d != slug and d in slug)
+        if linked or slug in used:
+            flag = f"  <-- YOU USE THIS ({', '.join(sorted(linked | ({slug} & used)))})"
+        elif near:
+            flag = f"  <-- POSSIBLY YOU ({', '.join(near)}; name-based guess)"
+        else:
+            flag = ""
         print(f"- {name} {' '.join(clean(text).split())[:200]}{flag}")
 
     print("\n### NEW INTEGRATIONS")
@@ -214,7 +247,10 @@ def main():
 
     iy, im, ip = parse_version(a.installed)
     stable = json.loads(get(VERSION_URL))
-    latest = stable["homeassistant"].get(a.board) or stable["homeassistant"]["default"]
+    feed = stable["homeassistant"]
+    if a.board not in feed:
+        sys.exit(f"Unknown --board {a.board!r}; stable.json keys: {', '.join(sorted(feed))}")
+    latest = feed[a.board]
     ly, lm, lp = parse_version(latest)
     print(f"INSTALLED: {a.installed}\nLATEST_STABLE ({a.board}): {latest}")
 
@@ -229,8 +265,10 @@ def main():
     installed = set()
     if a.domains_file:
         installed = {x.strip() for x in re.split(r"[,\s]+", Path(a.domains_file).read_text()) if x.strip()}
-    yaml_doms = yaml_domains(a.config_dir)
+    yaml_doms, gaps = yaml_domains(a.config_dir)
     print(f"DOMAINS: {len(installed)} from live HA, {len(yaml_doms)} from YAML backup")
+    for gap in gaps:
+        print(f"YAML_SCAN_GAP: {gap}")
 
     for y, m in targets:
         review(y, m, installed, yaml_doms)

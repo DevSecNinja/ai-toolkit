@@ -27,15 +27,15 @@ Resolve the bundled [helper](scripts/release_review.py) relative to this install
 Use it to do the heavy lifting for sections 1–3, then verify its candidates with live HA. It fetches `stable.json`, works out every monthly release between installed and latest (year boundaries and skipped months included), pulls each post's raw Markdown from `home-assistant/home-assistant.io` (`current` branch; same content as the blog), and matches each backward-incompatible block, improvement, removal and "now UI-configurable" item against the domains you pass in.
 
 1. Read installed Core with HA `system_health` / `get_system_info`.
-2. Write the in-use domains to a temp file: all `get_config_entries` domains (every state, including disabled/ignored) plus entity domains from `render_template` `{{ states | map(attribute='domain') | unique | join(',') }}`.
+2. Create a unique temp file (`domains_file=$(mktemp)`) and write the in-use domains to it: all `get_config_entries` domains (every state, including disabled/ignored) plus entity domains from `render_template` `{{ states | map(attribute='domain') | unique | join(',') }}`.
 3. Run:
 
    ```bash
    python3 "$HELPER" \
-     --installed <core_version> --domains-file /tmp/ha-domains.txt \
+     --installed <core_version> --domains-file "$domains_file" \
      --config-dir "$CONFIG_DIR"   # optional: YAML-configured domains (read-only scan); omit without a backup
    # optional: --release 2026.12 (review one month, e.g. a URL the user gave), --board generic-x86-64
-   rm /tmp/ha-domains.txt
+   rm -f -- "$domains_file"
    ```
 
 4. Interpret the output:
@@ -45,6 +45,8 @@ Use it to do the heavy lifting for sections 1–3, then verify its candidates wi
    - `NO_MATCH` → integrations not detected; mention only if detection could be wrong (e.g. a disabled entry).
    - `HEADLINE SECTIONS`, `IMPROVEMENTS TO YOUR INTEGRATIONS`, `NEW INTEGRATIONS` → raw material for enhancements and coolest features; read the full blog section before recommending.
    - `release notes NOT FOUND` → fall back to the blog/GitHub release in section 2.
+   - `REMOVED INTEGRATIONS` → domains are guessed from display names (`POSSIBLY YOU` is a substring guess), so a removal can be missed when the name and domain differ. Check every listed removal against the in-use domains manually.
+   - `YAML_SCAN_GAP` → part of the YAML config (e.g. an unsupported `packages:` include) was not scanned; treat YAML-only integrations there as unchecked.
 
 The script does not check patch notes, custom/HACS component compatibility, or deprecation deadlines in other docs; cover those per sections 2–3.
 
@@ -58,14 +60,14 @@ The script does not check patch notes, custom/HACS component compatibility, or d
 6. With no explicit version, select the latest verified stable Core patch as review target. A supplied URL identifies a release source to verify, NOT automatically the latest release or an upgrade target. Follow the official release metadata/blog links to establish the actual version, publication, and notes; do not infer availability from a plausible URL, path, or date. If only a URL was supplied, still discover latest stable and distinguish the URL's release from it. Explicitly requested historical releases can be reviewed retrospectively, never recommended as a downgrade.
 7. Apply these decisions, in this order:
 
-   | Evidence / comparison | Required conclusion |
-   |---|---|
-   | Installed version cannot be read | Installed/upgrade delta unknown; do not manufacture a comparison from history or the backup. |
-   | Official availability cannot be verified | Latest/target availability unknown; review only fetched, verified content, with gaps explicit. |
-   | Installed is newer than selected/source release | No downgrade recommendation; explain older source or ahead-of-stable/prerelease status. |
-   | Installed equals latest verified stable | Already current; no upgrade needed. Still review requested features or historical changes, labeled as already available. |
-   | Same year/month, target patch higher | Patch-only update, not a new monthly/"major" release; inspect fixes and any migrations. |
-   | Target year/month higher | New monthly/feature release; review cumulative changes across every crossed month. Separately flag available installed-line patches. |
+   | Evidence / comparison                           | Required conclusion                                                                                                                  |
+   | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+   | Installed version cannot be read                | Installed/upgrade delta unknown; do not manufacture a comparison from history or the backup.                                         |
+   | Official availability cannot be verified        | Latest/target availability unknown; review only fetched, verified content, with gaps explicit.                                       |
+   | Installed is newer than selected/source release | No downgrade recommendation; explain older source or ahead-of-stable/prerelease status.                                              |
+   | Installed equals latest verified stable         | Already current; no upgrade needed. Still review requested features or historical changes, labeled as already available.             |
+   | Same year/month, target patch higher            | Patch-only update, not a new monthly/"major" release; inspect fixes and any migrations.                                              |
+   | Target year/month higher                        | New monthly/feature release; review cumulative changes across every crossed month. Separately flag available installed-line patches. |
 
 If installed prerelease/channel or source disagreement prevents a reliable ordering, state that rather than saying current or safe. Do not recommend unsupported platform availability.
 
@@ -99,7 +101,7 @@ Lead with the qualified conclusion: already current, patch-only update, new mont
 Use a compact table when useful:
 
 | Change and source/version | Affected items and evidence | Status | Impact / required action / deadline / uncertainty |
-|---|---|---|---|
+| ------------------------- | --------------------------- | ------ | ------------------------------------------------- |
 
 Prioritize behavior loss and critical automation risks; distinguish required migrations, future deprecations, existing errors, and optional improvements. With no confirmed findings, say "No confirmed relevant breaking changes found within [coverage]," not "everything is compatible."
 
