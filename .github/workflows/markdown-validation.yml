@@ -79,6 +79,18 @@ jobs:
       - name: Test Renovate helper with offline fixtures
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_renovate_prs.py' -v
 
+      - name: Install PyYAML for the blueprint helper tests
+        env:
+          # renovate: datasource=pypi depName=pyyaml
+          pyyaml_version: "6.0.3"
+        run: python3 -m pip install "pyyaml==${pyyaml_version}"
+
+      - name: Test Home Assistant skill helpers offline
+        # Fail instead of skipping the blueprint tests if PyYAML is missing.
+        env:
+          HA_SKILLS_REQUIRE_YAML: "1"
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_ha_skills.py' -v
+
       - name: Check release-please can bump apm.yml
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_release_please_config.py' -v
 
