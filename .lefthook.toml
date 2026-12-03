@@ -19,6 +19,9 @@ run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests 
 [pre-commit.commands.renovate-helper]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_renovate_prs.py'"
 
+[pre-commit.commands.ha-skill-helpers]
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_ha_skills.py'"
+
 # release-please must be able to bump apm.yml's version (see #204).
 [pre-commit.commands.release-please-config]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_release_please_config.py'"
