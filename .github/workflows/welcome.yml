@@ -1,10 +1,11 @@
 ---
 name: Welcome
 
+# Greets first-time issue authors. Pull requests aren't greeted: since
+# 2026-12-02 GitHub blocks `pull_request_target` on public repositories by
+# default, and a fork's `pull_request` run gets a read-only token that can't
+# comment.
 on:
-  pull_request_target:
-    types:
-      - opened
   issues:
     types:
       - opened
@@ -16,7 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       issues: write
-      pull-requests: write
+      # The action also looks up the author's earlier pull requests.
+      pull-requests: read
     # Skip welcome message for repository owner and bots (including Copilot)
     if: |
       github.actor != github.repository_owner &&
@@ -27,8 +29,8 @@ jobs:
       - name: Welcome new contributor
         uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          issue-message: |
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: |
             👋 Welcome to the AI Toolkit!
 
             Thank you for opening your first issue! We appreciate your contribution to making this collection better.
@@ -38,7 +40,8 @@ jobs:
             - Check if there are similar existing issues
             - Feel free to add more information if needed
 
-          pr-message: |-
+          # Required by the action, though only issues trigger this workflow.
+          pr_message: |-
             🎉 Thank you for your first contribution!
 
             We're excited to have you as part of our community. Your pull request will be reviewed soon.
