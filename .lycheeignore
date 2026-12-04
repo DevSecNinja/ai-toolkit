@@ -1,2 +1,4 @@
 # Example URLs in the commit-and-release skill.
 ^https://github\.com/OWNER/REPO/
+# lobehub.com blocks GitHub runner IPs (403), though the pages load in a browser.
+^https://lobehub\.com/
