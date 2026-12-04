@@ -99,7 +99,6 @@ bash scripts/generate-index.sh   # regenerate INDEX.md + README index (~1s)
   `workflow_dispatch`), calls the central `DevSecNinja/.github` reusable workflow
   to open/update a release PR. Merging it bumps `apm.yml` (via the config's
   `extra-files`) + `CHANGELOG.md`, tags `vX.Y.Z`, and publishes the GitHub Release.
-- **Welcome** (`welcome.yml`): greets first-time contributors.
 
 ## Adding or modifying a primitive
 
