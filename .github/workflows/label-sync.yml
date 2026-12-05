@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   label-sync:
-    uses: DevSecNinja/.github/.github/workflows/label-sync.yml@eadb4f166f27d0864147189741c7596560be39dd # v3.6.0
+    uses: DevSecNinja/.github/.github/workflows/label-sync.yml@e28a49a14d4530962b165e0d35a8a331b2b42f23 # v3.7.1
     permissions:
       contents: read
       issues: write

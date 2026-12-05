@@ -82,7 +82,7 @@ jobs:
       - name: Install PyYAML for the blueprint helper tests
         env:
           # renovate: datasource=pypi depName=pyyaml
-          pyyaml_version: "6.0.3"
+          pyyaml_version: "6.0.4"
         run: python3 -m pip install "pyyaml==${pyyaml_version}"
 
       - name: Test Home Assistant skill helpers offline
@@ -132,7 +132,7 @@ jobs:
         env:
           # Keep in step with apm-materialize.yml and the consumers' pin.
           # renovate: datasource=pypi depName=apm-cli
-          apm_cli_version: "0.35.1"
+          apm_cli_version: "0.36.1"
         run: |
           python3 -m pip install --user "apm-cli==${apm_cli_version}"
           echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
