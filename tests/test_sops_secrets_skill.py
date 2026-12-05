@@ -30,10 +30,13 @@ class SopsSecretsSkillTest(unittest.TestCase):
         # Report only the filename and violation type, never the matched text.
         for path in FILES:
             text = read(path)
-            self.assertIsNone(re.search(r"AGE-SECRET-KEY-[A-Z0-9]{8,}", text), f"{path.name}: Age secret key")
-            self.assertIsNone(re.search(r"age1[a-z0-9]{50,}", text), f"{path.name}: Age recipient")
+            # Assert booleans: assertIsNone would print the matched secret via repr.
+            has_key = re.search(r"AGE-SECRET-KEY-[A-Z0-9]{8,}", text) is not None
+            self.assertFalse(has_key, f"{path.name}: Age secret key")
+            has_recipient = re.search(r"age1[a-z0-9]{50,}", text) is not None
+            self.assertFalse(has_recipient, f"{path.name}: Age recipient")
             for ref in re.findall(r"op://[^\s`\"',]*", text):
-                ok = re.fullmatch(r"op://<[a-z-]+>/<[a-z-]+>/<[a-z-]+>", ref) or ref == "op://"
+                ok = re.fullmatch(r"op://<[a-z-]+>/<[a-z-]+>/<[a-z-]+>", ref) is not None or ref == "op://"
                 self.assertTrue(ok, f"{path.name}: non-placeholder op:// reference")
 
     def test_safety_rules_present(self):

@@ -47,8 +47,12 @@ authenticated account and an unlocked 1Password Desktop with CLI integration.
 - **macOS/Linux:** SOPS-native `SOPS_AGE_KEY_CMD='op read "op://<vault>/<item>/<field>"'`.
   SOPS invokes the executable itself; do not shell-evaluate the value yourself.
   Prefix each SOPS or helper invocation with the assignment (a bare assignment
-  is not exported and later commands will not inherit it), or export it and
-  `unset` it afterwards:
+  is not exported and later commands will not inherit it). A prefix applies to
+  that one command only, so it never overwrites a `SOPS_AGE_KEY_CMD` already set
+  in the session. Make sure shell tracing (`set -x`) is off first, because the
+  shell would print the assignment, including the reference, before any
+  redirect applies. If you must export it instead, do it in a subshell
+  (`( export ...; sops ... )`) so the session's existing value is untouched.
 
   ```sh
   SOPS_AGE_KEY_CMD='op read "op://<vault>/<item>/<field>"' sops decrypt ... 2>/dev/null >/dev/null
@@ -105,7 +109,7 @@ Windows under `%APPDATA%\Code\User\History` and `%TEMP%\<digits>\`). Before
 editing, require a `workbench.localHistory.exclude` pattern that matches the
 temporary file's actual name, which follows the target's filename (shown
 here for `secret*.sops.env`; adapt it for other names such as
-`credentials.env`), in the workspace or user settings:
+`prod.sops.env`), in the workspace or user settings:
 
 ```json
 "workbench.localHistory.exclude": {
