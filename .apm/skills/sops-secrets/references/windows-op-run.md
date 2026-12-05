@@ -6,20 +6,28 @@ repository root. `<vault>`, `<item>`, `<field>`, `<target>` and `REQUIRED_VAR`
 are placeholders supplied by the user; never print or commit a real reference.
 
 ```powershell
-$envFile = Join-Path $env:TEMP 'sops-age.env'
-Set-Content -Path $envFile -Value 'SOPS_AGE_KEY=op://<vault>/<item>/<field>'
+$envFile = $null
+$prevSopsBin = $env:SOPS_BIN
+$prevSopsEditor = $env:SOPS_EDITOR
 $gitBash = 'C:\Program Files\Git\bin\bash.exe'
 try {
+    # A unique file per invocation, created inside the cleanup scope.
+    $envFile = (New-TemporaryFile).FullName
+    Set-Content -Path $envFile -Value 'SOPS_AGE_KEY=op://<vault>/<item>/<field>'
     $sops = mise which sops
     $env:SOPS_BIN = $sops -replace '\\', '/'
     # Preferred: non-editor flow through the repository's scripts.
     op run --env-file=$envFile -- $gitBash scripts/validate-sops-secrets.sh <target> REQUIRED_VAR
-    # Fallback for human edits only (temporary plaintext editor file):
+    # Fallback for human edits only (temporary plaintext editor file). Omit
+    # --input-type/--output-type for recognized extensions; for a custom
+    # filename pass the file's real format (dotenv, yaml, json, ...).
     # $env:SOPS_EDITOR = 'code --wait'
-    # op run --env-file=$envFile -- $sops edit --input-type dotenv --output-type dotenv <target>
+    # op run --env-file=$envFile -- $sops edit <target>
 } finally {
-    Remove-Item $envFile -ErrorAction SilentlyContinue
-    Remove-Item Env:SOPS_BIN, Env:SOPS_EDITOR -ErrorAction SilentlyContinue
+    if ($envFile) { Remove-Item -LiteralPath $envFile -ErrorAction SilentlyContinue }
+    # Restore any pre-existing values; remove only what was previously unset.
+    if ($null -eq $prevSopsBin) { Remove-Item Env:SOPS_BIN -ErrorAction SilentlyContinue } else { $env:SOPS_BIN = $prevSopsBin }
+    if ($null -eq $prevSopsEditor) { Remove-Item Env:SOPS_EDITOR -ErrorAction SilentlyContinue } else { $env:SOPS_EDITOR = $prevSopsEditor }
 }
 ```
 
@@ -31,8 +39,10 @@ no-output check).
 ## Rules
 
 - `op run` injects `SOPS_AGE_KEY` only into the child process and masks it in
-  output. The env file holds only the `op://` pointer, never the key. Delete it
-  in `finally`, never print or commit it, and never leave it behind.
+  output. The env file holds only the `op://` pointer, never the key. Use a
+  unique file per invocation (never a fixed name, so concurrent sessions
+  cannot overwrite or delete each other's file), create it inside the `try`,
+  delete only that file in `finally`, and never print, commit or leave it behind.
 - Each wrapped command can read 1Password. The advance disclosure still
   applies: access is read-only, and the prompt grants CLI access broadly.
 - Use Git Bash by full path (`C:\Program Files\Git\bin\bash.exe`). Plain `bash`
@@ -42,8 +52,9 @@ no-output check).
   `SOPS_BIN` may carry only that path; the forward-slash form is for Git Bash
   compatibility. Do not repurpose it for anything else.
 - Run from the repository root so relative target paths resolve.
-- Remove the env file and every environment variable you set in a `finally`
-  block so later commands in the same session do not inherit them.
+- Remove the env file in a `finally` block and restore `SOPS_BIN` / `SOPS_EDITOR`
+  to their previous values (removing them only if they were unset), so later
+  commands in the same session neither inherit nor lose them.
 - `sops edit` still uses a SOPS-owned plaintext temp file; apply the VS Code
   Local History exclusion and cleanup from the main skill.
 

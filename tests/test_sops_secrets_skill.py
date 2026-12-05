@@ -27,12 +27,14 @@ class SopsSecretsSkillTest(unittest.TestCase):
             self.assertIn(f"  - {target}", front)
 
     def test_no_real_secrets_or_references(self):
+        # Report only the filename and violation type, never the matched text.
         for path in FILES:
             text = read(path)
-            self.assertNotRegex(text, r"AGE-SECRET-KEY-[A-Z0-9]{8,}", path.name)
-            self.assertNotRegex(text, r"age1[a-z0-9]{50,}", path.name)
-            for ref in re.findall(r"op://[^\s`]+", text):
-                self.assertRegex(ref, r"^op://<[a-z-]+>/<[a-z-]+>/<[a-z-]+>", f"{path.name}: {ref}")
+            self.assertIsNone(re.search(r"AGE-SECRET-KEY-[A-Z0-9]{8,}", text), f"{path.name}: Age secret key")
+            self.assertIsNone(re.search(r"age1[a-z0-9]{50,}", text), f"{path.name}: Age recipient")
+            for ref in re.findall(r"op://[^\s`\"',]*", text):
+                ok = re.fullmatch(r"op://<[a-z-]+>/<[a-z-]+>/<[a-z-]+>", ref) or ref == "op://"
+                self.assertTrue(ok, f"{path.name}: non-placeholder op:// reference")
 
     def test_safety_rules_present(self):
         text = read(SKILL)
@@ -54,7 +56,9 @@ class SopsSecretsSkillTest(unittest.TestCase):
             r"C:\Program Files\Git\bin\bash.exe",
             "mise which sops",
             "} finally {",
-            "Remove-Item $envFile",
+            "Remove-Item -LiteralPath $envFile",
+            "New-TemporaryFile",
+            "$prevSopsBin",
             "WSL",
         ):
             self.assertIn(phrase, text)

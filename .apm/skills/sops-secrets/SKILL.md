@@ -46,6 +46,18 @@ authenticated account and an unlocked 1Password Desktop with CLI integration.
 
 - **macOS/Linux:** SOPS-native `SOPS_AGE_KEY_CMD='op read "op://<vault>/<item>/<field>"'`.
   SOPS invokes the executable itself; do not shell-evaluate the value yourself.
+  Prefix each SOPS or helper invocation with the assignment (a bare assignment
+  is not exported and later commands will not inherit it), or export it and
+  `unset` it afterwards:
+
+  ```sh
+  SOPS_AGE_KEY_CMD='op read "op://<vault>/<item>/<field>"' sops decrypt ... 2>/dev/null >/dev/null
+  ```
+
+  When no identity works, SOPS can echo the full `SOPS_AGE_KEY_CMD` value in
+  its error output. Discard or filter SOPS stderr for key-access commands
+  (`2>/dev/null`, keeping the exit status) and report a generic failure
+  instead of relaying the raw error.
 - **Windows:** `SOPS_AGE_KEY_CMD` does not work with `sops.exe`. Use a temp env
   file containing `SOPS_AGE_KEY=op://<vault>/<item>/<field>` and run the
   command through `op run --env-file=<temp> -- <command>`. The full recipe,
@@ -63,7 +75,8 @@ Prefer flows that never open a plaintext editor file:
 1. Put non-secret structure in the dotenv file and give every random value the
    plaintext sentinel `GENERATE`, then encrypt it in place.
 2. Fill each sentinel with a generator script that pipes the value to
-   `sops set --value-stdin` (JSON-encoded) so it never appears in arguments,
+   `sops set --value-stdin` (JSON-encoded; requires SOPS 3.11.0 or later,
+   check `sops --version`) so it never appears in arguments,
    history, logs or plaintext files. Fill only variables whose decrypted value
    is exactly `GENERATE`, preserve existing values, and write through an
    encrypted temporary file that replaces the target only after SOPS verifies it.
@@ -79,12 +92,20 @@ writes a temporary plaintext editor file outside the repository, so this is
 not an in-memory operation.
 
 ```sh
-SOPS_EDITOR='code --wait' sops edit --input-type dotenv --output-type dotenv "<target>"
+SOPS_EDITOR='code --wait' sops edit "<target>"
 ```
 
+SOPS infers the format from recognized extensions (`.yaml`, `.json`, `.env`,
+`.ini`). For a custom filename, pass matching `--input-type` and
+`--output-type` (`dotenv`, `yaml`, `json`, ...) for the file's real format;
+never force `dotenv` on a YAML or JSON target.
+
 VS Code Local History can keep a plaintext copy of that temporary file (on
-Windows under `%APPDATA%\Code\User\History` and `%TEMP%\<digits>\`). Exclude
-the files in the workspace or user settings:
+Windows under `%APPDATA%\Code\User\History` and `%TEMP%\<digits>\`). Before
+editing, require a `workbench.localHistory.exclude` pattern that matches the
+temporary file's actual name, which follows the target's filename (shown
+here for `secret*.sops.env`; adapt it for other names such as
+`credentials.env`), in the workspace or user settings:
 
 ```json
 "workbench.localHistory.exclude": {
@@ -94,11 +115,13 @@ the files in the workspace or user settings:
 }
 ```
 
-The exclude only applies when the file opens in a window that uses those
-settings. After every edit, check the History folder and delete any entry
-folder whose `entries.json` `resource` points at the SOPS temporary file,
-without printing its contents. Remove temp files and environment variables in
-a `finally` block (or equivalent).
+If no pattern matches the target's name, add one first, or temporarily
+disable Local History in the editing window; cleanup afterwards does not
+protect an interrupted edit. The exclude only applies when the file opens in
+a window that uses those settings. After every edit, check the History folder
+and delete any entry folder whose `entries.json` `resource` points at the
+SOPS temporary file, without printing its contents. Remove temp files and
+environment variables in a `finally` block (or equivalent).
 
 ## Validate
 
