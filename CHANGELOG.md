@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.13.0](https://github.com/DevSecNinja/ai-toolkit/compare/v0.12.0...v0.13.0) (2026-12-07)
+
+
+### Features
+
+* **skills:** add generic sops-secrets skill ([#299](https://github.com/DevSecNinja/ai-toolkit/issues/299)) ([c7ffd68](https://github.com/DevSecNinja/ai-toolkit/commit/c7ffd689a8d73e7aa486805bd6274d5a0f0803bc))
+* **skills:** add Home Assistant release-review and blueprint-update skills ([#287](https://github.com/DevSecNinja/ai-toolkit/issues/287)) ([0ba3d4f](https://github.com/DevSecNinja/ai-toolkit/commit/0ba3d4f571a09f3d650bfac0dd9c33f1dd75d2ea))
+
+
+### Bug Fixes
+
+* **ci:** drop the workflow-level write grant from config-sync ([#302](https://github.com/DevSecNinja/ai-toolkit/issues/302)) ([76cfd3c](https://github.com/DevSecNinja/ai-toolkit/commit/76cfd3c65bc459d5f4ba1df57eb40132f24a835f))
+* **ci:** greet first issues only, without pull_request_target ([#292](https://github.com/DevSecNinja/ai-toolkit/issues/292)) ([e7ede15](https://github.com/DevSecNinja/ai-toolkit/commit/e7ede151196d122e903a6a379b41fb462576b492))
+
 ## [0.12.0](https://github.com/DevSecNinja/ai-toolkit/compare/v0.11.1...v0.12.0) (2026-11-23)
 
 
