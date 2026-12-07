@@ -67,12 +67,14 @@ API-only commits use the GitHub-signed path under "Signed commits".
   all findings resolved. Public repos: request a Copilot review right after
   opening the PR (`gh pr edit <n> --add-reviewer @copilot`), address its
   threads, and re-request it after pushing fixes. The PR isn't ready until a
-  Copilot review covers its current head commit. Another review bot (such as
-  CodeRabbit) doesn't replace it. Private repos: use the local code-review agent
-  instead, because Copilot reviews run on Actions minutes, and note its result
-  in the PR body. Ask CodeRabbit at most once and don't retry when it's
-  rate-limited. Re-check unresolved threads from all bots right before calling a
-  PR ready.
+  Copilot review covers its current head commit. A review whose body says
+  Copilot encountered an error and was unable to review doesn't count:
+  re-request it and wait for a real review of the current head. Another review
+  bot (such as CodeRabbit) doesn't replace it. Private repos: use the local
+  code-review agent instead, because Copilot reviews run on Actions minutes, and
+  note its result in the PR body. Ask CodeRabbit at most once and don't retry
+  when it's rate-limited. Re-check unresolved threads from all bots right before
+  calling a PR ready.
 - Don't merge a PR unless the repository owner has allowed it.
 - Never recommend merging a PR, especially a bot PR, based on its title. Inspect
   the actual diff, summarize what it changes, and flag unexpected deletions or
