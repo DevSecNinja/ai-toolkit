@@ -101,7 +101,8 @@ bash scripts/generate-index.sh   # regenerate INDEX.md + README index (~1s)
   to open/update a release PR. Merging it bumps `apm.yml` (via the config's
   `extra-files`) + `CHANGELOG.md`, tags `vX.Y.Z`, and publishes the GitHub Release.
 - **Pages** (`pages.yml`): on push to `main` that touches `site/**` (or
-  `workflow_dispatch`), uploads only `site/` and deploys it to GitHub Pages at
+  `workflow_dispatch`), calls the central `DevSecNinja/.github` reusable Pages
+  workflow, which uploads only `site/` and deploys it to GitHub Pages at
   `https://devsecninja.github.io/ai-toolkit/`. The pages are self-contained HTML
   with no build step.
 

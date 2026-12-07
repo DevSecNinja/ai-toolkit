@@ -1,12 +1,13 @@
 ---
 name: Pages
 
-# Publishes the static pages under site/ to GitHub Pages, e.g.
+# Publishes the static pages under site/ to GitHub Pages through the central
+# reusable workflow in DevSecNinja/.github, e.g.
 # site/cowork-personal-assistant/index.html is served at
 # https://devsecninja.github.io/ai-toolkit/cowork-personal-assistant/.
 # Only site/ is uploaded, so nothing else in the repo becomes public on Pages.
-# There is no build step: the pages are self-contained HTML files. Pages must be
-# set to deploy from GitHub Actions (build_type: workflow) in the repo settings.
+# The pages are self-contained HTML: no install, test or build step. Pages must
+# be set to deploy from GitHub Actions (build_type: workflow) in the repo settings.
 
 on:
   push:
@@ -19,39 +20,26 @@ on:
 
 permissions: {}
 
-# One deployment at a time; never cancel a Pages deploy that's in progress.
+# Never cancel a running Pages deploy; a newer push queues behind it.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Upload site
-    runs-on: ubuntu-latest
+  pages:
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@56abff363111ceb649936346e3c971ccfad39e70 # v6.0.0
+    # The reusable workflow's Cloudflare and preview jobs declare these too and
+    # GitHub validates them at startup, though only the GitHub Pages job runs here.
     permissions:
-      contents: read # Read the repo to upload site/.
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: site
-
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write # Deploy the uploaded artifact to Pages.
-      id-token: write # Prove the deployment's origin to Pages with an OIDC token.
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      contents: read
+      deployments: write
+      id-token: write
+      issues: write
+      pages: write
+      pull-requests: write
+    with:
+      artifact-path: site
+      # No Node.js: clear the default `npm ci`.
+      install-command: ""
+      # GitHub Pages only: no Cloudflare previews (on by default).
+      cloudflare-preview: false
