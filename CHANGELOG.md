@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/DevSecNinja/ai-toolkit/compare/v0.13.0...v0.13.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **conventions:** an errored Copilot review doesn't count as a review ([9feb77c](https://github.com/DevSecNinja/ai-toolkit/commit/9feb77c8057c1ef0ee64bd2ccaf3d3e5dadb9d68))
+
 ## [0.13.0](https://github.com/DevSecNinja/ai-toolkit/compare/v0.12.0...v0.13.0) (2026-12-07)
 
 
