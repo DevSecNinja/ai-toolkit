@@ -53,6 +53,7 @@ in native APM format. `INDEX.md` and the README index are **generated from**
 ├── tests/
 │   └── validate-prompts.sh     # Validates .apm/ primitives + .github/prompts
 ├── docs/apm.md                 # APM producer guide
+├── site/                       # Static pages published to GitHub Pages (not in the APM package)
 ├── README.md                   # Main docs (contains auto-generated index)
 ├── INDEX.md                    # Standalone index (auto-generated)
 ├── PROMPT_TEMPLATE.md          # Frontmatter template for new primitives
@@ -99,6 +100,12 @@ bash scripts/generate-index.sh   # regenerate INDEX.md + README index (~1s)
   `workflow_dispatch`), calls the central `DevSecNinja/.github` reusable workflow
   to open/update a release PR. Merging it bumps `apm.yml` (via the config's
   `extra-files`) + `CHANGELOG.md`, tags `vX.Y.Z`, and publishes the GitHub Release.
+- **Pages** (`pages.yml`): on push to `main` that touches `site/**` or
+  `.github/workflows/pages.yml` (or `workflow_dispatch`), calls the central
+  `DevSecNinja/.github` reusable Pages workflow, which uploads only `site/` and
+  deploys it to GitHub Pages. Each page is served from its folder, e.g.
+  `https://devsecninja.github.io/ai-toolkit/cowork-personal-assistant/`; there's
+  no root landing page. The pages are self-contained HTML with no build step.
 
 ## Adding or modifying a primitive
 

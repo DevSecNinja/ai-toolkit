@@ -1,0 +1,45 @@
+---
+name: Pages
+
+# Publishes the static pages under site/ to GitHub Pages through the central
+# reusable workflow in DevSecNinja/.github, e.g.
+# site/cowork-personal-assistant/index.html is served at
+# https://devsecninja.github.io/ai-toolkit/cowork-personal-assistant/.
+# Only site/ is uploaded, so nothing else in the repo becomes public on Pages.
+# The pages are self-contained HTML: no install, test or build step. Pages must
+# be set to deploy from GitHub Actions (build_type: workflow) in the repo settings.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+# Never cancel a running Pages deploy; a newer push queues behind it.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@56abff363111ceb649936346e3c971ccfad39e70 # v6.0.0
+    # GitHub validates every permission the reusable workflow's jobs declare at
+    # startup, so the Cloudflare-only grants are needed though those jobs never run.
+    permissions:
+      contents: read
+      deployments: write # Cloudflare deploys only; skipped here.
+      id-token: write # Pages deploy: OIDC token proving the deployment's origin.
+      issues: write # Cloudflare preview comments only; skipped here.
+      pages: write # Pages deploy: publish the uploaded site/ artifact.
+      pull-requests: write # Cloudflare preview comments only; skipped here.
+    with:
+      artifact-path: site
+      # No Node.js: clear the default `npm ci`.
+      install-command: ""
+      # GitHub Pages only: no Cloudflare previews (on by default).
+      cloudflare-preview: false

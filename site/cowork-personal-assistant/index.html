@@ -1,0 +1,665 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>My Personal Assistant in Copilot Cowork (AI-generated)</title><meta name="description" content="How Jean-Paul van Ravensberg set up a Personal Assistant project in Copilot Cowork: project context, skills, automations, and prompts to build your own. Public version. AI-generated."><style>/* Presentation-site kit: site.css
+   Jean-Paul's style: white ground, Segoe, purple #3D00AD titles, deep purple cover, lavender cards.
+   Tones t1-t7 colour tiles, events and mails (data-tone="N" / class "tN"); s1-s3 colour status pills.
+   AI-generated \0000B7 My Personal Assistant in Copilot Cowork \0000B7 Jean-Paul van Ravensberg \0000B7 7 December 2026 is filled in by build_kit.page(). Keep logical properties and the dark-mode block. */
+:root{
+  --brand:#3D00AD; --brand-strong:#2A0079; --violet:#6B2BFF; --magenta:#B4239E; --teal:#00796B;
+  --ink:#17122B; --ink-2:#38314F; --muted:#5E5878; --line:#E4DEF4; --line-2:#D5CCEE;
+  --bg:#FFFFFF; --bg-soft:#F8F6FE; --card:#FFFFFF; --lavender:#F2EDFF; --lavender-2:#E6DCFF;
+  --s1:#0B6B4C; --s1-bg:#DDF4EA; --s2:#8A4B00; --s2-bg:#FFF0DA; --s3:#1E4FB8; --s3-bg:#E5EDFF;
+  --hero-a:#14003F; --hero-b:#3D00AD; --hero-c:#7A2CF0; --hero-ink:#FFFFFF; --hero-soft:rgba(255,255,255,.78); --hero-glass:rgba(255,255,255,.08); --hero-line:rgba(255,255,255,.18);
+  --t1:#3D00AD; --t2:#00796B; --t3:#B4239E; --t4:#1E4FB8; --t5:#8A4B00; --t6:#5E5878; --t7:#A4262C;
+  --shadow:0 1px 2px rgba(23,18,43,.06),0 10px 30px rgba(61,0,173,.08);
+  --shadow-lg:0 2px 6px rgba(23,18,43,.08),0 24px 60px rgba(61,0,173,.16);
+  --radius:20px; --radius-sm:12px;
+  --font:"Segoe Sans Text","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --font-display:"Segoe Sans Display","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  --wrap:1180px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --brand:#BFA6FF; --brand-strong:#D6C7FF; --violet:#9C7BFF; --magenta:#F07CDD; --teal:#5FD3BF;
+    --ink:#F2EEFF; --ink-2:#D9D2F2; --muted:#ABA3CA; --line:#2C2450; --line-2:#3A3066;
+    --bg:#0D0919; --bg-soft:#120D24; --card:#171130; --lavender:#1E1640; --lavender-2:#2A1F57;
+    --s1:#7EE2B8; --s1-bg:#123A2C; --s2:#FFC37A; --s2-bg:#3A2A12; --s3:#A9C1FF; --s3-bg:#18264D;
+    --t1:#BFA6FF; --t2:#5FD3BF; --t3:#F07CDD; --t4:#A9C1FF; --t5:#FFC37A; --t6:#ABA3CA; --t7:#FF9C9C;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+    --shadow-lg:0 2px 6px rgba(0,0,0,.5),0 24px 60px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6;text-rendering:optimizeLegibility}
+a{color:var(--brand)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:3px;border-radius:8px}
+.wrap{max-inline-size:var(--wrap);margin-inline:auto;padding-inline:28px}
+h1,h2,h3,h4{font-family:var(--font-display);line-height:1.12;margin:0;letter-spacing:-.015em}
+h2{font-size:clamp(30px,4vw,46px);font-weight:800;color:var(--brand)}
+h3{font-size:20px;font-weight:700;color:var(--ink)}
+p{margin:0 0 14px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brand);margin-block-end:14px}
+.eyebrow::before{content:"";inline-size:28px;block-size:2px;background:linear-gradient(90deg,var(--brand),var(--magenta));border-radius:2px}
+.lede{font-size:19px;color:var(--ink-2);max-inline-size:760px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+code,kbd,pre{font-family:var(--mono)}
+kbd{display:inline-block;padding:1px 7px;border:1px solid var(--line-2);border-block-end-width:2px;border-radius:6px;font-size:.85em;background:var(--card);color:var(--ink)}
+
+/* top bar */
+.topbar{position:sticky;inset-block-start:0;z-index:50;background:var(--bg);background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-block-end:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:16px;block-size:62px;max-inline-size:1440px}
+.brand{display:flex;align-items:center;gap:10px;margin-inline-end:auto;text-decoration:none;color:var(--ink);font-weight:700;font-family:var(--font-display);white-space:nowrap}
+.brand em{font-style:normal;color:var(--brand)}
+.mark{inline-size:30px;block-size:30px;display:block}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{padding:7px 11px;border-radius:999px;color:var(--ink-2);text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap}
+.nav a:hover{background:var(--lavender);color:var(--brand)}
+.nav a[aria-current="true"]{background:var(--lavender-2);color:var(--brand)}
+.ai-chip{flex:none;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border-radius:999px;color:var(--brand);background:var(--lavender);border:1px solid var(--line-2)}
+.btn-present{flex:none;display:none;align-items:center;gap:8px;font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--hero-b),var(--hero-c));box-shadow:var(--shadow)}
+html.js .btn-present{display:inline-flex}
+.progress{position:fixed;inset-block-start:0;inset-inline-start:0;inline-size:100%;block-size:3px;z-index:60;pointer-events:none}
+.progress span{display:block;block-size:100%;inline-size:0;background:linear-gradient(90deg,var(--violet),var(--magenta))}
+@media (max-width:1280px){.nav{display:none}}
+
+/* sections */
+section{padding-block:96px;position:relative}
+section.alt{background:var(--bg-soft)}
+.section-head{margin-block-end:40px}
+
+/* hero */
+.hero{padding-block:0;color:var(--hero-ink);background:
+  radial-gradient(1200px 600px at 12% -10%,rgba(122,44,240,.55),transparent 60%),
+  radial-gradient(900px 520px at 100% 10%,rgba(180,35,158,.40),transparent 60%),
+  linear-gradient(140deg,var(--hero-a) 0%,var(--hero-b) 55%,#5214D6 100%);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--hero-line) 1px,transparent 1px),linear-gradient(90deg,var(--hero-line) 1px,transparent 1px);background-size:56px 56px;opacity:.22;-webkit-mask-image:radial-gradient(circle at 50% 30%,#000 0,transparent 75%);mask-image:radial-gradient(circle at 50% 30%,#000 0,transparent 75%)}
+.orb{position:absolute;border-radius:50%;filter:blur(40px);opacity:.55;animation:float 14s ease-in-out infinite}
+.orb.o1{inline-size:320px;block-size:320px;background:#8F5BFF;inset-block-start:-80px;inset-inline-end:8%}
+.orb.o2{inline-size:240px;block-size:240px;background:#E14BC4;inset-block-end:40px;inset-inline-start:-60px;animation-delay:-5s}
+.orb.o3{inline-size:180px;block-size:180px;background:#3BC6FF;inset-block-start:40%;inset-inline-end:-40px;opacity:.35;animation-delay:-9s}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(20px,-24px) scale(1.06)}}
+.hero .wrap{position:relative}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:48px;align-items:center;padding-block:88px 40px}
+.kicker{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--hero-soft);padding:6px 12px;border:1px solid var(--hero-line);border-radius:999px;background:var(--hero-glass);margin-block-end:22px}
+.kicker i{inline-size:8px;block-size:8px;border-radius:50%;background:#7CF2C7;box-shadow:0 0 0 4px rgba(124,242,199,.25)}
+.hero h1{font-size:clamp(40px,6vw,72px);font-weight:800;letter-spacing:-.03em;color:var(--hero-ink)}
+.hero h1 .grad{background:linear-gradient(90deg,#FFFFFF,#D9C8FF 40%,#FFB3F0 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:20px;color:var(--hero-soft);margin-block:22px 28px;max-inline-size:620px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-block-end:26px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none;font-size:16px;border:1px solid transparent;cursor:pointer;font-family:inherit}
+.btn.primary{background:#FFFFFF;color:#2A0079;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.btn.ghost{color:#FFFFFF;border-color:var(--hero-line);background:var(--hero-glass)}
+.btn:hover{transform:translateY(-1px)}
+.ai-line{font-size:14px;color:var(--hero-soft);max-inline-size:620px}
+.ai-badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.16);color:#FFFFFF;margin-inline-end:6px}
+.hint{font-size:14px;color:var(--hero-soft);display:none}
+html.js .hint{display:block}
+.hint kbd{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
+
+/* mock window */
+.mock{border-radius:18px;background:rgba(255,255,255,.96);color:#17122B;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(255,255,255,.4);transform:perspective(1400px) rotateY(-6deg) rotateX(3deg);transition:transform .5s ease}
+.mock:hover{transform:perspective(1400px) rotateY(0) rotateX(0)}
+.mock-bar{display:flex;align-items:center;gap:7px;padding:11px 14px;background:#F3F0FB;border-block-end:1px solid #E4DEF4;font-size:12px;color:#5E5878}
+.mock-bar b{inline-size:10px;block-size:10px;border-radius:50%;background:#D9D2EC;display:inline-block}
+.mock-bar span{margin-inline-start:8px;font-weight:600}
+.mock-body{display:grid;grid-template-columns:200px 1fr;min-block-size:330px}
+.mock-side{background:#FAF8FF;border-inline-end:1px solid #ECE7F8;padding:14px 12px;font-size:12.5px}
+.mock-side .lbl{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8A83A6;margin-block:2px 8px}
+.mock-proj{display:flex;align-items:center;gap:8px;font-weight:700;color:#3D00AD;margin-block-end:6px}
+.mock-proj i{inline-size:10px;block-size:10px;border-radius:3px;background:#6B2BFF}
+.mock-task{padding:5px 8px;border-radius:8px;color:#38314F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mock-task.on{background:#E9E1FF;color:#2A0079;font-weight:700}
+.mock-main{padding:16px 16px 12px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.bubble{align-self:flex-end;max-inline-size:88%;background:#3D00AD;color:#fff;padding:10px 12px;border-radius:14px 14px 4px 14px;line-height:1.45}
+.step{display:flex;gap:8px;align-items:flex-start;color:#38314F;line-height:1.4}
+.step svg{flex:none;margin-block-start:2px}
+.step b{color:#17122B}
+.typing{display:inline-flex;gap:4px;align-items:center;padding:8px 10px;background:#F2EDFF;border-radius:12px;inline-size:max-content}
+.typing span{inline-size:6px;block-size:6px;border-radius:50%;background:#6B2BFF;opacity:.4;animation:blink 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.mock-cap{font-size:12px;color:var(--hero-soft);text-align:center;margin-block-start:12px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding-block:8px 72px}
+.stat{padding:20px 22px;border-radius:18px;background:var(--hero-glass);border:1px solid var(--hero-line);backdrop-filter:blur(6px)}
+.stat .num{font-family:var(--font-display);font-size:44px;font-weight:800;line-height:1;color:#FFFFFF}
+.stat .lbl{font-weight:700;margin-block-start:8px;color:#FFFFFF}
+.stat .sub{font-size:13.5px;color:var(--hero-soft)}
+
+/* generic cards */
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.card h3{margin-block-end:8px}
+.card p:last-child{margin-block-end:0}
+.icon{inline-size:44px;block-size:44px;border-radius:14px;display:grid;place-items:center;background:var(--lavender);color:var(--brand);margin-block-end:14px}
+.icon svg{inline-size:24px;block-size:24px}
+.src{display:inline-block;font-size:12px;font-weight:700;color:var(--brand);background:var(--lavender);border-radius:6px;padding:2px 8px;margin-block-start:10px}
+
+/* idea */
+.two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.blocks{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-block-start:26px}
+.block{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.block .icon{margin:0;flex:none;inline-size:40px;block-size:40px}
+.block b{display:block;font-family:var(--font-display);font-size:17px}
+.block span{font-size:14.5px;color:var(--muted);line-height:1.45;display:block}
+.loop svg{inline-size:100%;block-size:auto;display:block}
+.loop .ring{fill:none;stroke:var(--line-2);stroke-width:2;stroke-dasharray:4 10}
+.loop .ring-anim{fill:none;stroke:var(--violet);stroke-width:4;stroke-linecap:round;stroke-dasharray:120 822;animation:spin 7s linear infinite;transform-origin:200px 200px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loop .node{fill:var(--card);stroke:var(--brand);stroke-width:2}
+.loop .num{fill:var(--brand);font:800 20px var(--font-display);text-anchor:middle;dominant-baseline:central}
+.loop .lbl{fill:var(--ink);font:700 15px var(--font);text-anchor:middle}
+.loop .sub{fill:var(--muted);font:500 12.5px var(--font);text-anchor:middle}
+.loop .center-t{fill:var(--brand);font:800 22px var(--font-display);text-anchor:middle}
+.loop .center-s{fill:var(--muted);font:600 13px var(--font);text-anchor:middle}
+.loop figcaption{font-size:13px;color:var(--muted);text-align:center;margin-block-start:6px}
+
+/* steps list */
+.steps{list-style:none;padding:0;margin:0;counter-reset:s;display:grid;gap:12px}
+.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.steps li::before{content:counter(s);flex:none;inline-size:30px;block-size:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(135deg,var(--hero-b),var(--hero-c))}
+.how{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;margin-block-start:28px;align-items:start}
+.note{border-inline-start:4px solid var(--brand);background:var(--lavender);padding:14px 18px;border-radius:0 14px 14px 0;color:var(--ink-2);font-size:15.5px}
+
+/* instructions card */
+.code-card{background:#140C2E;color:#EDE7FF;border-radius:var(--radius);padding:0;overflow:hidden;box-shadow:var(--shadow-lg);border:1px solid #2A1F57}
+.code-head{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#1D1440;font-size:13px;color:#B9AEE0;font-weight:600}
+.code-head b{inline-size:9px;block-size:9px;border-radius:50%;background:#3A2E6B;display:inline-block}
+.code-head .t{margin-inline-start:6px}
+.code-card pre{margin:0;padding:18px 20px;white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.65}
+.code-card .hl{color:#C7B2FF}
+.ctx{display:grid;grid-template-columns:.95fr 1.05fr;gap:28px;align-items:start}
+.ctx-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.ctx-cards .card{padding:18px}
+.ctx-cards .card h3{font-size:17px}
+.ctx-cards .card p{font-size:15px;color:var(--ink-2)}
+.where{margin-block-start:34px}
+table{border-collapse:collapse;inline-size:100%;min-inline-size:560px;font-size:15.5px}
+.table-wrap{border-radius:var(--radius);overflow-x:auto;border:1px solid var(--line);box-shadow:var(--shadow);background:var(--card)}
+th,td{text-align:start;padding:13px 18px;border-block-end:1px solid var(--line);vertical-align:top}
+th{background:var(--lavender);color:var(--brand);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+tr:last-child td{border-block-end:0}
+
+/* skills explorer */
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-block-end:12px}
+.filters .lab{font-size:13px;font-weight:700;color:var(--muted);margin-inline-end:4px}
+.chip{font:inherit;font-size:14px;font-weight:600;padding:7px 13px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--bg)}
+.search{flex:1 1 220px;max-inline-size:320px;margin-inline-start:auto;font:inherit;font-size:15px;padding:9px 14px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);color:var(--ink)}
+.filter-ui{display:none}
+html.js .filter-ui{display:flex}
+.count-line{font-size:14px;color:var(--muted);margin-block:4px 18px;min-block-size:22px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.tile{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;transition:transform .18s ease,box-shadow .18s ease}
+.tile:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.tile::before{content:"";position:absolute;inset-block-start:0;inset-inline:16px;block-size:3px;border-radius:0 0 3px 3px;background:var(--area)}
+.tile{--area:var(--t1)}
+.tile[data-tone="1"]{--area:var(--t1)}.tile[data-tone="2"]{--area:var(--t2)}.tile[data-tone="3"]{--area:var(--t3)}.tile[data-tone="4"]{--area:var(--t4)}.tile[data-tone="5"]{--area:var(--t5)}.tile[data-tone="6"]{--area:var(--t6)}.tile[data-tone="7"]{--area:var(--t7)}
+.tile h3{font-size:16.5px}
+.tile .slug{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tile p{font-size:14.5px;color:var(--ink-2);margin:0;line-height:1.5}
+.tile .meta{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:auto;padding-block-start:6px}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pill.s1{color:var(--s1);background:var(--s1-bg)}
+.pill.s2{color:var(--s2);background:var(--s2-bg)}
+.pill.s3{color:var(--s3);background:var(--s3-bg)}
+.pill.when{color:var(--muted);background:var(--bg-soft);border:1px solid var(--line)}
+.group-title{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:800;font-size:18px;color:var(--ink);margin-block:14px 0}
+.group-title i{inline-size:12px;block-size:12px;border-radius:4px;background:var(--area)}
+html.js .group-title{display:none}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:18px;font-size:13.5px;color:var(--muted)}
+
+/* automations */
+.band{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--card);border:1px dashed var(--line-2);margin-block-end:14px}
+.band .ev{margin:0}
+.band .lab{font-weight:800;color:var(--brand);margin-inline-end:6px;display:flex;align-items:center;gap:8px}
+.pulse{inline-size:10px;block-size:10px;border-radius:50%;background:var(--s1);box-shadow:0 0 0 0 rgba(11,107,76,.5);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(11,107,76,.45)}70%{box-shadow:0 0 0 12px rgba(11,107,76,0)}100%{box-shadow:0 0 0 0 rgba(11,107,76,0)}}
+.week-scroll{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.week{display:grid;grid-template-columns:118px repeat(7,minmax(118px,1fr));min-inline-size:960px}
+.week > div{padding:10px;border-block-end:1px solid var(--line);border-inline-end:1px solid var(--line);min-block-size:64px}
+.week > div:nth-child(8n){border-inline-end:0}
+.week .h{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);background:var(--lavender);min-block-size:auto}
+.week .h.today{background:var(--brand);color:var(--bg)}
+.week .rowlab{font-size:13px;font-weight:700;color:var(--muted);background:var(--bg-soft)}
+.week .last{border-block-end:0}
+.ev{display:block;font-size:12.5px;font-weight:700;line-height:1.3;padding:6px 8px;border-radius:9px;margin-block-end:6px;color:var(--ink);background:var(--lavender);border-inline-start:3px solid var(--ev)}
+.ev small{display:block;font-weight:600;color:var(--muted);font-size:11.5px}
+.ev{--ev:var(--t1)}.ev.t1{--ev:var(--t1)}.ev.t2{--ev:var(--t2)}.ev.t3{--ev:var(--t3)}.ev.t4{--ev:var(--t4)}.ev.t5{--ev:var(--t5)}.ev.t6{--ev:var(--t6)}.ev.t7{--ev:var(--t7)}
+.ev.next{outline:2px solid var(--violet);outline-offset:1px;animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(107,43,255,.0)}50%{box-shadow:0 0 0 6px rgba(107,43,255,.18)}}
+.nextup{display:none;align-items:center;gap:12px;margin-block:16px 0;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,var(--lavender),var(--bg-soft));border:1px solid var(--line-2);font-size:15px}
+html.js .nextup{display:flex}
+.nextup .dot{inline-size:10px;block-size:10px;border-radius:50%;background:var(--violet);flex:none;animation:pulse 2s infinite}
+.auto-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-block-start:32px;align-items:start}
+.rules{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.rules li{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.rules li svg{flex:none;color:var(--brand);margin-block-start:2px}
+.rules b{display:block}
+.inbox{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-lg)}
+.inbox-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-block-end:1px solid var(--line);background:var(--bg-soft);font-weight:700;font-size:14px}
+.inbox-head span{font-weight:600;color:var(--muted);font-size:12.5px}
+.mail{display:grid;grid-template-columns:36px 1fr;gap:12px;padding:12px 16px;border-block-end:1px solid var(--line)}
+.mail:last-child{border-block-end:0}
+.av{inline-size:36px;block-size:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--hero-b),var(--hero-c))}
+.mail .top{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+.mail .top b{color:var(--ink);font-size:13.5px}
+.mail .subj{font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.35;margin-block-start:2px;border-inline-start:3px solid var(--ev);padding-inline-start:8px}
+.mail{--ev:var(--t1)}.mail.t1{--ev:var(--t1)}.mail.t2{--ev:var(--t2)}.mail.t3{--ev:var(--t3)}.mail.t4{--ev:var(--t4)}.mail.t5{--ev:var(--t5)}.mail.t6{--ev:var(--t6)}.mail.t7{--ev:var(--t7)}
+.inbox-foot{padding:10px 16px;font-size:12.5px;color:var(--muted);background:var(--bg-soft);border-block-start:1px solid var(--line)}
+
+/* flow */
+.flow-fig{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 14px 8px;overflow-x:auto}
+.flow-fig svg{inline-size:100%;min-inline-size:900px;block-size:auto;display:block}
+.flow-fig .colh{fill:var(--brand);font:800 13px var(--font);letter-spacing:.12em;text-transform:uppercase;text-anchor:middle}
+.flow-fig .pill-r{fill:var(--bg-soft);stroke:var(--line-2);stroke-width:1.2}
+.flow-fig .pill-t{fill:var(--ink);font:600 14.5px var(--font);dominant-baseline:central;text-anchor:middle}
+.flow-fig .grp-r{fill:var(--lavender);stroke:var(--brand);stroke-width:1.4}
+.flow-fig .grp-t{fill:var(--brand);font:800 17px var(--font-display);text-anchor:middle}
+.flow-fig .grp-s{fill:var(--ink-2);font:500 12.8px var(--font);text-anchor:middle}
+.flow-fig .edge{fill:none;stroke:var(--violet);stroke-width:1.6;opacity:.45;stroke-dasharray:5 7;animation:dash 1.6s linear infinite}
+.flow-fig .edge.o{stroke:var(--magenta)}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.flow-fig .base-r{fill:var(--brand)}
+.flow-fig .base-t{fill:var(--bg);font:700 14px var(--font);text-anchor:middle;dominant-baseline:central}
+.chains{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-block-start:26px}
+.chain{position:relative;padding:20px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.chain .when{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--magenta)}
+.chain h3{margin-block:6px 10px;font-size:18px}
+.chain ol{margin:0;padding-inline-start:18px;font-size:14.5px;color:var(--ink-2)}
+.chain li{margin-block-end:6px}
+
+/* together */
+.tl{list-style:none;padding:0;margin:0;position:relative}
+.tl::before{content:"";position:absolute;inset-block:8px;inset-inline-start:17px;inline-size:2px;background:linear-gradient(var(--brand),var(--magenta))}
+.tl li{position:relative;padding-inline-start:54px;padding-block-end:20px}
+.tl li::before{content:attr(data-n);position:absolute;inset-inline-start:0;inset-block-start:0;inline-size:36px;block-size:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--brand);background:var(--card);border:2px solid var(--brand)}
+.tl b{display:block;font-family:var(--font-display);font-size:18px}
+.tl span{color:var(--ink-2);font-size:15.5px}
+.chat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:18px;display:flex;flex-direction:column;gap:12px}
+.chat .me,.chat .cw{max-inline-size:86%;padding:11px 14px;border-radius:16px;font-size:15px;line-height:1.45}
+.chat .me{align-self:flex-end;background:var(--brand);color:var(--bg);border-end-end-radius:4px}
+.chat .cw{align-self:flex-start;background:var(--lavender);color:var(--ink);border-end-start-radius:4px}
+.chat .cw small{display:block;margin-block-start:6px;font-size:12.5px;color:var(--muted)}
+.chat .tag{align-self:center;font-size:12px;color:var(--muted)}
+.pairs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-block-start:30px}
+.pairs .card{padding:18px;display:flex;flex-direction:column;gap:10px}
+.pairs .a{font-size:15px;font-weight:600;color:var(--ink)}
+.pairs .a::before{content:attr(data-label);display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--magenta);margin-block-end:4px}
+.pairs .b{font-size:14.5px;color:var(--ink-2);padding-block-start:10px;border-block-start:1px dashed var(--line-2)}
+.pairs .b::before{content:attr(data-label);display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--s1);margin-block-end:4px}
+.pairs .date{font-size:12px;color:var(--muted);margin-block-start:auto}
+.meta-note{margin-block-start:28px;display:flex;gap:14px;align-items:center;padding:16px 20px;border-radius:16px;background:linear-gradient(135deg,var(--lavender),var(--bg-soft));border:1px solid var(--line-2)}
+.meta-note svg{flex:none;color:var(--brand)}
+
+/* prompts */
+.howto{display:flex;flex-wrap:wrap;gap:10px;margin-block:22px 10px}
+.howto span{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line-2);font-size:14.5px;font-weight:600}
+.howto span i{font-style:normal;inline-size:22px;block-size:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--hero-b),var(--hero-c))}
+.lib{display:grid;grid-template-columns:290px 1fr;gap:24px;margin-block-start:26px;align-items:start}
+.tablist{display:none;flex-direction:column;gap:6px;position:sticky;inset-block-start:80px}
+html.js .tablist{display:flex}
+html:not(.js) .lib{grid-template-columns:1fr}
+.tab{font:inherit;text-align:start;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--ink-2);font-weight:600;font-size:15px;cursor:pointer}
+.tab:hover{background:var(--lavender)}
+.tab[aria-selected="true"]{background:var(--card);border-color:var(--line-2);color:var(--brand);box-shadow:var(--shadow)}
+.tab small{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:26px;margin-block-end:18px}
+.panel .ptag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--magenta);margin-block-end:6px}
+.panel h3{font-size:24px;margin-block-end:8px}
+.panel .why{color:var(--ink-2)}
+.pblock{margin-block:16px;border-radius:14px;overflow:hidden;border:1px solid #2A1F57;background:#140C2E}
+.pblock-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px 9px 16px;background:#1D1440;color:#C9BEEF;font-size:13px;font-weight:700}
+.pblock pre{margin:0;padding:16px 18px;color:#F1ECFF;white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.6}
+.copy{font:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+.copy.ok{background:#1F8A63;border-color:#1F8A63}
+.fu-title{font-weight:800;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);margin-block:20px 10px}
+.fu{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.fu li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--bg-soft);border:1px solid var(--line)}
+.fu li span{font-size:15px;color:var(--ink)}
+.fu .copy{flex:none;color:var(--brand);border-color:var(--line-2);background:var(--card)}
+.fu .copy.ok{color:#fff;background:#1F8A63;border-color:#1F8A63}
+.req{font-size:14px;color:var(--muted);margin-block-start:10px}
+
+/* tips */
+.tips{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tip{padding:18px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.tip .n{font-family:var(--font-display);font-size:30px;font-weight:800;background:linear-gradient(135deg,var(--brand),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.tip b{display:block;margin-block:8px 4px;font-family:var(--font-display);font-size:17px}
+.tip span{font-size:14.5px;color:var(--ink-2)}
+.lessons{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-block-start:34px}
+.lesson{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-block-end:1px solid var(--line)}
+.lesson:last-child{border-block-end:0}
+.lesson svg{flex:none;color:var(--magenta);margin-block-start:3px}
+.faq details{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-block-end:10px;padding:0 16px}
+.faq summary{cursor:pointer;font-weight:700;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-weight:800;color:var(--brand);font-size:20px;line-height:1}
+.faq details[open] summary::after{content:"\2212"}
+.faq details p{color:var(--ink-2);font-size:15.5px;padding-block-end:14px;margin:0}
+
+/* footer */
+footer{padding-block:56px 70px;background:linear-gradient(160deg,var(--hero-a),var(--hero-b));color:var(--hero-soft)}
+footer h2{color:#FFFFFF;font-size:28px;margin-block-end:14px}
+footer a{color:#FFFFFF}
+.disclaimer{display:grid;grid-template-columns:1.2fr .8fr;gap:36px}
+.disclaimer p{color:var(--hero-soft)}
+.disclaimer ul{margin:0;padding-inline-start:18px}
+.disclaimer li{margin-block-end:6px}
+.foot-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:13px;margin-block-end:14px}
+
+/* reveal */
+.reveal{transition:opacity .7s ease,transform .7s ease}
+html.reveal-on .reveal:not(.in){opacity:0;transform:translateY(18px)}
+@media (prefers-reduced-motion: reduce){
+  .reveal{transition:none}
+  .orb,.loop .ring-anim,.flow-fig .edge,.pulse,.typing span,.ev.next,.nextup .dot{animation:none}
+  .mock{transform:none}
+}
+
+/* presenter mode */
+.hud{position:fixed;inset-block-end:18px;inset-inline-end:18px;z-index:80;display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;background:var(--card);background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line-2);box-shadow:var(--shadow-lg);backdrop-filter:blur(10px)}
+.hud[hidden]{display:none}
+.hud button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:8px 13px;cursor:pointer;background:var(--lavender);color:var(--brand)}
+.hud #hudCount{font-size:13px;font-weight:700;color:var(--muted);padding-inline:6px;min-inline-size:56px;text-align:center}
+body.present .topbar{display:none}
+body.present .slide{min-block-size:100vh;display:flex;flex-direction:column;justify-content:center;padding-block:56px}
+body.present .hero.slide{justify-content:flex-start}
+html.present-snap{scroll-snap-type:y proximity}
+html.present-snap .slide{scroll-snap-align:start}
+
+/* print */
+.print-header{display:none}
+@page{margin:20mm 14mm 16mm;@top-center{content:"AI-generated \0000B7 My Personal Assistant in Copilot Cowork \0000B7 Jean-Paul van Ravensberg \0000B7 7 December 2026";font-size:9pt;color:#3D00AD}}
+@media print{
+  :root{--brand:#3D00AD;--brand-strong:#2A0079;--violet:#6B2BFF;--magenta:#B4239E;--ink:#17122B;--ink-2:#38314F;--muted:#5E5878;--line:#E4DEF4;--line-2:#D5CCEE;--bg:#FFFFFF;--bg-soft:#F8F6FE;--card:#FFFFFF;--lavender:#F2EDFF;--lavender-2:#E6DCFF;--s1:#0B6B4C;--s1-bg:#DDF4EA;--s2:#8A4B00;--s2-bg:#FFF0DA;--s3:#1E4FB8;--s3-bg:#E5EDFF;--t1:#3D00AD;--t2:#00796B;--t3:#B4239E;--t4:#1E4FB8;--t5:#8A4B00;--t6:#5E5878;--t7:#A4262C}
+  body{font-size:12pt;background:#fff;color:#000}
+  .topbar,.progress,.hud,.btn-present,.cta,.hint,.filter-ui,.count-line,.tablist,.copy,.nextup,.orb,.present-badge,.try-btn{display:none !important}
+  section{padding-block:22mm 10mm;break-inside:auto}
+  .hero{background:#2A0079 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .reveal{opacity:1 !important;transform:none !important}
+  [role="tabpanel"]{display:block !important}
+  .tile[hidden]{display:flex !important}
+  .group-title{display:flex !important}
+  .mock{transform:none !important}
+  .card,.tile,.panel,.chain,.tip{box-shadow:none !important;break-inside:avoid}
+  footer{background:#2A0079 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* responsive */
+@media (max-width:1100px){
+  .hero-grid,.two-col,.ctx,.how,.auto-cols,.lib,.disclaimer,.lessons{grid-template-columns:1fr}
+  .tablist{position:static;flex-direction:row;flex-wrap:wrap}
+  .chains,.pairs,.tips{grid-template-columns:repeat(2,1fr)}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .mock{transform:none}
+}
+@media (max-width:680px){
+  body{font-size:16px}
+  section{padding-block:64px}
+  .chains,.pairs,.tips,.g2,.g3,.g4,.blocks,.ctx-cards,.stats{grid-template-columns:1fr}
+  .mock-body{grid-template-columns:1fr}
+  .mock-side{display:none}
+  .brand span{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+}
+.toast{position:fixed;inset-block-end:26px;inset-inline-start:50%;transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:90;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;box-shadow:var(--shadow-lg);transition:opacity .25s ease,transform .25s ease}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.skip{position:absolute;inset-inline-start:-9999px}
+.skip:focus{inset-inline-start:12px;inset-block-start:12px;z-index:100;background:var(--card);padding:8px 12px;border-radius:8px}
+
+.present-badge{display:none}
+body.present .present-badge{display:inline-flex;position:fixed;inset-block-start:14px;inset-inline-start:14px;z-index:80;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:6px 12px;border-radius:999px;color:var(--brand);background:var(--card);border:1px solid var(--line-2);box-shadow:var(--shadow)}
+.try{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;margin-block-start:36px;padding:22px 26px;border-radius:var(--radius);background:linear-gradient(135deg,var(--hero-b),var(--hero-c));color:#FFFFFF;box-shadow:var(--shadow-lg)}
+.try b{display:block;font-family:var(--font-display);font-size:21px;margin-block:4px}
+.try .muted{color:rgba(255,255,255,.82)}
+.try a{color:#FFFFFF}
+.try-k{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.8)}
+.try-btn{background:#FFFFFF;color:#2A0079 !important;flex:none}
+@media (min-width:1101px){.pairs{grid-template-columns:repeat(3,1fr)}.rules-wide .rules{grid-template-columns:1fr 1fr}}.rules-wide{margin-block-start:32px}</style></head><body><a class="skip" href="#idea">Skip to content</a><div class="progress" aria-hidden="true"><span id="progressBar"></span></div><header class="topbar"><div class="wrap"><a class="brand" href="#top"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6B2BFF"/><stop offset="1" stop-color="#B4239E"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#mg)"/><path d="M16 6c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z" fill="#fff"/></svg><span>Personal Assistant <em>in Cowork</em></span></a><nav class="nav" aria-label="Sections"><a href="#idea">Idea</a><a href="#project">Project</a><a href="#context">Context</a><a href="#skills">Skills</a><a href="#automations">Automations</a><a href="#flow">Connections</a><a href="#together">Together</a><a href="#prompts">Prompts</a><a href="#tips">Tips</a></nav><span class="ai-chip" title="This page was generated with Microsoft Copilot">AI-generated</span><button id="presentBtn" class="btn-present" type="button" aria-label="Present this page as slides"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg> Present</button></div></header><main><section id="top" class="hero slide"><div class="orb o1" aria-hidden="true"></div><div class="orb o2" aria-hidden="true"></div><div class="orb o3" aria-hidden="true"></div><div class="wrap hero-grid"><div><p class="kicker"><i aria-hidden="true"></i>A personal setup · December 2026</p><h1>My Personal Assistant <span class="grad">in Copilot Cowork</span></h1><p class="lead">One project, 36 personal skills and 10 automations. Every correction I make goes into a skill, my memory or a learning log, so the next task can use it. This public version shows how it’s set up, the parts that work for anyone, and the prompts to build your own.</p><div class="cta"><a class="btn primary" href="#idea">Start the tour</a><a class="btn ghost" href="#prompts">Jump to the prompts</a></div><p class="ai-line"><span class="ai-badge">AI-generated</span>with Microsoft Copilot under Jean-Paul van Ravensberg’s direction, 7 December 2026. Facts spot-checked on 7 December 2026. I work at Microsoft; this is my personal setup and my own view, not official Microsoft guidance.</p><p class="hint">Presenting? Press <kbd>P</kbd>, then use the arrow keys.</p></div><div aria-hidden="true"><div class="mock"><div class="mock-bar"><b></b><b></b><b></b><span>Copilot Cowork</span></div><div class="mock-body"><div class="mock-side"><div class="lbl">Projects</div><div class="mock-proj"><i></i>Personal Assistant</div><div class="mock-task">🤖 Inbox triage</div><div class="mock-task">🤖 Meeting notes</div><div class="mock-task">🤖 Commitment capture</div><div class="mock-task">🤖 Meeting prep cards</div><div class="mock-task">🤖 vCoffee planner</div><div class="mock-task on">Public version of my site</div></div><div class="mock-main"><div class="bubble">Let’s make a public version of this site that works for anyone.</div><div class="step"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg><span><b>Read</b> my first version and my skill files</span></div><div class="step"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg><span><b>Kept</b> only the parts that work for anyone</span></div><div class="step"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg><span><b>Spot-checked</b> the facts against their sources</span></div><div class="typing"><span></span><span></span><span></span></div></div></div></div><p class="mock-cap">Illustration of my project in Cowork, task names simplified</p></div></div><div class="wrap stats"><div class="stat reveal"><div class="num"><span class="count" data-to="36">36</span></div><div class="lbl">personal skills</div><div class="sub">of the 50 Cowork allows</div></div><div class="stat reveal"><div class="num"><span class="count" data-to="10">10</span></div><div class="lbl">automations</div><div class="sub">running my week</div></div><div class="stat reveal"><div class="num"><span class="count" data-to="67">67</span></div><div class="lbl">learnings logged</div><div class="sub">one small file each, since 17 Nov</div></div><div class="stat reveal"><div class="num"><span class="count" data-to="58">58</span></div><div class="lbl">saved memories</div><div class="sub">preferences and facts that apply everywhere</div></div></div></section><section id="idea" class="slide"><div class="wrap two-col"><div class="reveal"><p class="eyebrow">The idea</p><h2>A colleague that learns from every correction</h2><p class="lede">I didn’t write rules up front. I ask, Cowork does the work, and when something is off I say so. The correction lands in one place, so Cowork can apply it next time. Things I do twice become skills. Skills that can run on their own get a schedule.</p><div class="blocks"><div class="block"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></svg></div><div><b>Project</b><span>The home. Instructions, files and references that every task starts with.</span></div></div><div class="block"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div><div><b>Memory</b><span>What we learned: preferences, a skill map, open threads and a learning log.</span></div></div><div class="block"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5" opacity=".5"/></svg></div><div><b>Skills</b><span>The how. One short file per process, in my own words.</span></div></div><div class="block"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><b>Automations</b><span>The when. Scheduled tasks that point to a skill and nothing else.</span></div></div></div></div><figure class="loop reveal" style="margin:0"><svg viewBox="-118 -44 636 444" role="img" aria-labelledby="loopT loopD"><title id="loopT">The learning loop</title><desc id="loopD">Ask, Cowork does it, I correct, the correction lands in one home, and the next task gets better.</desc><defs><linearGradient id="loopGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6B2BFF"/><stop offset="1" stop-color="#B4239E"/></linearGradient></defs><circle class="ring" cx="200" cy="200" r="150"/><circle class="ring-anim" cx="200" cy="200" r="150" style="stroke:url(#loopGrad);transform-box:fill-box;transform-origin:center"/><path d="M-6,-6 L6,0 L-6,6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--magenta)" transform="translate(288.2 78.6) rotate(36.0)"/><path d="M-6,-6 L6,0 L-6,6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--magenta)" transform="translate(342.7 246.4) rotate(108.0)"/><path d="M-6,-6 L6,0 L-6,6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--magenta)" transform="translate(200.0 350.0) rotate(180.0)"/><path d="M-6,-6 L6,0 L-6,6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--magenta)" transform="translate(57.3 246.4) rotate(252.0)"/><path d="M-6,-6 L6,0 L-6,6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--magenta)" transform="translate(111.8 78.6) rotate(324.0)"/><circle class="node" cx="200.0" cy="50.0" r="30"/><text class="num" x="200.0" y="51.0">1</text><circle class="node" cx="342.7" cy="153.6" r="30"/><text class="num" x="342.7" y="154.6">2</text><circle class="node" cx="288.2" cy="321.4" r="30"/><text class="num" x="288.2" y="322.4">3</text><circle class="node" cx="111.8" cy="321.4" r="30"/><text class="num" x="111.8" y="322.4">4</text><circle class="node" cx="57.3" cy="153.6" r="30"/><text class="num" x="57.3" y="154.6">5</text><text class="lbl" x="200" y="-16" style="text-anchor:middle">Ask</text><text class="sub" x="200" y="2" style="text-anchor:middle">a plain request</text><text class="lbl" x="382" y="150" style="text-anchor:start">Cowork does it</text><text class="sub" x="382" y="168" style="text-anchor:start">skill if one fits</text><text class="lbl" x="288" y="373" style="text-anchor:middle">I correct</text><text class="sub" x="288" y="391" style="text-anchor:middle">in plain words</text><text class="lbl" x="112" y="373" style="text-anchor:middle">One home</text><text class="sub" x="112" y="391" style="text-anchor:middle">skill, memory or log</text><text class="lbl" x="18" y="150" style="text-anchor:end">Better next time</text><text class="sub" x="18" y="168" style="text-anchor:end">for every task</text><text class="center-t" x="200" y="196">Learn as we go</text><text class="center-s" x="200" y="222">no rules up front</text></svg><figcaption>Every correction feeds the next task.</figcaption></figure></div></section><section id="project" class="slide alt"><div class="wrap"><div class="section-head reveal"><p class="eyebrow">Step 1</p><h2>Create a Personal Assistant project</h2><p class="lede">Most of my work starts here: replies, questionnaires, dashboards, schedules. Bigger streams of work get a project of their own.</p></div><div class="grid g4"><div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></div><h3>Same start, every task</h3><p>Project instructions apply to every task in the project, and they take precedence over your global Cowork instructions.</p><span class="src">Microsoft Learn</span></div><div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg></div><h3>Everything in one place</h3><p>Start tasks from the project, return to related chats and review the files those tasks produce. Project files and references sit right next to them.</p><span class="src">Microsoft Learn</span></div><div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Automations next to the work</h3><p>My scheduled tasks (the 🤖 ones) live in the same project, so they start from the same instructions as everything else.</p><span class="src">My setup</span></div><div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h3>Private, so it can be personal</h3><p>Projects are private to the person who creates them, so your project can hold how you like to work.</p><span class="src">Microsoft Learn</span></div></div><div class="how"><ol class="steps reveal"><li><span>In Cowork, find <b>Projects</b> in the left navigation and select <b>+</b>.</span></li><li><span>Name it <b>Personal Assistant</b>, pick a colour and select <b>Create</b>.</span></li><li><span>Open <b>More actions › Edit instructions</b> and paste your “how we work”. There’s a starter in the <a href="#prompts" data-open-tab="tab-setup">prompt library</a>.</span></li><li><span>Start personal tasks from the project page, so they belong to it from the first message.</span></li></ol><div class="note reveal"><b>Why not just one long chat?</b><br>Because every task in the project starts with the same instructions and can read the same files, while each conversation stays small and focused. The project holds the context; the tasks do the work.<br><span class="small muted">Steps from Microsoft Learn: Use projects in Copilot Cowork.</span></div></div></div></section><section id="context" class="slide"><div class="wrap"><div class="section-head reveal"><p class="eyebrow">Step 2</p><h2>Give it context it can trust</h2><p class="lede">The instructions say how we work. Everything else lives where every task and automation can read it, and where I can read and fix it myself.</p></div><div class="ctx"><div class="code-card reveal"><div class="code-head"><b></b><b></b><b></b><span class="t">Project instructions (mine, slightly shortened)</span></div><pre># Personal Assistant: how we work
+- We learn as we go: no rules up front. Only capture what I state, confirm or correct.
+- <span class="hl">Start of every session:</span> read memory.md (how we work, skill map, open threads) and the newest files in the learning log. If a personal skill fits, use it as written.
+- <span class="hl">End of a session:</span> save each learning as a NEW file in the log (YYYY-MM-DD-topic.md, create-only), or fix the skill and add a dated change-log line. Tell me in one line what was saved where.
+- <span class="hl">Files in my Cowork folder:</span> follow the file-handling skill, so a save never overwrites my edits or another task’s.
+- <span class="hl">Repeatable processes</span> become lean personal skills (about 150 lines, details in references/). Propose a new skill in one line first.</pre></div><div class="ctx-cards"><div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div><h3>Shared memory file</h3><p>memory.md in my OneDrive Cowork folder: how we work, me at a glance, the skill map and open threads. Every task reads it first.</p></div><div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></div><h3>Learning log</h3><p>One small file per learning, never overwritten, so parallel tasks can’t clash. 67 entries since 17 November.</p></div><div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div><h3>Personal memory</h3><p>58 short memories that apply everywhere, like “a new Outlook draft for every revision” and “never open a Dutch message with ‘Heej’”.</p></div><div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div><h3>Project files</h3><p>Reference files that tasks need, like lists and mappings I’d otherwise paste in again and again.</p></div><div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg></div><h3>Project references</h3><p>Live OneDrive files the project points to, like my vCoffee queue: who’s next for a virtual coffee.</p></div><div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div><h3>Notes folder</h3><p>Meeting notes, commitments and dashboards that the automations write and I can open anywhere.</p></div></div></div><div class="where reveal"><h3 style="margin-block-end:12px">Where does a learning go? One home, never two.</h3><div class="table-wrap"><table><thead><tr><th>What we learned</th><th>Where it goes</th><th>Example</th></tr></thead><tbody><tr><td>A preference that applies everywhere</td><td>Personal memory, short and distilled</td><td>A new Outlook draft for every revision</td></tr><tr><td>Context: decisions, facts, who’s who</td><td>A new file in the learning log</td><td>Why I share prompts, not skills</td></tr><tr><td>Something still open</td><td>Open threads in memory.md, dated</td><td>Waiting for someone’s answer</td></tr><tr><td>A process we did twice</td><td>A personal skill, with a change log</td><td>Planning vCoffees every Friday</td></tr></tbody></table></div></div></div></section><section id="skills" class="slide alt"><div class="wrap"><div class="section-head reveal"><p class="eyebrow">Step 3</p><h2>16 skills anyone can build</h2><p class="lede">A skill is a short instruction file in my OneDrive. Cowork picks it up at the start of every session. I have 36; most are tied to my job, so here are the 16 that work for anyone. Each one holds trigger phrases in my words, the steps, guardrails, what “done” looks like and a change log of every correction.</p></div><div class="filters filter-ui"><span class="lab">Area</span><button class="chip" type="button" data-filter="group" data-value="all" aria-pressed="true">All</button><button class="chip" type="button" data-filter="group" data-value="mail" aria-pressed="false">Mail &amp; calendar</button><button class="chip" type="button" data-filter="group" data-value="meet" aria-pressed="false">Meetings &amp; follow-up</button><button class="chip" type="button" data-filter="group" data-value="grow" aria-pressed="false">Staying in touch</button><button class="chip" type="button" data-filter="group" data-value="tools" aria-pressed="false">Building &amp; sharing</button><button class="chip" type="button" data-filter="group" data-value="base" aria-pressed="false">Foundations</button></div><div class="filters filter-ui"><span class="lab">Runs</span><button class="chip" type="button" data-filter="status" data-value="all" aria-pressed="true">Any way</button><button class="chip" type="button" data-filter="status" data-value="scheduled" aria-pressed="false">Scheduled (5)</button><button class="chip" type="button" data-filter="status" data-value="request" aria-pressed="false">On request (7)</button><button class="chip" type="button" data-filter="status" data-value="knowledge" aria-pressed="false">Knowledge &amp; rules (4)</button><input id="tileSearch" class="search" type="search" placeholder="Search skills, e.g. meeting" aria-label="Search skills, e.g. meeting"></div><p class="count-line" id="tileCount" data-noun="skills" aria-live="polite"></p><div class="tiles"><h3 class="group-title" style="--area:var(--t5)"><i></i>Mail &amp; calendar</h3><article class="tile" data-group="mail" data-tone="5" data-status="scheduled"><h3>Inbox triage</h3><p>Numbered rules: the first rule that matches moves the mail, everything else stays in the Inbox. Meeting mail always stays.</p><div class="meta"><span class="pill s1">Scheduled</span><span class="pill when">Every hour</span><span class="pill when">Mail &amp; calendar</span></div></article><article class="tile" data-group="mail" data-tone="5" data-status="request"><h3>Email replies</h3><p>Proposes the reply or RSVP, sends on my OK, updates an Outlook category and books time in my calendar when a reply promises work.</p><div class="meta"><span class="pill s2">On request</span><span class="pill when">Mail &amp; calendar</span></div></article><article class="tile" data-group="mail" data-tone="5" data-status="request"><h3>Meeting scheduling</h3><p>My rules for meetings I organise: about three options within a week, end by 16:00, no 09:00 start, a warm note when a meeting moves.</p><div class="meta"><span class="pill s2">On request</span><span class="pill when">Mail &amp; calendar</span></div></article><h3 class="group-title" style="--area:var(--t2)"><i></i>Meetings &amp; follow-up</h3><article class="tile" data-group="meet" data-tone="2" data-status="scheduled"><h3>Meeting transcripts</h3><p>Teams transcripts of the last 48 hours become meeting notes plus the commitments I made, in my notes folder in OneDrive.</p><div class="meta"><span class="pill s1">Scheduled</span><span class="pill when">Weekdays, every hour</span><span class="pill when">Meetings &amp; follow-up</span></div></article><article class="tile" data-group="meet" data-tone="2" data-status="scheduled"><h3>Commitment capture</h3><p>Scans chats, channel posts and mail for things I promised. Only real commitments pass five checks. Also keeps a list of follow-ups I owe after external meetings.</p><div class="meta"><span class="pill s1">Scheduled</span><span class="pill when">Weekdays, every hour</span><span class="pill when">Meetings &amp; follow-up</span></div></article><article class="tile" data-group="meet" data-tone="2" data-status="request"><h3>Commitment pickup</h3><p>Finds commitments that are already done, with evidence, and proposes closing them. Works the rest in batches, as drafts only.</p><div class="meta"><span class="pill s2">On request</span><span class="pill when">Meetings &amp; follow-up</span></div></article><article class="tile" data-group="meet" data-tone="2" data-status="scheduled"><h3>Meeting prep cards</h3><p>One briefing card per external organisation I meet in the next 14 days or worked with in the last 60: meeting, people, history, open commitments, talking points, news.</p><div class="meta"><span class="pill s1">Scheduled</span><span class="pill when">Every evening at 20:00</span><span class="pill when">Meetings &amp; follow-up</span></div></article><article class="tile" data-group="meet" data-tone="2" data-status="request"><h3>Answers after a meeting</h3><p>After an external meeting: researched answers to the open questions, a Word guide for the people I met, an evidence list and follow-ups that wait for my approval.</p><div class="meta"><span class="pill s2">On request</span><span class="pill when">Meetings &amp; follow-up</span></div></article><h3 class="group-title" style="--area:var(--t3)"><i></i>Staying in touch</h3><article class="tile" data-group="grow" data-tone="3" data-status="scheduled"><h3>vCoffee planner</h3><p>Two 30-minute vCoffees (virtual coffees on Teams) a week with colleagues I haven&#x27;t really spoken to in three months or more, booked two weeks ahead.</p><div class="meta"><span class="pill s1">Scheduled</span><span class="pill when">Friday 08:30</span><span class="pill when">Staying in touch</span></div></article><h3 class="group-title" style="--area:var(--t6)"><i></i>Building &amp; sharing</h3><article class="tile" data-group="tools" data-tone="6" data-status="request"><h3>Presentation site</h3><p>One-page sites like this one that also work as slides, in my own style, with every fact checked against its source and an AI label.</p><div class="meta"><span class="pill s2">On request</span><span class="pill when">Building &amp; sharing</span></div></article><article class="tile" data-group="tools" data-tone="6" data-status="request"><h3>News briefing mail</h3><p>The latest briefing from my own news site as an HTML newsletter, mailed only to me.</p><div class="meta"><span class="pill s2">On request</span><span class="pill when">Building &amp; sharing</span></div></article><article class="tile" data-group="tools" data-tone="6" data-status="request"><h3>Commit and release</h3><p>Conventional commits, pull requests and releases for my GitHub repos.</p><div class="meta"><span class="pill s2">On request</span><span class="pill when">Building &amp; sharing</span></div></article><h3 class="group-title" style="--area:var(--t1)"><i></i>Foundations</h3><article class="tile" data-group="base" data-tone="1" data-status="knowledge"><h3>Writing voice</h3><p>How I write per audience: tone, greeting, sign-off, emoji, and the words and long dashes I never use.</p><div class="meta"><span class="pill s3">Knowledge &amp; rules</span><span class="pill when">Whenever Cowork writes for me</span><span class="pill when">Foundations</span></div></article><article class="tile" data-group="base" data-tone="1" data-status="knowledge"><h3>Presentation voice</h3><p>Do&#x27;s and don&#x27;ts for decks I make for others: their story first, sober titles and a public source for every claim.</p><div class="meta"><span class="pill s3">Knowledge &amp; rules</span><span class="pill when">For my decks</span><span class="pill when">Foundations</span></div></article><article class="tile" data-group="base" data-tone="1" data-status="knowledge"><h3>House rules for skills</h3><p>How we build, change and schedule skills: the skill is the single source of truth, and only what can run unattended gets a schedule.</p><div class="meta"><span class="pill s3">Knowledge &amp; rules</span><span class="pill when">Always on</span><span class="pill when">Foundations</span></div></article><article class="tile" data-group="base" data-tone="1" data-status="knowledge"><h3>File handling</h3><p>Where my files live in OneDrive and how Cowork saves them without losing anyone&#x27;s changes.</p><div class="meta"><span class="pill s3">Knowledge &amp; rules</span><span class="pill when">Always on</span><span class="pill when">Foundations</span></div></article></div><p class="legend"><span class="pill s1">Scheduled</span> runs on its own · <span class="pill s2">On request</span> when I ask · <span class="pill s3">Knowledge &amp; rules</span> loaded alongside other work. What each skill does, not how: the prompts to build your own are further down.</p></div></section><section id="automations" class="slide"><div class="wrap"><div class="section-head reveal"><p class="eyebrow">Step 4</p><h2>Five of my ten automations, one weekly rhythm</h2><p class="lede">These are the ones that work for anyone. A scheduled task is one line: “Run my &lt;skill&gt; skill and follow it exactly.” The rules stay in the skill, so there’s one place to fix. Times are Central European Time.</p></div><div class="band reveal"><span class="lab"><span class="pulse" aria-hidden="true"></span>Every hour</span><span class="ev t5">Inbox triage</span><span class="ev t2">Meeting transcripts <small>weekdays</small></span><span class="ev t2">Commitment capture <small>weekdays</small></span></div><div class="reveal"><div class="week-scroll" role="region" aria-label="Weekly rhythm of automations" tabindex="0"><div class="week"><div class="h">Time</div><div class="h" data-dow="1">Mon</div><div class="h" data-dow="2">Tue</div><div class="h" data-dow="3">Wed</div><div class="h" data-dow="4">Thu</div><div class="h" data-dow="5">Fri</div><div class="h" data-dow="6">Sat</div><div class="h" data-dow="0">Sun</div><div class="rowlab">Morning</div><div class=""></div><div class=""></div><div class=""></div><div class=""></div><div class=""><span class="ev t3" data-dow="5" data-time="08:30" data-name="vCoffee planner">08:30 vCoffee planner <small>two a week, two weeks out</small></span></div><div class=""></div><div class=""></div><div class="rowlab last">Evening</div><div class="last"><span class="ev t2" data-dow="1" data-time="20:00" data-name="Meeting prep cards">20:00 Meeting prep cards</span></div><div class="last"><span class="ev t2" data-dow="2" data-time="20:00" data-name="Meeting prep cards">20:00 Meeting prep cards</span></div><div class="last"><span class="ev t2" data-dow="3" data-time="20:00" data-name="Meeting prep cards">20:00 Meeting prep cards</span></div><div class="last"><span class="ev t2" data-dow="4" data-time="20:00" data-name="Meeting prep cards">20:00 Meeting prep cards</span></div><div class="last"><span class="ev t2" data-dow="5" data-time="20:00" data-name="Meeting prep cards">20:00 Meeting prep cards</span></div><div class="last"><span class="ev t2" data-dow="6" data-time="20:00" data-name="Meeting prep cards">20:00 Meeting prep cards</span></div><div class="last"><span class="ev t2" data-dow="0" data-time="20:00" data-name="Meeting prep cards">20:00 Meeting prep cards <small>full refresh</small></span></div></div></div></div><p class="nextup" id="nextUpWrap" data-tz="Europe/Amsterdam" data-city="the Netherlands" data-tail="Inbox triage runs every hour in between."><span class="dot" aria-hidden="true"></span><span id="nextUp">Next run</span></p><div class="rules-wide"><div class="reveal"><h3 style="margin-block-end:14px">House rules for automations</h3><ul class="rules"><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span><b>Point, don’t copy.</b>The task prompt only points to the skill. Rules in two places drift apart.</span></li><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span><b>Only schedule what can run alone.</b>If any write action can’t be approved up front, the skill runs on request instead. In my setup, a run that waits for an approval just hangs.</span></li><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span><b>Watch the first run.</b>The first scheduled run happens while I’m around, so I can see it finish without waiting for an approval.</span></li><li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span><b>Drafts, not sends.</b>Anything that reaches another person stays a draft, unless I chose otherwise on purpose: my vCoffee invites go out on their own.</span></li></ul></div></div></div></section><section id="flow" class="slide alt"><div class="wrap"><div class="section-head reveal"><p class="eyebrow">How it ties together</p><h2>Small skills that share their work</h2><p class="lede">Most skills don’t call each other. They share places: my notes folder, my Outlook and a few state files. One skill writes, the next one reads. Underneath, a few foundation skills keep the writing, the files and the rules consistent.</p></div><figure class="flow-fig reveal" style="margin:0"><svg viewBox="0 0 1200 640" role="img" aria-labelledby="flowT flowD"><title id="flowT">How the skills tie together</title><desc id="flowD">Sources on the left feed five groups of skills in the middle, which write to the places on the right. Underneath sit the shared foundations.</desc><path class="edge" d="M270,152 C345,152 345,100 420,100"/><path class="edge" d="M270,234 C345,234 345,100 420,100"/><path class="edge" d="M270,316 C345,316 345,100 420,100"/><path class="edge" d="M270,398 C345,398 345,100 420,100"/><path class="edge" d="M270,316 C345,316 345,208 420,208"/><path class="edge" d="M270,398 C345,398 345,208 420,208"/><path class="edge" d="M270,480 C345,480 345,208 420,208"/><path class="edge" d="M270,234 C345,234 345,316 420,316"/><path class="edge" d="M270,316 C345,316 345,316 420,316"/><path class="edge" d="M270,398 C345,398 345,316 420,316"/><path class="edge" d="M270,480 C345,480 345,316 420,316"/><path class="edge" d="M270,316 C345,316 345,424 420,424"/><path class="edge" d="M270,316 C345,316 345,532 420,532"/><path class="edge o" d="M780,100 C855,100 855,168 930,168"/><path class="edge o" d="M780,208 C855,208 855,316 930,316"/><path class="edge o" d="M780,208 C855,208 855,464 930,464"/><path class="edge o" d="M780,316 C855,316 855,168 930,168"/><path class="edge o" d="M780,316 C855,316 855,242 930,242"/><path class="edge o" d="M780,316 C855,316 855,390 930,390"/><path class="edge o" d="M780,424 C855,424 855,242 930,242"/><path class="edge o" d="M780,532 C855,532 855,390 930,390"/><text class="colh" x="150" y="34">Sources</text><text class="colh" x="600" y="34">Skills</text><text class="colh" x="1050" y="34">Where it lands</text><rect class="pill-r" x="30" y="129" width="240" height="46" rx="23"/><text class="pill-t" x="150" y="152">Teams meetings</text><rect class="pill-r" x="30" y="211" width="240" height="46" rx="23"/><text class="pill-t" x="150" y="234">Teams chats &amp; channels</text><rect class="pill-r" x="30" y="293" width="240" height="46" rx="23"/><text class="pill-t" x="150" y="316">Mail &amp; calendar</text><rect class="pill-r" x="30" y="375" width="240" height="46" rx="23"/><text class="pill-t" x="150" y="398">Notes folder</text><rect class="pill-r" x="30" y="457" width="240" height="46" rx="23"/><text class="pill-t" x="150" y="480">Public web</text><rect class="grp-r" x="420" y="60" width="360" height="80" rx="18"/><text class="grp-t" x="600" y="94">Capture</text><text class="grp-s" x="600" y="118">Meeting transcripts · Commitments</text><rect class="grp-r" x="420" y="168" width="360" height="80" rx="18"/><text class="grp-t" x="600" y="202">Brief</text><text class="grp-s" x="600" y="226">Meeting prep cards</text><rect class="grp-r" x="420" y="276" width="360" height="80" rx="18"/><text class="grp-t" x="600" y="310">Act</text><text class="grp-s" x="600" y="334">Pickup · Replies · Scheduling · Answers</text><rect class="grp-r" x="420" y="384" width="360" height="80" rx="18"/><text class="grp-t" x="600" y="418">Keep tidy</text><text class="grp-s" x="600" y="442">Inbox triage</text><rect class="grp-r" x="420" y="492" width="360" height="80" rx="18"/><text class="grp-t" x="600" y="526">Stay in touch</text><text class="grp-s" x="600" y="550">vCoffee planner</text><rect class="pill-r" x="930" y="145" width="240" height="46" rx="23"/><text class="pill-t" x="1050" y="168">Notes folder in OneDrive</text><rect class="pill-r" x="930" y="219" width="240" height="46" rx="23"/><text class="pill-t" x="1050" y="242">Outlook drafts &amp; folders</text><rect class="pill-r" x="930" y="293" width="240" height="46" rx="23"/><text class="pill-t" x="1050" y="316">HTML dashboard</text><rect class="pill-r" x="930" y="367" width="240" height="46" rx="23"/><text class="pill-t" x="1050" y="390">Teams invites</text><rect class="pill-r" x="930" y="441" width="240" height="46" rx="23"/><text class="pill-t" x="1050" y="464">Report mails to me</text><rect class="base-r" x="30" y="600" width="1140" height="36" rx="18"/><text class="base-t" x="600" y="618">Underneath everything: writing voice · presentation voice · file handling · house rules for skills · memory and learning log</text></svg></figure><div class="chains"><div class="chain reveal"><div class="when">Every hour</div><h3>Keep the inbox calm</h3><ol><li>Mail where I’m @-mentioned or asked something by name goes to Follow-Up Today.</li><li>External newsletters go to their own folder.</li><li>Meeting mail always stays in the Inbox.</li><li>Everything else stays put: no rule, no move.</li></ol></div><div class="chain reveal"><div class="when">After a meeting</div><h3>From transcript to follow-up</h3><ol><li>Transcripts become notes and my commitments in my notes folder.</li><li>Commitment capture adds what I promised in chats and mail.</li><li>Pickup proposes what to close and drafts the follow-ups.</li><li>Email replies send on my OK and book time for the work.</li></ol></div><div class="chain reveal"><div class="when">Every evening</div><h3>Before every meeting</h3><ol><li>Cards refresh for the organisations I meet in the coming days.</li><li>Open commitments come from my notes folder.</li><li>A short mail tells me what changed.</li><li>On Sunday every card gets a full refresh.</li></ol></div><div class="chain reveal"><div class="when">Every Friday</div><h3>Stay in touch</h3><ol><li>08:30: the planner picks colleagues from my list I haven’t really spoken to in three months or more.</li><li>It books two vCoffees for the week starting 17 days later, never on the same day.</li><li>The invite is casual, and its first line says Cowork plans these catch-ups.</li><li>It only mails me when something fails.</li></ol></div></div></div></section><section id="together" class="slide"><div class="wrap"><div class="section-head reveal"><p class="eyebrow">How we work together</p><h2>A normal day in the project</h2><p class="lede">The project isn’t a place I visit. It’s where my personal work happens, and most tasks leave something behind for the next one: a fixed skill, a memory or a log entry.</p></div><div class="two-col" style="align-items:start"><ol class="tl reveal"><li data-n="1"><b>Ask in the project</b><span>Every personal ask starts as a task in the Personal Assistant project: a reply, a questionnaire, a dashboard, or this page.</span></li><li data-n="2"><b>Cowork reads first</b><span>The memory file and the newest learnings, then the skill that fits, used as written.</span></li><li data-n="3"><b>I correct in the moment</b><span>Short and plain, in the chat. No need to write rules up front.</span></li><li data-n="4"><b>One home for the fix</b><span>The skill gets a dated change-log line, or memory gets a preference, or the log gets a new file. Cowork tells me in one line what it saved where.</span></li><li data-n="5"><b>Done twice? Make it a skill</b><span>Cowork proposes the skill in one line first. I say go.</span></li><li data-n="6"><b>Runs on its own? Schedule it</b><span>A one-line task, the first run with me watching, and usually a short report mail to me.</span></li><li data-n="7"><b>Bigger work gets a second look</b><span>Documents for others say they’re AI-generated and get a spot check. Bigger documents also get a review, ideally by two different models.</span></li></ol><div class="chat reveal" aria-label="Illustration of a correction in the chat"><div class="me">Plan my vCoffees for the week after next.</div><div class="cw">Done: two vCoffees booked, on different days, and the invites are sent.<small>Used: vCoffee planner</small></div><div class="me">The invite is too formal.</div><div class="cw">Fixed in the skill: casual text, signed with your first name. Change log updated.<small>Learned: invite tone, saved to the vCoffee skill</small></div><div class="me">Can colleagues get this one too?</div><div class="cw">Better to give them the starter prompt plus the follow-ups that shaped it. The learning is in answering the questions.<small>Saved to the learning log</small></div><span class="tag">Illustration based on real corrections from 16 November and 4 December</span></div></div><h3 class="reveal" style="margin-block:40px 0">Corrections that became rules</h3><div class="pairs"><div class="card reveal"><div class="a" data-label="Correction">The invite is too formal.</div><div class="b" data-label="Now a rule">vCoffee invites are casual and signed with my first name.</div><div class="date">16 Nov 2026</div></div><div class="card reveal"><div class="a" data-label="Correction">Don&#x27;t ask for notes while the meeting is still running.</div><div class="b" data-label="Now a rule">Notes requests wait at least 30 minutes after a meeting ends.</div><div class="date">3 Nov 2026</div></div><div class="card reveal"><div class="a" data-label="Correction">Outlook struggles when you change a draft I have open.</div><div class="b" data-label="Now a rule">Every revision becomes a new draft.</div><div class="date">15 Oct 2026</div></div><div class="card reveal"><div class="a" data-label="Correction">A meeting at 09:00 sharp isn&#x27;t very relaxed.</div><div class="b" data-label="Now a rule">Important meetings end by 16:00 and don&#x27;t start at 09:00.</div><div class="date">11 Nov 2026</div></div><div class="card reveal"><div class="a" data-label="Correction">Opening with the question is too Dutch direct.</div><div class="b" data-label="Now a rule">English mails to senior leaders open with context first.</div><div class="date">3 Dec 2026</div></div><div class="card reveal"><div class="a" data-label="Correction">Handing over the skill won&#x27;t help the learning.</div><div class="b" data-label="Now a rule">I share prompts, not skills. Hence the prompt library on this page.</div><div class="date">4 Dec 2026</div></div></div><div class="meta-note reveal"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 11-11"/><path d="M15 3.5l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z"/><path d="M19 13l.6 1.2 1.2.6-1.2.6-.6 1.2-.6-1.2-1.2-.6 1.2-.6z"/></svg><span>This page was made the same way: one ask in my project for a version for my team, then one more for this public version. Both were spot-checked.</span></div></div></section><section id="prompts" class="slide alt"><div class="wrap"><div class="section-head reveal"><p class="eyebrow">Build your own</p><h2>Prompts, not my skills</h2><p class="lede">I’m not handing out my skills, on purpose: the learning is in answering Cowork’s questions and correcting the result. Start in your own Personal Assistant project with a starter prompt, answer the questions, test it on real work, then use the follow-ups that shaped mine. Or your own.</p><div class="howto"><span><i>1</i>Paste the starter</span><span><i>2</i>Answer the questions</span><span><i>3</i>Test on real work</span><span><i>4</i>Correct with follow-ups</span><span><i>5</i>Schedule it when it can run alone</span></div><div class="note reveal"><b>Before you start</b><br>These prompts read your own mail, chats, calendar and meeting transcripts. Use them only with data you’re allowed to use, follow your organisation’s privacy and AI policies, and review anything that goes out to other people.</div></div><div class="lib"><div class="tablist" role="tablist" aria-label="Prompt topics"><button class="tab" role="tab" id="tab-setup" aria-controls="panel-setup" aria-selected="true" tabindex="0">Your Personal Assistant project<small>Start here</small></button><button class="tab" role="tab" id="tab-rules" aria-controls="panel-rules" aria-selected="false" tabindex="-1">House rules for your skills<small>Do this second</small></button><button class="tab" role="tab" id="tab-inbox" aria-controls="panel-inbox" aria-selected="false" tabindex="-1">Inbox triage<small>Good first skill</small></button><button class="tab" role="tab" id="tab-transcripts" aria-controls="panel-transcripts" aria-selected="false" tabindex="-1">Meeting notes from transcripts<small>Notes without typing</small></button><button class="tab" role="tab" id="tab-commitments" aria-controls="panel-commitments" aria-selected="false" tabindex="-1">Commitments and todos<small>Pairs with the notes</small></button><button class="tab" role="tab" id="tab-cards" aria-controls="panel-cards" aria-selected="false" tabindex="-1">Prep cards before every meeting<small>Prep starts from a card</small></button><button class="tab" role="tab" id="tab-vcoffee" aria-controls="panel-vcoffee" aria-selected="false" tabindex="-1">vCoffee planner<small>Good first skill</small></button><button class="tab" role="tab" id="tab-voice" aria-controls="panel-voice" aria-selected="false" tabindex="-1">Your writing voice<small>Good first skill</small></button><button class="tab" role="tab" id="tab-scheduling" aria-controls="panel-scheduling" aria-selected="false" tabindex="-1">Meeting scheduling rules<small>Small but handy</small></button><button class="tab" role="tab" id="tab-schedule" aria-controls="panel-schedule" aria-selected="false" tabindex="-1">Put a skill on a schedule<small>When it&#x27;s ready</small></button><button class="tab" role="tab" id="tab-site" aria-controls="panel-site" aria-selected="false" tabindex="-1">A site like this one<small>Show your setup</small></button></div><div><div class="panel" role="tabpanel" id="panel-setup" aria-labelledby="tab-setup"><span class="ptag">Start here</span><h3>Your Personal Assistant project</h3><p class="why">Paste the first block into the project&#x27;s instructions (More actions › Edit instructions). Then start your first task in the project with the second block.</p><div class="pblock"><div class="pblock-head"><span>Project instructions</span><button class="copy" type="button" aria-label="Copy project instructions: Your Personal Assistant project" data-copy="p-setup-0">Copy</button></div><pre id="p-setup-0"># Personal Assistant: how we work
+- You are my personal assistant across mail, calendar, Teams and files. We learn as we go: no rules up front. Only write down what I state, confirm or correct.
+- Start of every task: read personal-assistant/memory.md in my Cowork folder (how we work, skill map, open threads) and the newest files in personal-assistant/log/. If one of my skills fits, use it as written.
+- End of every task: save each learning as a NEW file in personal-assistant/log/ (YYYY-MM-DD-topic.md), or fix the skill it belongs to and add a dated change-log line. Tell me in one line what you saved where.
+- A process we did twice becomes a lean skill (about 150 lines, details in references/). Propose it in one line before you create it.
+- Anything that reaches another person stays a draft until I say send.</pre></div><div class="pblock"><div class="pblock-head"><span>First task</span><button class="copy" type="button" aria-label="Copy first task: Your Personal Assistant project" data-copy="p-setup-1">Copy</button></div><pre id="p-setup-1">Set up my Personal Assistant. In my Cowork folder, create personal-assistant/memory.md with four short sections: How we work, Me at a glance, Skill map and Open threads. Ask me five questions to fill in &quot;Me at a glance&quot; (role, main work, languages, working hours, how I like to be written to). Also create the folder personal-assistant/log/ with a first entry about today. Keep every line short and dated.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-setup-0">Add a table to memory.md: what we learned, and where it goes (personal memory, learning log, open threads or a skill).</span><button class="copy" type="button" aria-label="Copy follow-up 1: Your Personal Assistant project" data-copy="f-setup-0">Copy</button></li><li><span id="f-setup-1">Remember as a preference: a new Outlook draft for every revision, never change a draft in place.</span><button class="copy" type="button" aria-label="Copy follow-up 2: Your Personal Assistant project" data-copy="f-setup-1">Copy</button></li><li><span id="f-setup-2">What&#x27;s still open from last week? Update the open threads.</span><button class="copy" type="button" aria-label="Copy follow-up 3: Your Personal Assistant project" data-copy="f-setup-2">Copy</button></li></ul></div><div class="panel" role="tabpanel" id="panel-rules" aria-labelledby="tab-rules"><span class="ptag">Do this second</span><h3>House rules for your skills</h3><p class="why">One skill that holds the rules for all the others. It keeps every skill and schedule consistent.</p><div class="pblock"><div class="pblock-head"><span>Starter prompt</span><button class="copy" type="button" aria-label="Copy starter prompt: House rules for your skills" data-copy="p-rules-0">Copy</button></div><pre id="p-rules-0">Create a skill called create-skill with my house rules for building and scheduling my personal skills. Interview me first, one question at a time. Start from these rules:
+1. The skill file is the single source of truth. A scheduled task prompt is one line: &quot;Run my &lt;skill&gt; skill and follow it exactly.&quot;
+2. Skills stay lean: trigger phrases in my words, the steps, guardrails, &quot;done when&quot; and a change log.
+3. Only schedule a skill when every write action can be approved up front. Otherwise it runs on request.
+4. The first scheduled run happens while I&#x27;m around.
+5. Anything that reaches another person stays a draft.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-rules-0">When I correct a step, fix the skill right away and add a dated line to its change log.</span><button class="copy" type="button" aria-label="Copy follow-up 1: House rules for your skills" data-copy="f-rules-0">Copy</button></li><li><span id="f-rules-1">Give every unattended skill a section &quot;Unattended runs and approvals&quot; that lists the exact write actions it may use.</span><button class="copy" type="button" aria-label="Copy follow-up 2: House rules for your skills" data-copy="f-rules-1">Copy</button></li><li><span id="f-rules-2">If a write is refused, skip it, carry on and report it at the end. Never retry in a loop.</span><button class="copy" type="button" aria-label="Copy follow-up 3: House rules for your skills" data-copy="f-rules-2">Copy</button></li></ul></div><div class="panel" role="tabpanel" id="panel-inbox" aria-labelledby="tab-inbox"><span class="ptag">Good first skill</span><h3>Inbox triage</h3><p class="why">Start with one rule. Add the next one only when a pattern shows up.</p><div class="pblock"><div class="pblock-head"><span>Starter prompt</span><button class="copy" type="button" aria-label="Copy starter prompt: Inbox triage" data-copy="p-inbox-0">Copy</button></div><pre id="p-inbox-0">I want a skill that triages my Inbox with numbered rules. The first rule that matches moves the mail; mail that matches no rule stays in the Inbox. Start with one rule: mail where I&#x27;m @-mentioned or asked something by name goes to a folder &quot;1. Follow-Up Today&quot;. Ask me which folders I use, then show me what it would move today before you create the skill.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-inbox-0">Meeting invites and updates always stay in the Inbox.</span><button class="copy" type="button" aria-label="Copy follow-up 1: Inbox triage" data-copy="f-inbox-0">Copy</button></li><li><span id="f-inbox-1">New rule: external newsletters go to my newsletter folder.</span><button class="copy" type="button" aria-label="Copy follow-up 2: Inbox triage" data-copy="f-inbox-1">Copy</button></li><li><span id="f-inbox-2">A reply in a thread that&#x27;s already in Follow-Up Today goes there too.</span><button class="copy" type="button" aria-label="Copy follow-up 3: Inbox triage" data-copy="f-inbox-2">Copy</button></li><li><span id="f-inbox-3">Run it every hour in this project.</span><button class="copy" type="button" aria-label="Copy follow-up 4: Inbox triage" data-copy="f-inbox-3">Copy</button></li></ul></div><div class="panel" role="tabpanel" id="panel-transcripts" aria-labelledby="tab-transcripts"><span class="ptag">Notes without typing</span><h3>Meeting notes from transcripts</h3><p class="why">Notes and commitments without typing a word, as long as the meeting is transcribed.</p><div class="pblock"><div class="pblock-head"><span>Starter prompt</span><button class="copy" type="button" aria-label="Copy starter prompt: Meeting notes from transcripts" data-copy="p-transcripts-0">Copy</button></div><pre id="p-transcripts-0">Create a skill that turns my Teams meeting transcripts from the last 48 hours into meeting notes in a notes folder in my OneDrive: who joined, summary, decisions and the commitments I made (what, for whom, by when). Skip meetings you already processed. Ask me where the notes should go and what a good note looks like, and test it on one of yesterday&#x27;s meetings first.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-transcripts-0">Only count a commitment when I own it and someone is waiting for it. &quot;We should look at&quot; is not a commitment.</span><button class="copy" type="button" aria-label="Copy follow-up 1: Meeting notes from transcripts" data-copy="f-transcripts-0">Copy</button></li><li><span id="f-transcripts-1">A recap that a colleague already sent counts as sent.</span><button class="copy" type="button" aria-label="Copy follow-up 2: Meeting notes from transcripts" data-copy="f-transcripts-1">Copy</button></li><li><span id="f-transcripts-2">Never ask for notes while a meeting is still running. Wait at least 30 minutes after it ends.</span><button class="copy" type="button" aria-label="Copy follow-up 3: Meeting notes from transcripts" data-copy="f-transcripts-2">Copy</button></li><li><span id="f-transcripts-3">Draft a follow-up mail only when the meeting explicitly asks for one.</span><button class="copy" type="button" aria-label="Copy follow-up 4: Meeting notes from transcripts" data-copy="f-transcripts-3">Copy</button></li></ul></div><div class="panel" role="tabpanel" id="panel-commitments" aria-labelledby="tab-commitments"><span class="ptag">Pairs with the notes</span><h3>Commitments and todos</h3><p class="why">Catch what you promised in chats and mail, then let Cowork help you close the loop.</p><div class="pblock"><div class="pblock-head"><span>Starter prompt</span><button class="copy" type="button" aria-label="Copy starter prompt: Commitments and todos" data-copy="p-commitments-0">Copy</button></div><pre id="p-commitments-0">Create a skill that scans my Teams chats, channel replies and mail from the last 48 hours for things I promised to do, and keeps each real commitment as its own note in my notes folder, with a dashboard of what&#x27;s open. Before you build it, ask me what counts as a real commitment for me, and show me what you&#x27;d capture from this week.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-commitments-0">Keep a separate list of follow-ups I owe after external meetings.</span><button class="copy" type="button" aria-label="Copy follow-up 1: Commitments and todos" data-copy="f-commitments-0">Copy</button></li><li><span id="f-commitments-1">Go through my open commitments and find the ones already done (sent mail, calendar, Teams). Propose closing them with the evidence. I decide.</span><button class="copy" type="button" aria-label="Copy follow-up 2: Commitments and todos" data-copy="f-commitments-1">Copy</button></li><li><span id="f-commitments-2">Sort the rest by how you can help, and draft the replies for the batch I pick. Nothing gets sent.</span><button class="copy" type="button" aria-label="Copy follow-up 3: Commitments and todos" data-copy="f-commitments-2">Copy</button></li></ul></div><div class="panel" role="tabpanel" id="panel-cards" aria-labelledby="tab-cards"><span class="ptag">Prep starts from a card</span><h3>Prep cards before every meeting</h3><p class="why">A short card per organisation you meet, refreshed every evening, so prep starts from something.</p><div class="pblock"><div class="pblock-head"><span>Starter prompt</span><button class="copy" type="button" aria-label="Copy starter prompt: Prep cards before every meeting" data-copy="p-cards-0">Copy</button></div><pre id="p-cards-0">Create a skill that keeps one briefing card per organisation I meet in the next 14 days or worked with in the last 60 days: next meeting, people, recent contact, open commitments, talking points and recent news. Put all cards in one HTML dashboard in my OneDrive. Build three cards first so I can react.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-cards-0">Refresh every evening and mail me a short summary with the dashboard attached.</span><button class="copy" type="button" aria-label="Copy follow-up 1: Prep cards before every meeting" data-copy="f-cards-0">Copy</button></li><li><span id="f-cards-1">Do a full refresh of all cards on Sunday.</span><button class="copy" type="button" aria-label="Copy follow-up 2: Prep cards before every meeting" data-copy="f-cards-1">Copy</button></li><li><span id="f-cards-2">Never delete a card. Mark it as stale.</span><button class="copy" type="button" aria-label="Copy follow-up 3: Prep cards before every meeting" data-copy="f-cards-2">Copy</button></li><li><span id="f-cards-3">Let me merge two cards or ignore one, for example a domain I don&#x27;t actually work with.</span><button class="copy" type="button" aria-label="Copy follow-up 4: Prep cards before every meeting" data-copy="f-cards-3">Copy</button></li></ul></div><div class="panel" role="tabpanel" id="panel-vcoffee" aria-labelledby="tab-vcoffee"><span class="ptag">Good first skill</span><h3>vCoffee planner</h3><p class="why">As an organisation grows, it gets harder to stay in touch. This one keeps two catch-ups a week in your calendar.</p><div class="pblock"><div class="pblock-head"><span>Starter prompt</span><button class="copy" type="button" aria-label="Copy starter prompt: vCoffee planner" data-copy="p-vcoffee-0">Copy</button></div><pre id="p-vcoffee-0">As our organisation grows, it gets harder to stay in touch with colleagues. Create a skill that plans a 30-minute Teams vCoffee every week with a colleague I haven&#x27;t really spoken to in three months or more. Suggest 30 to 40 colleagues I used to meet often and let me pick who goes on my list. A real conversation is a meeting with at most four people; chats don&#x27;t count. Ask me anything you need before you build it.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-vcoffee-0">The invite is too formal. Make it casual and sign it with my first name.</span><button class="copy" type="button" aria-label="Copy follow-up 1: vCoffee planner" data-copy="f-vcoffee-0">Copy</button></li><li><span id="f-vcoffee-1">Open the invite with one line on why I&#x27;m doing this.</span><button class="copy" type="button" aria-label="Copy follow-up 2: vCoffee planner" data-copy="f-vcoffee-1">Copy</button></li><li><span id="f-vcoffee-2">Two a week, never on the same day, at least two weeks ahead, between 09:30 and 16:00.</span><button class="copy" type="button" aria-label="Copy follow-up 3: vCoffee planner" data-copy="f-vcoffee-2">Copy</button></li><li><span id="f-vcoffee-3">Some people I only see in person. Never book them automatically.</span><button class="copy" type="button" aria-label="Copy follow-up 4: vCoffee planner" data-copy="f-vcoffee-3">Copy</button></li><li><span id="f-vcoffee-4">If I write &quot;Next up&quot; next to someone, they jump the queue.</span><button class="copy" type="button" aria-label="Copy follow-up 5: vCoffee planner" data-copy="f-vcoffee-4">Copy</button></li><li><span id="f-vcoffee-5">Run it every Friday morning.</span><button class="copy" type="button" aria-label="Copy follow-up 6: vCoffee planner" data-copy="f-vcoffee-5">Copy</button></li></ul></div><div class="panel" role="tabpanel" id="panel-voice" aria-labelledby="tab-voice"><span class="ptag">Good first skill</span><h3>Your writing voice</h3><p class="why">Every skill that writes gets better once Cowork knows how you write.</p><div class="pblock"><div class="pblock-head"><span>Starter prompt</span><button class="copy" type="button" aria-label="Copy starter prompt: Your writing voice" data-copy="p-voice-0">Copy</button></div><pre id="p-voice-0">Read my last 50 sent mails and Teams messages and create a skill that describes how I write for different audiences: my manager, peers, people outside my company and broad audiences. Cover tone, greetings, sign-off, emoji, humour and phrases I never use. Show me the same message rewritten for three audiences before you save it.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-voice-0">Never use long dashes.</span><button class="copy" type="button" aria-label="Copy follow-up 1: Your writing voice" data-copy="f-voice-0">Copy</button></li><li><span id="f-voice-1">Mails that go out on a Friday end with a weekend wish.</span><button class="copy" type="button" aria-label="Copy follow-up 2: Your writing voice" data-copy="f-voice-1">Copy</button></li><li><span id="f-voice-2">Every skill that writes something uses this voice.</span><button class="copy" type="button" aria-label="Copy follow-up 3: Your writing voice" data-copy="f-voice-2">Copy</button></li></ul></div><div class="panel" role="tabpanel" id="panel-scheduling" aria-labelledby="tab-scheduling"><span class="ptag">Small but handy</span><h3>Meeting scheduling rules</h3><p class="why">Your preferences for times and options, applied every time.</p><div class="pblock"><div class="pblock-head"><span>Starter prompt</span><button class="copy" type="button" aria-label="Copy starter prompt: Meeting scheduling rules" data-copy="p-scheduling-0">Copy</button></div><pre id="p-scheduling-0">Create a skill with my rules for meetings I organise: check my calendar and the internal attendees&#x27; free/busy, offer the other side about three options within about a week, and send the invite once we agree. Ask me about my preferred times first.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-scheduling-0">Important meetings end by 16:00 and don&#x27;t start at 09:00.</span><button class="copy" type="button" aria-label="Copy follow-up 1: Meeting scheduling rules" data-copy="f-scheduling-0">Copy</button></li><li><span id="f-scheduling-1">Tentative counts as busy.</span><button class="copy" type="button" aria-label="Copy follow-up 2: Meeting scheduling rules" data-copy="f-scheduling-1">Copy</button></li><li><span id="f-scheduling-2">When a meeting has to move, update the existing invite with a short, warm note on top.</span><button class="copy" type="button" aria-label="Copy follow-up 3: Meeting scheduling rules" data-copy="f-scheduling-2">Copy</button></li></ul></div><div class="panel" role="tabpanel" id="panel-schedule" aria-labelledby="tab-schedule"><span class="ptag">When it&#x27;s ready</span><h3>Put a skill on a schedule</h3><p class="why">Only for skills that can run without waiting for your approval.</p><div class="pblock"><div class="pblock-head"><span>Starter prompt</span><button class="copy" type="button" aria-label="Copy starter prompt: Put a skill on a schedule" data-copy="p-schedule-0">Copy</button></div><pre id="p-schedule-0">Schedule my &lt;skill name&gt; skill every Friday at 08:30 in this project. The task prompt is one line: &quot;Run my &lt;skill name&gt; skill and follow it exactly.&quot; Approve only the write actions the skill lists. Let&#x27;s do the first run now, while I watch.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-schedule-0">If a run waits for an approval, pause the task and tell me which action needs it.</span><button class="copy" type="button" aria-label="Copy follow-up 1: Put a skill on a schedule" data-copy="f-schedule-0">Copy</button></li><li><span id="f-schedule-1">End every run with a short report mail to me.</span><button class="copy" type="button" aria-label="Copy follow-up 2: Put a skill on a schedule" data-copy="f-schedule-1">Copy</button></li></ul></div><div class="panel" role="tabpanel" id="panel-site" aria-labelledby="tab-site"><span class="ptag">Show your setup</span><h3>A site like this one</h3><p class="why">This page started as one ask in my project, for a talk to my team. Cowork read my skill files, memory and reports, built the page and checked every number against its source. Then I asked it to turn the method and the styling into a skill, and to make this public version.</p><div class="pblock"><div class="pblock-head"><span>Starter prompt</span><button class="copy" type="button" aria-label="Copy starter prompt: A site like this one" data-copy="p-site-0">Copy</button></div><pre id="p-site-0">I need to present &lt;topic&gt; to &lt;team&gt; in our weekly meeting. Make a modern one-page site for it that also works as slides: every section is a slide, P starts presenting and the arrow keys move.
+
+Cover: &lt;point 1&gt;, &lt;point 2&gt;, &lt;point 3&gt;.
+
+Use a clean style: white background, Segoe fonts, bold purple titles and a deep purple cover. Say it&#x27;s AI-generated in the header, the intro and the closing section.
+
+Build it from my real files, mails and notes, not from memory. Before you show it to me, check every number against its source and tell me what you checked.</pre></div><div class="fu-title">Follow-ups that shaped mine</div><ul class="fu"><li><span id="f-site-0">I have a few tokens to spare, so be creative!</span><button class="copy" type="button" aria-label="Copy follow-up 1: A site like this one" data-copy="f-site-0">Copy</button></li><li><span id="f-site-1">Give colleagues prompts to build something similar, but don&#x27;t give my skills away.</span><button class="copy" type="button" aria-label="Copy follow-up 2: A site like this one" data-copy="f-site-1">Copy</button></li><li><span id="f-site-2">Explain how I use the project together with you.</span><button class="copy" type="button" aria-label="Copy follow-up 3: A site like this one" data-copy="f-site-2">Copy</button></li><li><span id="f-site-3">Let two different models review it independently, and check their findings at the source before you change anything.</span><button class="copy" type="button" aria-label="Copy follow-up 4: A site like this one" data-copy="f-site-3">Copy</button></li><li><span id="f-site-4">Wrap this into a new skill, including the styling.</span><button class="copy" type="button" aria-label="Copy follow-up 5: A site like this one" data-copy="f-site-4">Copy</button></li><li><span id="f-site-5">Now make a public version: a separate site, without the internal things.</span><button class="copy" type="button" aria-label="Copy follow-up 6: A site like this one" data-copy="f-site-5">Copy</button></li></ul><p class="req">It&#x27;s one self-contained HTML file, so any static web host can serve it.</p></div></div></div></div></section><section id="tips" class="slide"><div class="wrap"><div class="section-head reveal"><p class="eyebrow">What made it work</p><h2>Eight habits, five lessons</h2></div><div class="tips"><div class="tip reveal"><div class="n">01</div><b>Start small</b><span>Pick one annoying weekly task. Do it with Cowork twice, then say “make this a skill”.</span></div><div class="tip reveal"><div class="n">02</div><b>Correct in the moment</b><span>The fix goes into the skill, not into your head.</span></div><div class="tip reveal"><div class="n">03</div><b>One home per learning</b><span>Never the same rule in two places. Skills win.</span></div><div class="tip reveal"><div class="n">04</div><b>Keep skills lean</b><span>About 150 lines. Details go in a references folder.</span></div><div class="tip reveal"><div class="n">05</div><b>Drafts, not sends</b><span>Anything that reaches someone else waits for you, unless you deliberately allow it with a visible AI label.</span></div><div class="tip reveal"><div class="n">06</div><b>Schedule with care</b><span>Only what can run without waiting for an approval, and watch the first run.</span></div><div class="tip reveal"><div class="n">07</div><b>Label AI work</b><span>Documents for others say they’re AI-generated, with a spot check.</span></div><div class="tip reveal"><div class="n">08</div><b>Keep contexts apart</b><span>Every claim about an organisation traces back to its own mails, meetings or data.</span></div></div><div class="lessons"><div class="reveal"><h3 style="margin-block-end:8px">Things that bit me</h3><div class="lesson"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><span>In my setup, some actions always ask for approval, like changing an existing meeting invite. Skills that need them stay on request.</span></div><div class="lesson"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><span>Skills that work in my browser need me signed in, so they only run when I’m there.</span></div><div class="lesson"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><span>OneDrive saves can arrive late. My skills keep a list of pending saves and never save twice.</span></div><div class="lesson"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><span>Two tasks writing the same file once left a conflicted copy. That’s why every learning is its own file now.</span></div><div class="lesson"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><span>A second, monthly coffee check suggested colleagues who were already on my Friday planner’s list. Two automations with one goal need one shared list, so I switched the second one off.</span></div></div><div class="faq reveal"><h3 style="margin-block-end:12px">Questions I expect</h3><details><summary>Can I get your skills?</summary><p>No, and that’s on purpose: building your own is where the learning is, answering Cowork’s questions and correcting the result. Mine are also tuned to my own work, people and habits. The prompts on this page are the next best thing.</p></details><details><summary>What do I need to start?</summary><p>A Microsoft 365 Copilot licence and Cowork turned on in your organisation. The Get started page on Microsoft Learn lists the details.</p></details><details><summary>Where do skills live?</summary><p>In your OneDrive, under Documents/Cowork/skills: one folder per skill with a SKILL.md file. Cowork picks them up at the start of each session, up to 50 custom skills.</p></details><details><summary>Do I need to write code?</summary><p>No. You describe the process, Cowork asks questions and writes the skill. A few of mine use small scripts that Cowork wrote for them.</p></details><details><summary>What about approvals?</summary><p>Cowork asks for your permission before sensitive actions, like sending an email or posting in Teams. You can approve once, or choose Always allow for similar actions in that conversation. Keep anything that reaches other people as a draft until you’re confident.</p></details></div></div><div class="try reveal"><div><span class="try-k">Try this week</span><b>Create the project, paste the starter instructions, and build one small skill.</b><span class="muted">Good first ones: <a href="#prompts" data-open-tab="tab-vcoffee">vCoffee planner</a>, <a href="#prompts" data-open-tab="tab-inbox">inbox triage</a> or <a href="#prompts" data-open-tab="tab-voice">your writing voice</a>.</span></div><a class="btn try-btn" href="#prompts" data-open-tab="tab-setup">Open the starter</a></div></div></section></main><footer id="about" class="slide"><div class="wrap disclaimer"><div><span class="foot-badge"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg> AI-generated</span><h2>About this page</h2><p>AI-generated with Microsoft Copilot (Cowork) under Jean-Paul van Ravensberg’s direction on 7 December 2026, from my skill files, my assistant memory and learning log, and Microsoft Learn. It’s adapted from a version I made for my team: work-specific parts and the skills’ contents are left out on purpose.</p><p>I work at Microsoft, but this is my personal setup and my own view, not official Microsoft guidance.</p><p><b style="color:#fff">Spot check, 7 December 2026:</b> 86 checks: 81 facts against my skill files, memory, learning log, my own requests and Microsoft Learn, and 5 checks that the parts shared with the version for my team are unchanged. All 86 match.</p><p>Two independent AI reviews, on models from different families, checked this public version for anything internal, for accuracy and for the code. Their findings were verified at the source before anything changed.</p><p class="small">Numbers and schedules describe one person’s setup on 7 December 2026. Your Cowork may look different, and features change.</p></div><div><h3 style="color:#fff;margin-block-end:10px">Read more on Microsoft Learn</h3><ul><li><a href="https://learn.microsoft.com/en-us/copilot/cowork/cowork-projects">Use projects in Copilot Cowork</a></li><li><a href="https://learn.microsoft.com/en-us/copilot/cowork/">Copilot Cowork overview</a></li><li><a href="https://learn.microsoft.com/en-us/copilot/cowork/get-started">Get started with Copilot Cowork</a></li><li><a href="https://learn.microsoft.com/en-us/copilot/cowork/cowork-customize">Customize Copilot Cowork</a></li><li><a href="https://learn.microsoft.com/en-us/copilot/cowork/use-cowork">Use Copilot Cowork</a></li></ul></div></div></footer><div id="hud" class="hud" hidden><button id="prevBtn" type="button" aria-label="Previous section">‹</button><span id="hudCount">1 / 11</span><button id="nextBtn" type="button" aria-label="Next section">›</button><button id="exitBtn" type="button">Exit</button></div><div class="present-badge" aria-hidden="true">AI-generated</div><div id="toast" class="toast" role="status" aria-live="polite"></div><script>/* Presentation-site kit: site.js (no dependencies)
+   Reveal on scroll, count-up stats, filterable tiles with search, copy buttons, prompt tabs,
+   'next run' line for a weekly schedule, presenter mode (P, arrows, PageUp/PageDown, Home/End, Esc).
+   Without JavaScript all content stays visible; html.js turns the interactive parts on. */
+(function(){
+  var d=document, root=d.documentElement, body=d.body;
+  root.classList.add('js');
+  var reduce=!!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* scroll progress + active nav */
+  var bar=d.getElementById('progressBar');
+  var navLinks=[].slice.call(d.querySelectorAll('.nav a'));
+  var slides=[].slice.call(d.querySelectorAll('.slide'));
+  function currentIndex(){
+    var y=window.innerHeight*0.35, best=0;
+    for(var i=0;i<slides.length;i++){ if(slides[i].getBoundingClientRect().top<=y){ best=i; } }
+    return best;
+  }
+  function onScroll(){
+    var h=root.scrollHeight-root.clientHeight, top=window.pageYOffset||root.scrollTop||0;
+    if(bar){ bar.style.setProperty('inline-size', (h>0? (top/h*100):0)+'%'); }
+    var cur=slides[currentIndex()], id=cur?cur.id:'';
+    navLinks.forEach(function(a){ a.setAttribute('aria-current', a.getAttribute('href')==='#'+id ? 'true':'false'); });
+    updHud();
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+
+  /* reveal + counters */
+  function countUp(el){
+    var to=parseInt(el.getAttribute('data-to'),10)||0, t0=null, dur=1200;
+    function step(ts){ if(!t0){t0=ts;} var k=Math.min(1,(ts-t0)/dur), e=1-Math.pow(1-k,3); el.textContent=String(Math.round(to*e)); if(k<1){ requestAnimationFrame(step); } }
+    requestAnimationFrame(step);
+  }
+  var revealEls=[].slice.call(d.querySelectorAll('.reveal')), counters=[].slice.call(d.querySelectorAll('.count'));
+  if('IntersectionObserver' in window && !reduce){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(!e.isIntersecting){ return; }
+        var el=e.target; el.classList.add('in');
+        if(el.classList.contains('count')){ countUp(el); }
+        io.unobserve(el);
+      });
+    },{threshold:0.12});
+    var vh=window.innerHeight||800;
+    revealEls.forEach(function(el){ var r=el.getBoundingClientRect(); if(r.top<vh && r.bottom>0){ el.classList.add('in'); } else { io.observe(el); } });
+    counters.forEach(function(el){ var r=el.getBoundingClientRect(); el.textContent='0'; if(r.top<vh && r.bottom>0){ countUp(el); } else { io.observe(el); } });
+    root.classList.add('reveal-on');
+  }
+
+  /* toast */
+  var toastEl=d.getElementById('toast'), toastT=null;
+  function toast(msg){ if(!toastEl){return;} toastEl.textContent=msg; toastEl.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove('on'); },1800); }
+
+  /* filterable tiles (explorer) */
+  var state={group:'all',status:'all',q:''};
+  var cards=[].slice.call(d.querySelectorAll('.tile'));
+  var countOut=d.getElementById('tileCount');
+  var noun=(countOut && countOut.getAttribute('data-noun')) || 'items';
+  function applyFilter(){
+    var n=0;
+    cards.forEach(function(c){
+      var ok=(state.group==='all'||c.getAttribute('data-group')===state.group)
+        && (state.status==='all'||c.getAttribute('data-status')===state.status)
+        && (!state.q || c.textContent.toLowerCase().indexOf(state.q)>-1);
+      c.hidden=!ok; if(ok){ n++; }
+    });
+    if(countOut){ countOut.textContent='Showing '+n+' of '+cards.length+' '+noun; }
+  }
+  [].slice.call(d.querySelectorAll('[data-filter]')).forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key=btn.getAttribute('data-filter'), val=btn.getAttribute('data-value');
+      state[key]=val;
+      [].slice.call(d.querySelectorAll('[data-filter="'+key+'"]')).forEach(function(b){ b.setAttribute('aria-pressed', b===btn?'true':'false'); });
+      applyFilter();
+    });
+  });
+  var search=d.getElementById('tileSearch');
+  if(search){ search.addEventListener('input', function(){ state.q=search.value.trim().toLowerCase(); applyFilter(); }); }
+  applyFilter();
+
+  /* copy buttons */
+  function selectText(el){
+    try{ var r=d.createRange(); r.selectNodeContents(el); var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); }catch(e){}
+  }
+  function legacyCopy(text){
+    var ta=d.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+    ta.style.position='fixed'; ta.style.opacity='0'; ta.style.insetBlockStart='0';
+    body.appendChild(ta); ta.select(); var ok=false;
+    try{ ok=d.execCommand('copy'); }catch(e){ ok=false; }
+    body.removeChild(ta); return ok;
+  }
+  [].slice.call(d.querySelectorAll('[data-copy]')).forEach(function(btn){
+    var label=btn.textContent, timer;
+    btn.addEventListener('click', function(){
+      var el=d.getElementById(btn.getAttribute('data-copy')); if(!el){return;}
+      var text=el.innerText.replace(/\u00a0/g,' ');
+      function done(){ btn.classList.add('ok'); btn.textContent='Copied'; toast('Copied. Paste it into Cowork.'); clearTimeout(timer); timer=setTimeout(function(){ btn.textContent=label; btn.classList.remove('ok'); },1600); }
+      function fail(){ if(legacyCopy(text)){ done(); } else { selectText(el); toast('Selected. Press Ctrl+C to copy.'); } }
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, fail); } else { fail(); }
+    });
+  });
+
+  /* prompt tabs */
+  var tabs=[].slice.call(d.querySelectorAll('[role="tab"]'));
+  function selectTab(t, focus){
+    tabs.forEach(function(x){
+      var on=(x===t); x.setAttribute('aria-selected', on?'true':'false'); x.tabIndex=on?0:-1;
+      var p=d.getElementById(x.getAttribute('aria-controls')); if(p){ p.hidden=!on; }
+    });
+    if(focus){ t.focus(); }
+  }
+  tabs.forEach(function(t,i){
+    t.addEventListener('click', function(e){ selectTab(t,false); if(body.classList.contains('present') && e.detail!==0){ t.blur(); } });
+    t.addEventListener('keydown', function(e){
+      var k=e.key, j=-1;
+      if(k==='ArrowDown'||k==='ArrowRight'){ j=(i+1)%tabs.length; }
+      else if(k==='ArrowUp'||k==='ArrowLeft'){ j=(i-1+tabs.length)%tabs.length; }
+      else if(k==='Home'){ j=0; } else if(k==='End'){ j=tabs.length-1; }
+      if(j>-1){ e.preventDefault(); e.stopPropagation(); selectTab(tabs[j],true); }
+    });
+  });
+  if(tabs.length){ selectTab(tabs[0],false); }
+  [].slice.call(d.querySelectorAll('[data-open-tab]')).forEach(function(a){
+    a.addEventListener('click', function(){ var t=d.getElementById(a.getAttribute('data-open-tab')); if(t){ selectTab(t,false); } });
+  });
+
+  /* what runs next: time zone, city and closing sentence come from #nextUpWrap */
+  var nextOut=d.getElementById('nextUp'), nextWrap=d.getElementById('nextUpWrap');
+  var tz=(nextWrap && nextWrap.getAttribute('data-tz')) || 'Europe/Amsterdam';
+  var city=(nextWrap && nextWrap.getAttribute('data-city')) || 'Amsterdam';
+  var tail=(nextWrap && nextWrap.getAttribute('data-tail')) || '';
+  function amsNow(){
+    try{
+      var f=new Intl.DateTimeFormat('en-GB',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+      var o={}; f.formatToParts(new Date()).forEach(function(p){ o[p.type]=p.value; });
+      var map={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
+      return {dow:map[o.weekday], h:parseInt(o.hour,10)%24, m:parseInt(o.minute,10), label:o.weekday+' '+o.hour+':'+o.minute};
+    }catch(e){ return null; }
+  }
+  function nextRun(){
+    var now=amsNow(); if(!now||!nextOut){ return; }
+    var evs=[].slice.call(d.querySelectorAll('.ev[data-dow][data-time]'));
+    var nowMin=now.dow*1440+now.h*60+now.m, best=null, bestDiff=1e9;
+    evs.forEach(function(ev){
+      ev.classList.remove('next');
+      var t=ev.getAttribute('data-time').split(':'), dm=parseInt(ev.getAttribute('data-dow'),10)*1440+parseInt(t[0],10)*60+parseInt(t[1],10);
+      var diff=dm-nowMin; if(diff<=0){ diff+=7*1440; }
+      if(diff<bestDiff){ bestDiff=diff; best=ev; }
+    });
+    var heads=[].slice.call(d.querySelectorAll('.week .h[data-dow]'));
+    heads.forEach(function(h){ h.classList.toggle('today', parseInt(h.getAttribute('data-dow'),10)===now.dow); });
+    if(!best){ if(nextWrap){ nextWrap.hidden=true; } return; }
+    best.classList.add('next');
+    var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    var bd=parseInt(best.getAttribute('data-dow'),10), when;
+    var dayDiff=Math.floor((now.h*60+now.m+bestDiff)/1440);
+    if(dayDiff===0){ when='today'; } else if(dayDiff===1){ when='tomorrow'; } else { when='on '+days[bd]; }
+    nextOut.innerHTML='';
+    var s1=d.createElement('span'); s1.textContent='It\u2019s '+now.label+' in '+city+'. Next fixed-time run: ';
+    var b=d.createElement('b'); b.textContent=best.getAttribute('data-name');
+    var s2=d.createElement('span'); s2.textContent=', '+when+' at '+best.getAttribute('data-time')+'.'+(tail?' '+tail:'');
+    nextOut.appendChild(s1); nextOut.appendChild(b); nextOut.appendChild(s2);
+  }
+  if(nextOut){ nextRun(); setInterval(nextRun, 60000); }
+
+  /* presenter mode */
+  var hud=d.getElementById('hud'), hudCount=d.getElementById('hudCount');
+  function updHud(){ if(hudCount && body.classList.contains('present')){ hudCount.textContent=(currentIndex()+1)+' / '+slides.length; } }
+  function go(i){
+    var j=Math.max(0,Math.min(slides.length-1,i));
+    slides[j].scrollIntoView({behavior: reduce?'auto':'smooth', block:'start'});
+    setTimeout(updHud, reduce?0:450);
+  }
+  function nextStep(){
+    var i=currentIndex(), r=slides[i].getBoundingClientRect(), vh=window.innerHeight;
+    if(r.bottom > vh+24){ window.scrollBy({top:Math.min(vh*0.85, r.bottom-vh), left:0, behavior: reduce?'auto':'smooth'}); setTimeout(updHud, reduce?0:450); }
+    else { go(i+1); }
+  }
+  function prevStep(){
+    var i=currentIndex(), r=slides[i].getBoundingClientRect(), vh=window.innerHeight;
+    if(r.top < -24){ window.scrollBy({top:-Math.min(vh*0.85, -r.top), left:0, behavior: reduce?'auto':'smooth'}); setTimeout(updHud, reduce?0:450); }
+    else { go(i-1); }
+  }
+  function enter(){
+    var start=currentIndex();
+    body.classList.add('present'); root.classList.add('present-snap'); if(hud){ hud.hidden=false; }
+    try{ if(root.requestFullscreen && !d.fullscreenElement){ var p=root.requestFullscreen(); if(p && p.catch){ p.catch(function(){}); } } }catch(e){}
+    go(start); toast('Presenting: arrow keys or PageUp/PageDown to move, Esc to stop.');
+  }
+  function exit(){
+    body.classList.remove('present'); root.classList.remove('present-snap'); if(hud){ hud.hidden=true; }
+    try{ if(d.fullscreenElement && d.exitFullscreen){ d.exitFullscreen(); } }catch(e){}
+  }
+  var pb=d.getElementById('presentBtn'); if(pb){ pb.addEventListener('click', function(){ if(body.classList.contains('present')){ exit(); } else { enter(); } }); }
+  var nb=d.getElementById('nextBtn'), vb=d.getElementById('prevBtn'), xb=d.getElementById('exitBtn');
+  if(nb){ nb.addEventListener('click', nextStep); }
+  if(vb){ vb.addEventListener('click', prevStep); }
+  if(xb){ xb.addEventListener('click', exit); }
+  d.addEventListener('keydown', function(e){
+    var t=e.target||{}, tag=(t.tagName||'').toLowerCase();
+    if(tag==='input'||tag==='textarea'||t.isContentEditable){ return; }
+    if(e.ctrlKey||e.metaKey||e.altKey){ return; }
+    var presenting=body.classList.contains('present');
+    if(e.key==='p'||e.key==='P'){ e.preventDefault(); if(presenting){ exit(); } else { enter(); } return; }
+    if(e.key==='Escape' && presenting){ exit(); return; }
+    if(!presenting){ return; }
+    if(t.getAttribute && t.getAttribute('role')==='tab'){ return; }
+    if(e.key==='ArrowRight'||e.key==='PageDown'||(e.key===' ' && tag!=='button' && tag!=='a' && tag!=='summary')){ e.preventDefault(); nextStep(); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); prevStep(); }
+    else if(e.key==='Home'){ e.preventDefault(); go(0); }
+    else if(e.key==='End'){ e.preventDefault(); go(slides.length-1); }
+  });
+  d.addEventListener('fullscreenchange', function(){ if(!d.fullscreenElement && body.classList.contains('present')){ exit(); } });
+  window.addEventListener('beforeprint', function(){ cards.forEach(function(c){ c.hidden=false; }); });
+  window.addEventListener('afterprint', applyFilter);
+  onScroll();
+})();
+</script></body></html>
