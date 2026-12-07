@@ -28,15 +28,15 @@ concurrency:
 jobs:
   pages:
     uses: DevSecNinja/.github/.github/workflows/pages.yml@56abff363111ceb649936346e3c971ccfad39e70 # v6.0.0
-    # The reusable workflow's Cloudflare and preview jobs declare these too and
-    # GitHub validates them at startup, though only the GitHub Pages job runs here.
+    # GitHub validates every permission the reusable workflow's jobs declare at
+    # startup, so the Cloudflare-only grants are needed though those jobs never run.
     permissions:
       contents: read
-      deployments: write
-      id-token: write
-      issues: write
-      pages: write
-      pull-requests: write
+      deployments: write # Cloudflare deploys only; skipped here.
+      id-token: write # Pages deploy: OIDC token proving the deployment's origin.
+      issues: write # Cloudflare preview comments only; skipped here.
+      pages: write # Pages deploy: publish the uploaded site/ artifact.
+      pull-requests: write # Cloudflare preview comments only; skipped here.
     with:
       artifact-path: site
       # No Node.js: clear the default `npm ci`.
