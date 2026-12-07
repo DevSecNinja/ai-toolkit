@@ -537,11 +537,11 @@ Build it from my real files, mails and notes, not from memory. Before you show i
     body.removeChild(ta); return ok;
   }
   [].slice.call(d.querySelectorAll('[data-copy]')).forEach(function(btn){
+    var label=btn.textContent, timer;
     btn.addEventListener('click', function(){
       var el=d.getElementById(btn.getAttribute('data-copy')); if(!el){return;}
       var text=el.innerText.replace(/\u00a0/g,' ');
-      var label=btn.textContent;
-      function done(){ btn.classList.add('ok'); btn.textContent='Copied'; toast('Copied. Paste it into Cowork.'); setTimeout(function(){ btn.textContent=label; btn.classList.remove('ok'); },1600); }
+      function done(){ btn.classList.add('ok'); btn.textContent='Copied'; toast('Copied. Paste it into Cowork.'); clearTimeout(timer); timer=setTimeout(function(){ btn.textContent=label; btn.classList.remove('ok'); },1600); }
       function fail(){ if(legacyCopy(text)){ done(); } else { selectText(el); toast('Selected. Press Ctrl+C to copy.'); } }
       if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, fail); } else { fail(); }
     });
@@ -557,7 +557,7 @@ Build it from my real files, mails and notes, not from memory. Before you show i
     if(focus){ t.focus(); }
   }
   tabs.forEach(function(t,i){
-    t.addEventListener('click', function(){ selectTab(t,false); if(body.classList.contains('present')){ t.blur(); } });
+    t.addEventListener('click', function(e){ selectTab(t,false); if(body.classList.contains('present') && e.detail!==0){ t.blur(); } });
     t.addEventListener('keydown', function(e){
       var k=e.key, j=-1;
       if(k==='ArrowDown'||k==='ArrowRight'){ j=(i+1)%tabs.length; }
@@ -629,9 +629,10 @@ Build it from my real files, mails and notes, not from memory. Before you show i
     else { go(i-1); }
   }
   function enter(){
+    var start=currentIndex();
     body.classList.add('present'); root.classList.add('present-snap'); if(hud){ hud.hidden=false; }
     try{ if(root.requestFullscreen && !d.fullscreenElement){ var p=root.requestFullscreen(); if(p && p.catch){ p.catch(function(){}); } } }catch(e){}
-    go(currentIndex()); toast('Presenting: arrow keys or PageUp/PageDown to move, Esc to stop.');
+    go(start); toast('Presenting: arrow keys or PageUp/PageDown to move, Esc to stop.');
   }
   function exit(){
     body.classList.remove('present'); root.classList.remove('present-snap'); if(hud){ hud.hidden=true; }
