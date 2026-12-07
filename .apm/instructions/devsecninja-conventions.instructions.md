@@ -42,18 +42,21 @@ API-only commits use the GitHub-signed path under "Signed commits".
 - Update documentation in the same PR as the code it describes — READMEs, inline
   docs, and generated indexes. Don't defer docs to a follow-up.
 - Every PR has an issue: find or create one before opening the PR and link it
-  with a closing keyword (`Closes #n`). Turn split-off or leftover work into its
-  own issue rather than leaving it in PR comments.
+  with a closing keyword (`Closes #n`). Track anything left open (split-off or
+  leftover work, deferred review findings, follow-ups) as its own GitHub issue
+  rather than leaving it in PR comments.
 - Keep PRs reviewable: one logical change, roughly 200–400 lines of hand-written
   change (generated files, lockfiles, snapshots and reports don't count), and
   avoid going much past ~800. Split larger work into a sequence of PRs that each
   build, test and make sense on their own, but don't split so finely that a PR
   can't be understood or tested alone. See Google's
   [small CL guidance](https://google.github.io/eng-practices/review/developer/small-cls.html).
-- Register dependent PRs as a GitHub native stack, bottom to top. Also stack PRs
-  in the same repo that touch the same files, to avoid merge conflicts. Merge a
-  stack from its top PR with **Merge stack**, which merges every PR below it, so
-  first check each of them is ready (see below). Where a native stack isn't
+- Stack PRs only when the upper PR's code builds on the lower PR's code, or when
+  they touch the same files (to avoid merge conflicts). A PR that only has to
+  merge after another stays a separate PR; note the order in its description.
+  Register a stack as a GitHub native stack, bottom to top. Merge a stack from
+  its top PR with **Merge stack**, which merges every PR below it, so first
+  check each of them is ready (see below). Where a native stack isn't
   possible (cross-repo or fork PRs), merge in dependency order and rebase the
   next PR onto its new base first: squash-merging a lower PR of a plain branch
   chain leaves the higher PRs carrying its old commits, and they conflict.
@@ -61,11 +64,16 @@ API-only commits use the GitHub-signed path under "Signed commits".
   delete-branch-on-merge, a push after the merge recreates the branch and the
   change never reaches `main`.
 - A PR is ready only when all checks are green and every reviewer is done with
-  all findings resolved. Public repos: request a Copilot review
-  (`gh pr edit <n> --add-reviewer @copilot`). Private repos: use the local
-  code-review agent instead, because Copilot reviews run on Actions minutes. Ask
-  CodeRabbit at most once and don't retry when it's rate-limited. Re-check
-  unresolved threads from all bots right before calling a PR ready.
+  all findings resolved. Public repos: request a Copilot review right after
+  opening the PR (`gh pr edit <n> --add-reviewer @copilot`), address its
+  threads, and re-request it after pushing fixes. The PR isn't ready until a
+  Copilot review covers its current head commit. Another review bot (such as
+  CodeRabbit) doesn't replace it. Private repos: use the local code-review agent
+  instead, because Copilot reviews run on Actions minutes, and note its result
+  in the PR body. Ask CodeRabbit at most once and don't retry when it's
+  rate-limited. Re-check unresolved threads from all bots right before calling a
+  PR ready.
+- Don't merge a PR unless the repository owner has allowed it.
 - Never recommend merging a PR, especially a bot PR, based on its title. Inspect
   the actual diff, summarize what it changes, and flag unexpected deletions or
   large rewrites.
@@ -147,9 +155,11 @@ and prefer reuse over duplication.
   `latest`, `main`, or unpinned ranges. Consuming repos pin the tool versions
   they use (e.g. in `mise.toml`) rather than relying on a central default.
 - Tests: name each test after the behavior it covers, not the review round or
-  ticket. Have test runners write JUnit XML and publish it with the shared
-  `DevSecNinja/.github/actions/test-report` composite action (pinned by SHA,
-  `if: always()`) instead of third-party reporters.
+  ticket. Don't hardcode dependency versions or commit SHAs in tests; assert
+  their shape (for example a semver or a 40-character SHA) so a Renovate bump
+  doesn't break them. Have test runners write JUnit XML and publish it with the
+  shared `DevSecNinja/.github/actions/test-report` composite action (pinned by
+  SHA, `if: always()`) instead of third-party reporters.
 - Simplicity: prefer the simplest change that works and is verified. Avoid
   extra automation, abstraction or configuration unless it's clearly needed.
 - Security: never commit plaintext secrets. Use SOPS, Vault, or GitHub Secrets.
