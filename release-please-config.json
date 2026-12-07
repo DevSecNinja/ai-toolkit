@@ -13,6 +13,7 @@
     ".": {
       "release-type": "simple",
       "package-name": "ai-toolkit",
+      "release-as": "0.13.1",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         {
