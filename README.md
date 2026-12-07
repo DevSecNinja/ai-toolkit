@@ -11,6 +11,12 @@
 
 An organized, reusable toolkit of AI primitives to supercharge your AI coding harness. Each primitive is crafted for a specific task with clear instructions and use cases, authored once under [`.apm/`](.apm/) and installable across GitHub Copilot, Claude Code, Cursor, OpenCode, Gemini and Windsurf via [APM](https://microsoft.github.io/apm/).
 
+## 🌐 Pages
+
+Static pages in [`site/`](site/) are published on GitHub Pages. They aren't part of the APM package.
+
+- **[My Personal Assistant in Copilot Cowork](https://devsecninja.github.io/ai-toolkit/cowork-personal-assistant/)**: a Personal Assistant project in Copilot Cowork (project context, skills, automations) and the prompts to build your own. It's a one-page site that also works as slides: press <kbd>P</kbd> to present. AI-generated. Source: [`site/cowork-personal-assistant/`](site/cowork-personal-assistant/).
+
 ## 🤝 Bundled agents & self-consumption
 
 Curated agents from [`github/awesome-copilot`](https://github.com/github/awesome-copilot) and the [`security-audit`](https://github.com/cloudflare/security-audit-skill) skill from Cloudflare are declared as SHA-pinned APM dependencies in [`apm.yml`](apm.yml). This repo also **self-consumes** them: `apm install` (pinned to the `copilot` target) materializes them into [`.github/agents/`](.github/agents/) and [`.agents/skills/security-audit/`](.agents/skills/security-audit/), which are committed **on purpose**. See [which security primitive to use](docs/apm.md#-security-primitives-which-one-to-use).

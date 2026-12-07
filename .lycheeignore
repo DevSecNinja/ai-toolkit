@@ -2,3 +2,6 @@
 ^https://github\.com/OWNER/REPO/
 # lobehub.com blocks GitHub runner IPs (403), though the pages load in a browser.
 ^https://lobehub\.com/
+# This repo's own GitHub Pages site, built from site/ by pages.yml. The pages
+# are link-checked as files; the URL only resolves once Pages has deployed.
+^https://devsecninja\.github\.io/ai-toolkit/

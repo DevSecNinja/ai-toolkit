@@ -1,0 +1,57 @@
+---
+name: Pages
+
+# Publishes the static pages under site/ to GitHub Pages, e.g.
+# site/cowork-personal-assistant/index.html is served at
+# https://devsecninja.github.io/ai-toolkit/cowork-personal-assistant/.
+# Only site/ is uploaded, so nothing else in the repo becomes public on Pages.
+# There is no build step: the pages are self-contained HTML files. Pages must be
+# set to deploy from GitHub Actions (build_type: workflow) in the repo settings.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+# One deployment at a time; never cancel a Pages deploy that's in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Upload site
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # Read the repo to upload site/.
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # Deploy the uploaded artifact to Pages.
+      id-token: write # Prove the deployment's origin to Pages with an OIDC token.
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
