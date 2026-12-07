@@ -326,7 +326,7 @@ html:not(.js) .lib{grid-template-columns:1fr}
 .fu li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--bg-soft);border:1px solid var(--line)}
 .fu li span{font-size:15px;color:var(--ink)}
 .fu .copy{flex:none;color:var(--brand);border-color:var(--line-2);background:var(--card)}
-.fu .copy.ok{color:#fff}
+.fu .copy.ok{color:#fff;background:#1F8A63;border-color:#1F8A63}
 .req{font-size:14px;color:var(--muted);margin-block-start:10px}
 
 /* tips */
@@ -409,7 +409,7 @@ html.present-snap .slide{scroll-snap-align:start}
   .chains,.pairs,.tips,.g2,.g3,.g4,.blocks,.ctx-cards,.stats{grid-template-columns:1fr}
   .mock-body{grid-template-columns:1fr}
   .mock-side{display:none}
-  .brand span{display:none}
+  .brand span{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 }
 .toast{position:fixed;inset-block-end:26px;inset-inline-start:50%;transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:90;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;box-shadow:var(--shadow-lg);transition:opacity .25s ease,transform .25s ease}
 .toast.on{opacity:1;transform:translate(-50%,0)}
