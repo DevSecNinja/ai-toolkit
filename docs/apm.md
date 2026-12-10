@@ -71,10 +71,11 @@ Its upstream formatting is preserved through a narrowly scoped dprint exclusion.
 Use it to edit AI-sounding prose after drafting a blog post, aiming to retain
 the author's voice and frontmatter. Review the result for accuracy: upstream
 patterns and examples can omit details or suggest unsupported specifics.
-The skill's local safeguards section takes precedence over its File mode and
-examples. It requires read-only handling of review requests, verified support
-for factual additions, and a separate user decision on factual omissions or
-corrections. It also preserves safety-relevant caveats. The
+The skill's local safeguards section takes precedence over the rest of the
+skill, including File mode and the examples. It requires read-only handling
+of review requests, verified support for factual additions, and a separate
+user decision on factual omissions or corrections. It also preserves
+safety-relevant caveats. The
 [writing-style instruction](../.apm/instructions/writing-style.instructions.md)
 carries general versions of these safeguards without naming the skill, so it
 reads correctly in repos that install the instruction without Humanizer.

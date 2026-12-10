@@ -40,8 +40,9 @@ Several common patterns are dead giveaways of AI-generated text; avoid them.
 ## Prose editing
 
 These safeguards apply when you edit or review existing prose, whether directly
-or through a prose-editing skill or tool, and take precedence over any
-conflicting file-handling steps or example rewrites in that skill or tool:
+or through a prose-editing skill or tool. They take precedence over any
+conflicting part of that skill or tool, including its rewrite rules,
+file-handling steps and example rewrites:
 
 - A review or assessment request is read-only. Naming a file does not authorize
   writing it. Return findings and suggested changes; edit files only when the
