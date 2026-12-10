@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.2](https://github.com/DevSecNinja/ai-toolkit/compare/v0.13.1...v0.13.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **instructions:** keep writing-style independent of the humanizer skill ([#316](https://github.com/DevSecNinja/ai-toolkit/issues/316)) ([6b85f1b](https://github.com/DevSecNinja/ai-toolkit/commit/6b85f1bba94d1335b4f07e2a319c74d3889d1b67))
+
 ## [0.13.1](https://github.com/DevSecNinja/ai-toolkit/compare/v0.13.0...v0.13.1) (2026-12-07)
 
 
