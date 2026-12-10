@@ -14,6 +14,15 @@ metadata:
 
 Rewrite AI-sounding text so it reads like the writer, not a chatbot. Keep what it says.
 
+## Local safeguards (ai-toolkit)
+
+ai-toolkit adds this section to the upstream skill. It takes precedence over the rest of this file, including File mode and the before/after examples.
+
+- A review or assessment request is read-only, even when it names a file. Return findings and suggested changes, and use File mode only when the user asks for an edit or a rewrite.
+- The before/after examples illustrate the patterns and are never evidence about the user's text. A specific detail added in step 2 must come from the supplied text or a verified source. Ask for missing information rather than inventing interview dates, positions or quotations.
+- Keep factual claims, names, numbers, dates, citations and attributed statements. When a pattern such as §17 would cut a fact, for example a publication list or a follower count, flag the omission or correction separately for the user's decision instead of applying it in the rewrite. Compare the rewrite against its source before presenting it.
+- Keep safety-relevant caveats and real uncertainty visible to the reader, including when trimming qualifiers (§9), knowledge-limit disclaimers (§23) or notes about the document itself (§25).
+
 ## Why AI text sounds the way it does
 
 A language model writes whatever is most likely to come next, so by default it makes the choice that fits the widest range of readers and subjects. A human writer chooses for one reader and one subject, so their choices are uneven and specific. Every pattern below is one form of the default choice:

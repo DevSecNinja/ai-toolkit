@@ -13,9 +13,10 @@ with each bundled component.
 - **Bundled at:** [`.apm/skills/humanizer/`](.apm/skills/humanizer/)
 - **License text:** [`.apm/skills/humanizer/LICENSE`](.apm/skills/humanizer/LICENSE)
 
-The `humanizer` skill includes only the unmodified upstream `SKILL.md` and
-`LICENSE`. Toolkit-specific editing safeguards are maintained separately in
-[the writing-style instruction](.apm/instructions/writing-style.instructions.md).
+The `humanizer` skill includes only the upstream `SKILL.md` and `LICENSE`.
+`SKILL.md` has one added `## Local safeguards (ai-toolkit)` section after its
+title. That section holds toolkit-specific editing safeguards; the rest of
+`SKILL.md` and the `LICENSE` are unmodified.
 
 ## obsidian skill
 
