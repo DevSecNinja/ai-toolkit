@@ -706,11 +706,13 @@ def check_coverage(ranges, gh):
 
 def pinned_version(line, package):
     """The version a line pins for the package: its tag, or the version comment after a digest."""
-    match = re.search(re.escape(package) + r"""[\s:@="']*(?P<token>[\w.+-]+)""", line, re.I)
+    match = re.search(re.escape(package) + r"""[\s:@="']*(?P<token>(?:sha256:)?[\w.+-]+)""", line, re.I)
     if not match:
         return None
     token = match.group("token")
-    if re.fullmatch(r"[0-9a-f]{7,64}", token, re.I) and re.search(r"[a-f]", token, re.I):
+    digest = token.lower().startswith("sha256:") or (
+        re.fullmatch(r"[0-9a-f]{7,64}", token, re.I) and re.search(r"[a-f]", token, re.I))
+    if digest:
         comment = re.search(r"#\s*(v?\d[\w.+-]*)", line[match.end():])
         token = comment.group(1) if comment else None
     return token if token and re.match(r"v?\d", token) else None
@@ -729,11 +731,13 @@ def check_pins(ranges, gh):
             key = (rng["repo"], path)
             if key not in cache:
                 try:
-                    cache[key] = gh.file_text(rng["repo"], path)
+                    cache[key] = (gh.file_text(rng["repo"], path), None)
                 except Refusal as exc:
-                    cache[key] = None
-                    errors.append(f"{path}: {exc}")
-            for number, line in enumerate((cache[key] or "").splitlines(), 1):
+                    cache[key] = (None, f"{path}: {exc}")
+            text, error = cache[key]
+            if error:
+                errors.append(error)
+            for number, line in enumerate((text or "").splitlines(), 1):
                 # Pins only: skip comments and mentions without a version after the name.
                 version = None if COMMENT_LINE_RE.match(line) else pinned_version(line, rng["package"])
                 if version is None:

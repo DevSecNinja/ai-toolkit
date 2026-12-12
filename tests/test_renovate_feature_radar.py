@@ -384,6 +384,8 @@ class CoverageAndPinsTest(unittest.TestCase):
             ("    image: ghcr.io/org/app:1.3.0  # was 1.2.1", "1.3.0"),
             ("    image: ghcr.io/org/app:v1.2.1@sha256:0123abcd", "v1.2.1"),
             ("      uses: ghcr.io/org/app@3d3c42e5aac5ba805825da76410c181273ba90b1 # v1.2.1", "v1.2.1"),
+            ("    image: ghcr.io/org/app@sha256:0123abcd # v1.3.0", "v1.3.0"),
+            ("    image: ghcr.io/org/app@sha256:0123abcd", None),
             ("    image: ghcr.io/org/app-extra:1.2.1", None),
         ]
         for line, expected in cases:
@@ -437,6 +439,20 @@ class CoverageAndPinsTest(unittest.TestCase):
         self.assertEqual(gh.content_calls, [(REPO, "app/compose.yaml")])
         self.assertEqual(rng["pin_check"]["status"], "matches")
         self.assertEqual([item["line"] for item in rng["pin_check"]["lines"]], [3])
+
+    def test_pin_read_errors_reach_every_range_sharing_the_file(self):
+        class FailingGitHub(FakeGitHub):
+            def file_text(self, repo, path):
+                self.content_calls.append((repo, path))
+                raise radar.Refusal("gh failed: HTTP 403")
+
+        gh = FailingGitHub([])
+        ranges = [{"state": "merged", "repo": REPO, "package": name, "to_versions": ["1.0"],
+                   "files": ["app/compose.yaml"]} for name in ("x/one", "x/two")]
+        radar.check_pins(ranges, gh)
+        self.assertEqual(len(gh.content_calls), 1)
+        self.assertEqual([r["pin_check"]["status"] for r in ranges], ["error", "error"])
+        self.assertIn("HTTP 403", ranges[1]["pin_check"]["errors"][0])
 
 
 class NotesShapeTest(unittest.TestCase):
