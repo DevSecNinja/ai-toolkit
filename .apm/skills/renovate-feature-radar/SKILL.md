@@ -98,15 +98,18 @@ Read the JSON:
 - `notes_coverage`: whether the embedded notes cover every upstream release
   in the range. `partial` lists `missing_versions` (for example a feature
   release Renovate left out); `none` means no embedded notes; `unverified`
-  gives the `reason` (no GitHub source, different tag scheme, release list
-  unavailable or too long). `notes_embedded: true` on a PR only means _some_
-  notes were embedded. Fetch every missing release yourself.
+  gives the `reason` (no GitHub source, different tag scheme, several target
+  versions, a pre-release range, release list unavailable or too long). Only
+  stable releases on the target's own tag track count, and beta or RC notes
+  don't cover the stable release. `notes_embedded: true` on a PR only means
+  _some_ notes were embedded. Fetch every missing release yourself.
 - `thin_versions`: releases whose embedded text is `empty` or `links-only`
   (it only points to a changelog or docs page elsewhere). Follow those links.
 - `large_range: true`: more than 15 releases in the range; see section 3.
 - `pin_check` (with `--check-pins`, merged ranges only): lines in the range's
-  files on the default branch that mention the package. `differs` means the
-  current pin isn't `to` (a later manual bump, another track, or a revert):
+  files on the default branch that pin the package, with the pinned
+  `version` (a digest pin uses its version comment). `differs` means the
+  current pin isn't exactly `to` (a later manual bump, another track, or a revert):
   check what the lab actually runs before reviewing. `not_found` is common
   when the file names the package differently.
 - `signals`: keyword hints (`feature`, `breaking`, `deprecation`,

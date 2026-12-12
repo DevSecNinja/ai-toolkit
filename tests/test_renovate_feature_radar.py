@@ -378,6 +378,54 @@ class CoverageAndPinsTest(unittest.TestCase):
         _, rng, _ = self.collect(APP_RELEASES)
         self.assertNotIn("pin_check", rng)
 
+    def test_pinned_version_is_compared_exactly(self):
+        cases = [
+            ("    image: ghcr.io/org/app:1.2.10", "1.2.10"),
+            ("    image: ghcr.io/org/app:1.3.0  # was 1.2.1", "1.3.0"),
+            ("    image: ghcr.io/org/app:v1.2.1@sha256:0123abcd", "v1.2.1"),
+            ("      uses: ghcr.io/org/app@3d3c42e5aac5ba805825da76410c181273ba90b1 # v1.2.1", "v1.2.1"),
+            ("    image: ghcr.io/org/app-extra:1.2.1", None),
+        ]
+        for line, expected in cases:
+            with self.subTest(line=line):
+                self.assertEqual(radar.pinned_version(line, "ghcr.io/org/app"), expected)
+        compose = "    image: ghcr.io/org/app:1.2.10 # bumped from 1.2.1\n"
+        _, rng, _ = self.collect(APP_RELEASES, "--check-pins", contents={"services/app/compose.yaml": compose})
+        self.assertEqual((rng["pin_check"]["status"], rng["pin_check"]["lines"][0]["version"]), ("differs", "1.2.10"))
+
+    def test_lower_bound_must_be_on_the_target_track(self):
+        page1 = [release("v1.2.0", "2026-11-20T00:00:00Z"), release("web-v1.0.0", "2026-11-19T00:00:00Z")]
+        page1 += [release(f"web-v3.0.{n}", "2026-11-18T00:00:00Z") for n in range(98)]
+        page2 = [release("v1.1.0", "2026-10-01T00:00:00Z"), release("v1.0.0", "2026-09-01T00:00:00Z")]
+        body = table("| [ghcr.io/org/app](https://github.com/org/app) | minor | `1.0.0` → `1.2.0` |") + notes(
+            "org/app (ghcr.io/org/app)", "v1.2.0")
+        _, rng, gh = self.collect(page1 + page2, body=body)
+        self.assertEqual([page for _, page in gh.release_calls], [1, 2])
+        self.assertEqual((rng["notes_coverage"]["status"], rng["notes_coverage"]["missing_versions"]),
+                         ("partial", ["v1.1.0"]))
+
+    def test_multiple_targets_and_prereleases_are_unverified(self):
+        two_tracks = table("| [ghcr.io/org/app](https://github.com/org/app) | minor | `1.0` → `1.1` |",
+                           "| [ghcr.io/org/app](https://github.com/org/app) | minor | `2.0` → `2.1` |") + notes(
+            "org/app (ghcr.io/org/app)", "v1.1")
+        _, rng, _ = self.collect([release("v2.1", "2026-11-02T00:00:00Z"), release("v1.1", "2026-11-01T00:00:00Z")],
+                                 body=two_tracks)
+        self.assertEqual(rng["notes_coverage"]["status"], "unverified")
+        self.assertIn("several target versions", rng["notes_coverage"]["reason"])
+        beta = table("| [ghcr.io/org/app](https://github.com/org/app) | patch | `v1.3.0-beta.1` → `v1.3.0-beta.2` |") + notes(
+            "org/app (ghcr.io/org/app)", "v1.3.0-beta.2")
+        _, rng, _ = self.collect(APP_RELEASES, body=beta)
+        self.assertIn("pre-release", rng["notes_coverage"]["reason"])
+
+    def test_prerelease_notes_do_not_cover_stable_releases(self):
+        body = table("| [ghcr.io/org/app](https://github.com/org/app) | minor | `1.0.0` → `1.2.0` |") + notes(
+            "org/app (ghcr.io/org/app)", "v1.2.0-rc.1")
+        releases = [release("v1.2.0", "2026-11-20T00:00:00Z"), release("v1.0.0", "2026-09-01T00:00:00Z")]
+        _, rng, _ = self.collect(releases, body=body)
+        self.assertFalse(rng["to_in_notes"])
+        self.assertEqual((rng["notes_coverage"]["status"], rng["notes_coverage"]["missing_versions"]),
+                         ("partial", ["v1.2.0"]))
+
     def test_pin_check_skips_secret_files(self):
         gh = FakeGitHub([], contents={"app/compose.yaml": (
             "# ghcr.io/org/app is pinned below\n"

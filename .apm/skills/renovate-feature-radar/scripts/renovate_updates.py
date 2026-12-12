@@ -518,7 +518,7 @@ def embedded_versions(notes):
     seen, out = set(), []
     for block in notes:
         for entry in block["versions"]:
-            key = version_tuple(entry["version"]) or entry["version"]
+            key = version_key(entry["version"])
             if key not in seen:
                 seen.add(key)
                 out.append(entry["version"])
@@ -529,7 +529,9 @@ def to_in_notes(to_versions, embedded):
     wanted = {version_tuple(v) for v in to_versions}
     if None in wanted:
         return None
-    return bool(wanted & {version_tuple(v) for v in embedded})
+    # A beta or RC heading doesn't cover the stable release of the same number.
+    pre = any(is_prerelease(v) for v in to_versions)
+    return bool(wanted & {version_tuple(v) for v in embedded if pre or not is_prerelease(v)})
 
 
 def collapse(entries):
@@ -605,15 +607,27 @@ def range_source(rng):
     return None
 
 
+def stable_releases(rows):
+    return [r for r in rows if not r.get("draft") and version_tuple(r["tag_name"]) is not None
+            and not (r.get("prerelease") or is_prerelease(r["tag_name"]))]
+
+
+def track_reached(rows, to_t, lowest):
+    """True once a stable release at the lower bound exists on the target's own tag track."""
+    stable = stable_releases(rows)
+    tracks = {tag_prefix(r["tag_name"]) for r in stable if version_tuple(r["tag_name"]) == to_t}
+    return any(version_tuple(r["tag_name"]) == lowest and tag_prefix(r["tag_name"]) in tracks for r in stable)
+
+
 class ReleaseLists:
     """Per-repository GitHub release lists, fetched lazily (newest first)."""
 
     def __init__(self, gh):
         self.gh, self.cache = gh, {}
 
-    def get(self, repo, lowest):
+    def get(self, repo, to_t, lowest):
         state = self.cache.setdefault(repo, {"rows": [], "page": 0, "done": False, "error": None})
-        while not state["done"] and not any(version_tuple(r["tag_name"]) == lowest for r in state["rows"]):
+        while not state["done"] and not track_reached(state["rows"], to_t, lowest):
             if state["page"] >= MAX_RELEASE_PAGES:
                 break
             state["page"] += 1
@@ -629,7 +643,7 @@ class ReleaseLists:
 
 
 def release_coverage(rng, repo, state):
-    """Compare embedded notes with upstream releases in (from, to]."""
+    """Compare embedded notes with upstream stable releases in (from, to] on the target's tag track."""
     def result(status, reason, **extra):
         return {"status": status, "reason": reason, "source_repo": repo, **extra}
 
@@ -639,9 +653,11 @@ def release_coverage(rng, repo, state):
     lows = [version_tuple(v) for v in rng["from_versions"]]
     if to_t is None or None in lows:
         return result("unverified", "versions are not numeric")
-    allow_pre = is_prerelease(rng["to"])
-    rows = [r for r in state["rows"] if not r.get("draft") and version_tuple(r["tag_name"]) is not None
-            and (allow_pre or not (r.get("prerelease") or is_prerelease(r["tag_name"])))]
+    if len({version_tuple(v) for v in rng["to_versions"]}) > 1:
+        return result("unverified", "several target versions (parallel tracks); check each track")
+    if any(is_prerelease(v) for v in [*rng["to_versions"], *rng["from_versions"]]):
+        return result("unverified", "pre-release range; numeric coverage can't tell previews apart")
+    rows = stable_releases(state["rows"])
     targets = [r for r in rows if version_tuple(r["tag_name"]) == to_t]
     prefixes = {tag_prefix(r["tag_name"]) for r in targets}
     if not targets:
@@ -650,7 +666,7 @@ def release_coverage(rng, repo, state):
         return result("unverified", f"several {repo} release tracks match {rng['to']}")
     prefix, target = prefixes.pop(), targets[0]
     lowest = min(lows)
-    reached = state["done"] or any(version_tuple(r["tag_name"]) == lowest for r in state["rows"])
+    reached = state["done"] or track_reached(state["rows"], to_t, lowest)
     cutoff = target.get("published_at")
     in_range = sorted(
         (r for r in rows if tag_prefix(r["tag_name"]) == prefix
@@ -659,7 +675,7 @@ def release_coverage(rng, repo, state):
          and not (cutoff and r.get("published_at") and r["published_at"] > cutoff)),
         key=lambda r: version_tuple(r["tag_name"]),
     )
-    have = {version_tuple(v) for v in rng["embedded_versions"]}
+    have = {version_tuple(v) for v in rng["embedded_versions"] if not is_prerelease(v)}
     missing = [r["tag_name"] for r in in_range if version_tuple(r["tag_name"]) not in have]
     extra = {"releases_in_range": len(in_range), "missing_count": len(missing), "missing_versions": missing[:50]}
     if not reached:
@@ -683,9 +699,21 @@ def check_coverage(ranges, gh):
             rng["notes_coverage"] = {"status": "none" if not rng["notes"] else "unverified",
                                      "reason": "versions are not numeric", "source_repo": repo}
             continue
-        rng["notes_coverage"] = release_coverage(rng, repo, lists.get(repo, min(lows)))
+        rng["notes_coverage"] = release_coverage(rng, repo, lists.get(repo, version_tuple(rng["to"]), min(lows)))
         if rng["notes_coverage"].get("releases_in_range", 0) > LARGE_RANGE:
             rng["large_range"] = True
+
+
+def pinned_version(line, package):
+    """The version a line pins for the package: its tag, or the version comment after a digest."""
+    match = re.search(re.escape(package) + r"""[\s:@="']*(?P<token>[\w.+-]+)""", line, re.I)
+    if not match:
+        return None
+    token = match.group("token")
+    if re.fullmatch(r"[0-9a-f]{7,64}", token, re.I) and re.search(r"[a-f]", token, re.I):
+        comment = re.search(r"#\s*(v?\d[\w.+-]*)", line[match.end():])
+        token = comment.group(1) if comment else None
+    return token if token and re.match(r"v?\d", token) else None
 
 
 def check_pins(ranges, gh):
@@ -695,7 +723,7 @@ def check_pins(ranges, gh):
         if rng["state"] != "merged":
             continue
         paths = [p for p in rng["files"] if not SECRETISH_RE.search(p)][:MAX_PIN_FILES]
-        variants = {v for t in rng["to_versions"] for v in (t, version_key(t)) if v}
+        targets = {version_key(t) for t in rng["to_versions"] if t}
         lines, errors = [], []
         for path in paths:
             key = (rng["repo"], path)
@@ -706,12 +734,12 @@ def check_pins(ranges, gh):
                     cache[key] = None
                     errors.append(f"{path}: {exc}")
             for number, line in enumerate((cache[key] or "").splitlines(), 1):
-                at = line.lower().find(rng["package"].lower())
                 # Pins only: skip comments and mentions without a version after the name.
-                if at < 0 or COMMENT_LINE_RE.match(line) or not re.search(r"\d", line[at + len(rng["package"]):]):
+                version = None if COMMENT_LINE_RE.match(line) else pinned_version(line, rng["package"])
+                if version is None:
                     continue
                 lines.append({"path": path, "line": number, "text": line.strip()[:200],
-                              "has_to": any(v in line for v in variants)})
+                              "version": version, "has_to": version_key(version) in targets})
         if lines:
             status = "matches" if all(item["has_to"] for item in lines) else "differs"
         else:
