@@ -122,7 +122,7 @@ What runs on **pre-commit**:
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_sops_secrets_skill.py'`
   — checks the `sops-secrets` skill keeps its safety rules and contains only placeholder `op://` references.
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_renovate_feature_radar.py'`
-  — exercises the `renovate-feature-radar` helper with offline PR fixtures (range collapsing, skips, embedded release notes, GET-only `gh` calls).
+  — exercises the `renovate-feature-radar` helper with offline PR fixtures (range collapsing, skips, per-release notes, release-coverage and pin checks, GET-only `gh` calls).
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_release_please_config.py'`
   — checks release-please can still find and bump the version in `apm.yml`.
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_manifest.py'`

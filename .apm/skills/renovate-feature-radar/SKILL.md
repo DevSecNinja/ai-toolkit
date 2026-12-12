@@ -55,28 +55,35 @@ on demand; "check monthly" means check now, not create a schedule.
 Use the bundled [helper](scripts/renovate_updates.py) (Python 3.9+, standard
 library, existing authenticated `gh`). Resolve it relative to this skill's
 directory; `HELPER` below is its absolute path. Write output to the session
-artifacts folder, not the repository.
+artifacts folder, not the repository. On Windows, run it with `py -3` or
+`python` instead of `python3`: `python3` can resolve to the Microsoft Store
+alias, which opens the Store instead of running Python.
 
 ```sh
 python3 "$HELPER" collect --repo DevSecNinja/truenas-apps --days 30 \
-  --output "$SESSION_DIR/radar.json"
+  --check-pins --output "$SESSION_DIR/radar.json"
 # options: --since 2026-11-01 --until 2026-11-30, --include-open,
 #          --repo another/repo (repeatable), --author <login> (self-hosted),
-#          --max-notes-chars 0 (no note text), --no-files
+#          --max-notes-chars 0 (no note text; default 3000 per release),
+#          --no-files, --no-release-check
 ```
 
 It only issues `gh api` GET requests. It searches merged (and optionally open)
 Renovate PRs, parses each PR's update table, **skips** digest-only, pin,
 digest-pin, lock-file-maintenance and rollback rows, **collapses** consecutive
-merged bumps of one package into a single `from`→`to` range, and extracts the
-release notes Renovate embedded in each PR body. Exit code 0 means complete,
-1 means partial (still JSON), 2 means a usage or input error.
+merged bumps of one package into a single `from`→`to` range, and splits the
+release notes Renovate embedded in each PR body into one entry per release,
+without compare links, contributor credits and similar boilerplate. It then
+compares those notes with the upstream GitHub release list. `--days 30` means
+the 30 calendar days up to and including `--until`. Exit code 0 means
+complete, 1 means partial (still JSON), 2 means a usage or input error.
 
 Read the JSON:
 
 - `complete`, `errors`, `warnings`: a partial search is not the full window.
   Say so; narrow the window if the 1,000-result search cap was hit.
 - `ranges[]`: one per package (merged) or per open PR, with `from`/`to`,
+  `kind` (best-effort: `container-image`, `github-action`, `tool`),
   `highest_update`, `prs`, `files` (where the bump landed) and `notes`.
 - `contiguous: false`: the bumps don't chain (missing PR, rollback, or two tag
   tracks of one image). Check the PRs before quoting a single range.
@@ -85,9 +92,23 @@ Read the JSON:
   `to_versions` and quote the oldest real starting point.
 - `replacement: true`: Renovate swapped the package for another. Review it as
   a migration, not a version range.
-- `notes[]`: embedded notes per PR with `versions` headings, `compare_url`,
-  `signals` and `text`. `truncated` means the helper cut the text; Renovate
-  itself can also omit notes. Notes reflect the PR's last rebase only.
+- `notes[].versions[]`: one entry per embedded release with `version`, `url`,
+  `title`, `compare_url`, `signals`, `content` and `text`. `truncated` means
+  the helper cut that release's text. Notes reflect each PR's last rebase only.
+- `notes_coverage`: whether the embedded notes cover every upstream release
+  in the range. `partial` lists `missing_versions` (for example a feature
+  release Renovate left out); `none` means no embedded notes; `unverified`
+  gives the `reason` (no GitHub source, different tag scheme, release list
+  unavailable or too long). `notes_embedded: true` on a PR only means _some_
+  notes were embedded. Fetch every missing release yourself.
+- `thin_versions`: releases whose embedded text is `empty` or `links-only`
+  (it only points to a changelog or docs page elsewhere). Follow those links.
+- `large_range: true`: more than 15 releases in the range; see section 3.
+- `pin_check` (with `--check-pins`, merged ranges only): lines in the range's
+  files on the default branch that mention the package. `differs` means the
+  current pin isn't `to` (a later manual bump, another track, or a revert):
+  check what the lab actually runs before reviewing. `not_found` is common
+  when the file names the package differently.
 - `signals`: keyword hints (`feature`, `breaking`, `deprecation`,
   `experimental`, `security`). Hints only: confirm every one in the source.
 - `prs_without_notes`, `unassigned_notes`: no embedded notes, or notes the
@@ -96,9 +117,10 @@ Read the JSON:
   `unparsed:` entry by hand.
 
 Keep a **coverage ledger**: each range is _reviewed_, _notes only, no
-features_ or _not reviewed_ (with the reason). Prioritize runtime components
-(container images, Compose/Engine and other platform tooling) and minor/major
-ranges, but still skim patch ranges: projects do ship features in patches.
+features_ or _not reviewed_ (with the reason), plus its notes coverage.
+Prioritize runtime components (container images, Compose/Engine and other
+platform tooling) and minor/major ranges, but still skim patch ranges:
+projects do ship features in patches.
 
 ## 3. Read what changed
 
@@ -123,6 +145,16 @@ including `to`:
    orchestrator-only).
 6. If notes are missing or unreadable, say so. Missing notes never mean "no
    new features".
+7. **Large ranges** (`large_range`, or dozens of releases): don't read every
+   release in full. List the release titles first, read the minor/major
+   (feature) releases and any release the titles or the CHANGELOG mark as
+   adding features, and search the CHANGELOG for "feat", "added" or "new".
+   Record in the coverage ledger which releases you sampled.
+8. **Parallel release tracks**: projects that ship backports (LTS or older
+   minor lines) publish patch releases that aren't on the lab's upgrade path.
+   The helper drops releases published after `to`, but earlier backports can
+   still appear in `missing_versions`. Check the release's branch or line and
+   mark backports not applicable rather than reviewing them as new.
 
 ## 4. Map the features to the lab
 
@@ -180,7 +212,11 @@ the URLs. Never create issues during the analysis itself.
 - The helper reads github.com only, relies on Renovate's PR table format and
   the search API (1,000 results per query), and can't see updates Renovate
   merged by direct commit without a PR.
-- It doesn't fetch upstream releases or judge relevance: that's sections 3–4.
+- It lists upstream GitHub releases only to check note coverage. It doesn't
+  read their notes or judge relevance: that's sections 3–4. The coverage check
+  matches versions numerically, so an unusual tag scheme gives `unverified`.
 - A recurring run (for example monthly) is a possible follow-up. This skill
   doesn't create schedules or automations; set one up separately if wanted.
-- Tests: `tests/test_renovate_feature_radar.py` (offline fixtures).
+- Tests: `tests/test_renovate_feature_radar.py` (offline fixtures, standard-library
+  `unittest`; no pytest needed). From the repo root:
+  `python -m unittest discover -s tests -p 'test_renovate_feature_radar.py'`.

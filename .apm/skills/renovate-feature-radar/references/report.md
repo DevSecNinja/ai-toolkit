@@ -41,13 +41,13 @@ For each proposal:
 
 ### Coverage ledger
 
-| Range                    | Status                                                  | Notes source                                    |
-| ------------------------ | ------------------------------------------------------- | ----------------------------------------------- |
-| <pkg> <from>→<to> (#PRs) | reviewed / notes only, no features / not reviewed (why) | embedded / GitHub release / CHANGELOG / missing |
+- <pkg> <from>→<to> (#PRs): reviewed / notes only, no features / not reviewed (why).
+  Embedded notes: complete / partial (missing <versions>) / none / unverified (why).
+  Sources read: GitHub releases / CHANGELOG / docs; releases sampled in a large range.
 
 ### Gaps and assumptions
 
-<partial search, missing notes, uncertain tag→version mapping, unknown deployed versions>
+<partial search, missing or links-only notes, uncertain tag→version mapping, current pin differs from `to`, unknown deployed versions>
 ```
 
 Value means benefit to this lab (reliability, security, operator time, removed
@@ -60,9 +60,12 @@ lower risk. Never rank a feature you couldn't tie to a real usage location.
 > how could we use them?
 
 1. Scope: no repo named, so `DevSecNinja/truenas-apps`, last 30 days, merged only.
-2. `python3 "$HELPER" collect --repo DevSecNinja/truenas-apps --days 30 --output "$SESSION_DIR/radar.json"`
+2. `python3 "$HELPER" collect --repo DevSecNinja/truenas-apps --days 30 --check-pins --output "$SESSION_DIR/radar.json"`
+   (`py -3` or `python` on Windows).
 3. The JSON shows, among others, a contiguous `docker/compose` range across
-   several 5.x minors, plus digest and lock-file PRs in `skipped`.
+   several 5.x minors, plus digest and lock-file PRs in `skipped`. Ranges with
+   `notes_coverage: partial` name the releases Renovate didn't embed; those
+   get fetched from the upstream release pages before anything is ruled out.
 4. First-party notes for every release in the range surface new features:
    project-wide resource stats, `run --no-recreate`, native `pre_start` init
    containers, log streaming during `up --wait`, a container `umask` attribute

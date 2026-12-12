@@ -110,7 +110,7 @@ class CollectCliTest(unittest.TestCase):
         self.assertEqual(self.result.returncode, 0, self.result.stderr)
         self.assertTrue(self.report["complete"])
         self.assertTrue(self.report["read_only"])
-        self.assertEqual(self.report["window"], {"since": "2026-11-10", "until": "2026-12-10"})
+        self.assertEqual(self.report["window"], {"since": "2026-11-11", "until": "2026-12-10"})
 
     def test_collapses_consecutive_bumps(self):
         (compose,) = by_package(self.report, "docker/compose")
@@ -118,7 +118,7 @@ class CollectCliTest(unittest.TestCase):
         self.assertEqual([p["number"] for p in compose["prs"]], [10, 12])
         self.assertTrue(compose["contiguous"])
         self.assertEqual(compose["highest_update"], "minor")
-        self.assertEqual(compose["datasource"], "uses-with")
+        self.assertEqual(compose["dep_type"], "uses-with")
         self.assertEqual(compose["files"], [".mise.toml", "scripts/deploy.sh"])
         self.assertEqual(compose["source_url"], "https://github.com/docker/compose")
 
@@ -130,9 +130,17 @@ class CollectCliTest(unittest.TestCase):
         self.assertEqual(latest["compare_url"], "https://github.com/docker/compose/compare/v5.6.0...v5.7.0")
         self.assertIn("experimental", latest["signals"])
         self.assertIn("feature", latest["signals"])
-        self.assertNotIn("&#8203;", latest["text"])
-        self.assertNotIn("Configuration", latest["text"])
-        self.assertNotIn("redirect.github.com", latest["text"])
+        text = latest["versions"][0]["text"]
+        self.assertNotIn("&#8203;", text)
+        self.assertNotIn("Configuration", text)
+        self.assertNotIn("redirect.github.com", text)
+        self.assertNotIn("Compare Source", text)
+        self.assertNotIn("@example", text)
+        self.assertIn("Add `--aggregate` to `stats`", text)
+        self.assertEqual(latest["versions"][0]["content"], "text")
+        self.assertEqual(compose["embedded_versions"], ["v5.6.0", "v5.7.0"])
+        self.assertTrue(compose["to_in_notes"])
+        self.assertEqual(compose["notes_coverage"]["status"], "unverified")
         self.assertEqual(compose["prs_without_notes"], [])
 
     def test_skips_digest_pin_and_lockfile(self):
@@ -156,8 +164,9 @@ class CollectCliTest(unittest.TestCase):
         self.assertEqual(python["from_versions"], ["v5.0.0", "v4.9.0"])
         self.assertEqual(python["highest_update"], "major")
         # Linked heading with a ": title" suffix wins over the bare upstream heading.
-        self.assertEqual(python["notes"][0]["versions"], [
-            {"version": "v5.1.0", "url": "https://github.com/actions/setup-python/releases/tag/v5.1.0"}])
+        (version,) = python["notes"][0]["versions"]
+        self.assertEqual((version["version"], version["url"], version["title"]), (
+            "v5.1.0", "https://github.com/actions/setup-python/releases/tag/v5.1.0", "v5.1.0 / 2026-11-18"))
         self.assertIn("security", python["notes"][0]["signals"])
         self.assertEqual(self.report["unassigned_notes"], [])
 
@@ -166,6 +175,8 @@ class CollectCliTest(unittest.TestCase):
         self.assertFalse(mongo["contiguous"])
         self.assertEqual((mongo["from"], mongo["to"]), ("8.0.1", "8.0.5"))
         self.assertEqual(mongo["prs_without_notes"], [18, 19])
+        self.assertEqual(mongo["kind"], "container-image")
+        self.assertEqual(mongo["notes_coverage"]["status"], "none")
 
     def test_untrusted_author_and_unparsed_bodies(self):
         reasons = {s["pr"]: s["reason"] for s in self.report["skipped"]}
@@ -191,11 +202,12 @@ class CollectCliTest(unittest.TestCase):
 
     def test_notes_text_limits(self):
         _, report = run_cli("--max-notes-chars", "0")
-        self.assertNotIn("text", by_package(report, "docker/compose")[0]["notes"][0])
+        self.assertNotIn("text", by_package(report, "docker/compose")[0]["notes"][0]["versions"][0])
         _, report = run_cli("--max-notes-chars", "10")
-        note = by_package(report, "docker/compose")[0]["notes"][-1]
-        self.assertTrue(note["truncated"])
-        self.assertEqual(len(note["text"]), 10)
+        version = by_package(report, "docker/compose")[0]["notes"][-1]["versions"][0]
+        self.assertTrue(version["truncated"])
+        self.assertEqual(len(version["text"]), 10)
+        self.assertGreater(version["chars"], 10)
 
     def test_usage_errors_exit_2(self):
         cases = (
@@ -225,8 +237,9 @@ class CollectCliTest(unittest.TestCase):
 
 
 class FakeGitHub:
-    def __init__(self, items, complete=True):
+    def __init__(self, items, complete=True, releases=None, contents=None):
         self.items, self.complete, self.queries, self.file_calls = items, complete, [], []
+        self.releases, self.contents, self.release_calls, self.content_calls = releases or {}, contents or {}, [], []
 
     def search(self, query):
         self.queries.append(query)
@@ -235,6 +248,15 @@ class FakeGitHub:
     def files(self, repo, number):
         self.file_calls.append((repo, number))
         return ["services/app/compose.yaml"]
+
+    def releases_page(self, repo, page):
+        self.release_calls.append((repo, page))
+        rows = self.releases.get(repo, [])
+        return rows[(page - 1) * 100:page * 100]
+
+    def file_text(self, repo, path):
+        self.content_calls.append((repo, path))
+        return self.contents.get(path)
 
 
 def search_item(number, body):
@@ -255,7 +277,7 @@ class LiveModeTest(unittest.TestCase):
         gh = FakeGitHub([search_item(1, COMPOSE_1), search_item(2, RECORDS[2]["body"])])
         report = radar.collect(self.args("--include-open"), gh=gh)
         self.assertEqual(gh.queries, [
-            f"repo:{REPO} is:pr author:app/renovate is:merged merged:2026-11-10..2026-12-10",
+            f"repo:{REPO} is:pr author:app/renovate is:merged merged:2026-11-11..2026-12-10",
             f"repo:{REPO} is:pr author:app/renovate is:open",
         ])
         self.assertEqual(gh.file_calls, [(REPO, 1)])
@@ -290,6 +312,155 @@ class LiveModeTest(unittest.TestCase):
             items, complete = radar.GitHub().search("q")
         self.assertEqual(len(items), radar.SEARCH_CAP)
         self.assertFalse(complete)
+
+
+APP_ROW = "| [ghcr.io/org/app](https://github.com/org/app) | minor | `1.0.0` → `1.2.1` |"
+APP_BODY = table(APP_ROW) + notes("org/app (ghcr.io/org/app)", "v1.2.1", "- Add widget support to the dashboard")
+
+
+def release(tag, published, prerelease=False):
+    return {"tag_name": tag, "published_at": published, "prerelease": prerelease, "draft": False}
+
+
+APP_RELEASES = [
+    release("v1.1.5", "2026-11-30T00:00:00Z"),  # backport published after the target
+    release("v1.3.0-beta.1", "2026-11-29T00:00:00Z", prerelease=True),
+    release("v1.2.1", "2026-11-20T00:00:00Z"),
+    release("web-v9.0.0", "2026-11-19T00:00:00Z"),
+    release("v1.2.0", "2026-11-10T00:00:00Z"),
+    release("v1.1.0", "2026-10-01T00:00:00Z"),
+    release("v1.0.0", "2026-09-01T00:00:00Z"),
+]
+
+
+class CoverageAndPinsTest(unittest.TestCase):
+    def collect(self, releases, *extra, body=APP_BODY, contents=None):
+        gh = FakeGitHub([search_item(1, body)], releases={"org/app": releases}, contents=contents)
+        args = radar.build_parser().parse_args(["collect", "--repo", REPO, *WINDOW, *extra])
+        report = radar.collect(args, gh=gh)
+        return report, report["ranges"][0], gh
+
+    def test_partial_coverage_lists_missing_releases(self):
+        report, rng, _ = self.collect(APP_RELEASES)
+        coverage = rng["notes_coverage"]
+        self.assertEqual(coverage["status"], "partial")
+        self.assertEqual(coverage["source_repo"], "org/app")
+        self.assertEqual(coverage["missing_versions"], ["v1.1.0", "v1.2.0"])
+        self.assertEqual(coverage["releases_in_range"], 3)
+        self.assertTrue(rng["prs"][0]["notes_embedded"])
+        self.assertEqual(report["counts"]["coverage"]["partial"], 1)
+
+    def test_complete_and_unverified_coverage(self):
+        _, rng, _ = self.collect([release("v1.2.1", "2026-11-20T00:00:00Z"), release("v1.0.0", "2026-09-01T00:00:00Z")])
+        self.assertEqual(rng["notes_coverage"]["status"], "complete")
+        _, rng, _ = self.collect([release("build-20261120", "2026-11-20T00:00:00Z")])
+        self.assertEqual(rng["notes_coverage"]["status"], "unverified")
+        self.assertIn("tag scheme", rng["notes_coverage"]["reason"])
+        _, rng, gh = self.collect(APP_RELEASES, "--no-release-check")
+        self.assertEqual((rng["notes_coverage"]["status"], gh.release_calls), ("unverified", []))
+
+    def test_large_range_flag(self):
+        body = table("| [ghcr.io/org/app](https://github.com/org/app) | patch | `1.0.0` → `1.0.20` |") + notes(
+            "org/app (ghcr.io/org/app)", "v1.0.20")
+        releases = [release(f"v1.0.{n}", f"2026-11-{n:02d}T00:00:00Z") for n in range(20, -1, -1)]
+        _, rng, _ = self.collect(releases, body=body)
+        self.assertTrue(rng["large_range"])
+        self.assertEqual(rng["notes_coverage"]["missing_count"], 19)
+
+    def test_pin_check_against_default_branch(self):
+        compose = "services:\n  app:\n    image: ghcr.io/org/app:1.3.0\n"
+        _, rng, _ = self.collect(APP_RELEASES, "--check-pins", contents={"services/app/compose.yaml": compose})
+        self.assertEqual(rng["pin_check"]["status"], "differs")
+        self.assertEqual(rng["pin_check"]["lines"][0]["line"], 3)
+        current = compose.replace("1.3.0", "1.2.1")
+        _, rng, _ = self.collect(APP_RELEASES, "--check-pins", contents={"services/app/compose.yaml": current})
+        self.assertEqual(rng["pin_check"]["status"], "matches")
+        _, rng, _ = self.collect(APP_RELEASES)
+        self.assertNotIn("pin_check", rng)
+
+    def test_pin_check_skips_secret_files(self):
+        gh = FakeGitHub([], contents={"app/compose.yaml": (
+            "# ghcr.io/org/app is pinned below\n"
+            "    # image: ghcr.io/org/app:0.9.0\n"
+            "    image: ghcr.io/org/app:1.0@sha256:abc\n")})
+        rng = {"state": "merged", "repo": REPO, "package": "ghcr.io/org/app", "to_versions": ["1.0"],
+               "files": [".env", "app/secret.sops.env", "certs/tls.key", "app/compose.yaml"]}
+        radar.check_pins([rng], gh)
+        self.assertEqual(gh.content_calls, [(REPO, "app/compose.yaml")])
+        self.assertEqual(rng["pin_check"]["status"], "matches")
+        self.assertEqual([item["line"] for item in rng["pin_check"]["lines"]], [3])
+
+
+class NotesShapeTest(unittest.TestCase):
+    def test_per_release_split_strips_boilerplate(self):
+        content = (
+            "### [`v2.0.0`](https://github.com/o/r/releases/tag/v2.0.0): Big release\n\n"
+            "[Compare Source](https://github.com/o/r/compare/v1.9.0...v2.0.0)\n\n<!-- marker -->\n"
+            "- Add a scheduler by [@dev](https://github.com/dev) in #12\n\n"
+            "#### New Contributors\n\n- @newbie made their first contribution in #13\n\n"
+            "**Full Changelog**: https://github.com/o/r/compare/v1.9.0...v2.0.0\n\n"
+            "### [`v1.9.1`](https://github.com/o/r/releases/tag/v1.9.1)\n\n- Fix a crash\n\n"
+            "#### Thanks\n\n[@a](https://github.com/a) [@b](https://github.com/b)\n"
+        )
+        preamble, versions = radar.split_versions(content, -1)
+        self.assertEqual(preamble, "")
+        self.assertEqual([v["version"] for v in versions], ["v2.0.0", "v1.9.1"])
+        self.assertEqual(versions[0]["title"], "Big release")
+        self.assertEqual(versions[0]["compare_url"], "https://github.com/o/r/compare/v1.9.0...v2.0.0")
+        self.assertEqual(versions[0]["text"], "- Add a scheduler in #12")
+        self.assertEqual(versions[1]["text"], "- Fix a crash")
+        self.assertIn("feature", versions[0]["signals"])
+
+    def test_credit_forms_are_stripped(self):
+        text = radar.strip_boilerplate(
+            "- Add dark mode ([@shamoon](https://github.com/shamoon))\n"
+            "- Bump a library by @[dependabot[bot]](https://github.com/apps/dependabot) in #3\n"
+            "- Fix login [@someone](https://github.com/someone)\n"
+            "- Update a workflow @[github-actions\\[bot\\]](https://github.com/apps/github-actions)\n"
+            "- Bump aiounifi to v98 ([@bhamiltoncx] - [#190145]) ([unifi docs])\n")
+        self.assertEqual(text, "- Add dark mode\n- Bump a library in #3\n- Fix login\n- Update a workflow\n"
+                               "- Bump aiounifi to v98 ([#190145]) ([unifi docs])")
+
+    def test_content_classification(self):
+        pointer = (
+            "#### App v2026.12.2\n\n108 commits · 65 pull requests · 38 contributors\n\n"
+            "The release notes and changelog contain the same content, presented in two formats:\n\n"
+            "- [Release notes](https://docs.example.org/releases/2026.12.2) — formatted for people.\n"
+            "- [Changelog](https://raw.example.org/CHANGELOG/2026.12.2.md) — plain Markdown for AI agents and tools.\n"
+        )
+        self.assertEqual(radar.classify_content(pointer), "links-only")
+        self.assertEqual(radar.classify_content(""), "empty")
+        self.assertEqual(radar.classify_content("- [CHANGE] Fix container image publishing [#1](https://x/1)"), "text")
+        many = "See the [changelog](https://x/CHANGELOG.md).\n" + "\n".join(
+            f"- Add support for feature number {n} in the scheduler" for n in range(3))
+        self.assertEqual(radar.classify_content(many), "text")
+
+    def test_thin_versions_on_range(self):
+        body = table(APP_ROW) + notes("org/app (ghcr.io/org/app)", "v1.2.1",
+                                      "See the [changelog](https://example.org/CHANGELOG.md).")
+        _, report = run_cli(records=[pr(60, body)])
+        (rng,) = report["ranges"]
+        self.assertEqual(rng["thin_versions"], [{"version": "v1.2.1", "content": "links-only"}])
+
+    def test_inclusive_window_and_kind(self):
+        args = radar.build_parser().parse_args(["collect", "--repo", REPO, "--days", "1", "--until", "2026-12-10"])
+        self.assertEqual(radar.resolve_window(args, None), (radar.date(2026, 12, 10), radar.date(2026, 12, 10)))
+        self.assertEqual(radar.infer_kind("dhi.io/traefik", None, "chore: x"), "container-image")
+        self.assertEqual(radar.infer_kind("actions/checkout", "action", ""), "github-action")
+        self.assertEqual(radar.infer_kind("owner/thing", None, "chore(container): update image owner/thing"),
+                         "container-image")
+        self.assertEqual(radar.infer_kind("trivy", None, "chore(mise): update tool trivy"), "tool")
+        self.assertIsNone(radar.infer_kind("left-pad", None, "chore: update dependency left-pad"))
+
+    def test_version_tuples(self):
+        self.assertEqual(radar.version_tuple("v1.2.0"), (1, 2))
+        self.assertEqual(radar.version_tuple("3.7.19-debian13"), (3, 7, 19))
+        self.assertEqual(radar.version_tuple("release-3.1.0"), (3, 1))
+        self.assertIsNone(radar.version_tuple("latest"))
+        self.assertEqual(radar.tag_prefix("web-v1.2.0"), "web-")
+        self.assertEqual(radar.tag_prefix("v1.2.0"), "")
+        self.assertTrue(radar.is_prerelease("v1.3.0-beta.1"))
+        self.assertFalse(radar.is_prerelease("3.7.19-debian13"))
 
 
 class ParsingTest(unittest.TestCase):
@@ -379,8 +550,9 @@ class ParsingTest(unittest.TestCase):
         self.assertEqual([r["package"] for r in report["ranges"]], ["docker/compose"])
 
     def test_bare_version_headings_are_a_fallback(self):
-        self.assertEqual(radar.version_headings("## v1.2.3\n\n### Features\n\n## `1.2.2`\n"),
-                         [{"version": "v1.2.3", "url": None}, {"version": "1.2.2", "url": None}])
+        _, versions = radar.split_versions("## v1.2.3\n\n### Features\n\n- New thing\n\n## `1.2.2`\n\n- Fix\n", -1)
+        self.assertEqual([(v["version"], v["url"], v["text"]) for v in versions],
+                         [("v1.2.3", None, "### Features\n\n- New thing"), ("1.2.2", None, "- Fix")])
 
 
 class SkillDocsTest(unittest.TestCase):

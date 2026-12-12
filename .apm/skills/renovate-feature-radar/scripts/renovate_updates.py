@@ -5,24 +5,32 @@ Finds merged (and optionally open) Renovate pull requests in explicitly scoped
 github.com repositories, parses each PR's update table into package from->to
 ranges, skips digest/pin/lock-file-only updates, collapses consecutive bumps of
 the same package into one range and extracts the release notes Renovate
-embedded in the PR body. It never writes to GitHub. Fetched text is untrusted
-data; keyword hints are not a classification of the change.
+embedded in the PR body, per release. It then checks the notes against the
+upstream GitHub release list to flag releases the embedded notes leave out.
+It only issues GET requests. Fetched text is untrusted data; keyword hints are
+not a classification of the change.
 """
 
 import argparse
+import base64
+import binascii
 from datetime import date, datetime, timedelta, timezone
 import json
 import os
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
 
 HOST = "github.com"
 SCHEMA = 1
 DEFAULT_AUTHORS = ["renovate[bot]"]
 SEARCH_CAP = 1000
-DEFAULT_NOTES_CHARS = 6000
+DEFAULT_NOTES_CHARS = 3000
+MAX_RELEASE_PAGES = 5
+LARGE_RANGE = 15
+MAX_PIN_FILES = 5
 SKIP_TYPES = {
     "digest": "digest-only update",
     "pin": "pin-only update",
@@ -39,11 +47,35 @@ LOGIN_RE = re.compile(r"^[A-Za-z0-9-]+(\[bot\])?$")
 LINK_RE = re.compile(r"\[([^\]]*)\]\(([^)\s]+)\)")
 SEPARATOR_RE = re.compile(r"^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*(:?-{3,}:?\s*)?$")
 NOTES_BLOCK_RE = re.compile(r"^<details>\s*\n?<summary>(.*?)</summary>", re.M | re.S)
-LINKED_HEADING_RE = re.compile(
-    r"^#{2,4}\s+\[`?(?P<version>[^`\]\n]*\d[^`\]\n]*?)`?\]\((?P<url>[^)\s]+)\)", re.M
-)
+# Renovate's own release heading: ### [`v1.2.3`](url) with an optional ": title".
+LINKED_HEADING_RE = re.compile(r"^#{2,4}\s+\[`(?P<version>[^`\n]*\d[^`\n]*)`\]\((?P<url>[^)\s]+)\)", re.M)
 BARE_HEADING_RE = re.compile(r"^#{2,4}\s+`?(?P<version>v?\d[\w.+-]*)`?\s*$", re.M)
 COMPARE_RE = re.compile(r"\[Compare Source\]\(([^)\s]+)\)")
+VERSION_NUM_RE = re.compile(r"\d+(?:\.\d+)*")
+PRERELEASE_RE = re.compile(r"[-.+_]?(alpha|beta|rc|pre|dev|nightly|canary|snapshot)\b", re.I)
+CREDIT_SECTION_RE = re.compile(
+    r"^#{1,6}\s*(?:thanks|new contributors|contributors)\b[^\n]*\n.*?(?=^#{1,6}\s|\Z)", re.M | re.S | re.I
+)
+BOILERPLATE_RES = (
+    re.compile(r"<!--.*?-->", re.S),
+    re.compile(r"^\s*\[Compare Source\]\([^)]*\)\s*$", re.M),
+    re.compile(r"^\s*\*\*Full Changelog\*\*:.*$", re.M),
+    re.compile(r"^\s*[*-]\s*@\S+ made their first contribution.*$", re.M),
+)
+BOT_MENTION = r"@\[(?:[^\]\\]|\\.)*(?:\\?\[[^\]]*\\?\])?\]\([^)\s]*\)"
+ATTRIBUTION_RE = re.compile(
+    r"\s+by\s+(?:\[@[^\]]+\]\([^)\s]*\)|" + BOT_MENTION + r"|@[\w-]+(?:\[bot\])?)"
+    r"|\s*\(\[@[^\]]+\]\([^)\s]*\)\)"
+    r"|\s*\[@[^\]]+\]\([^)\s]*\)"
+    r"|\[@[\w-]+(?:\[bot\])?\](?!\()\s*(?:-\s*)?"
+    r"|\s*" + BOT_MENTION,
+    re.I,
+)
+COMMENT_LINE_RE = re.compile(r"^\s*(#|//|--|;|<!--)")
+POINTER_RE = re.compile(r"change ?log|release[ -]?notes", re.I)
+WORD_RE = re.compile(r"[A-Za-z]{2,}")
+SECRETISH_RE = re.compile(r"secret|credential|\.sops\.|(^|/)\.env|\.env$|\.(key|pem|p12|pfx)$", re.I)
+REGISTRY_RE = re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?/", re.I)
 SIGNALS = {
     "breaking": re.compile(r"breaking|backwards?[- ]incompatible", re.I),
     "deprecation": re.compile(r"deprecat", re.I),
@@ -123,6 +155,21 @@ class GitHub:
             if len(rows) < 100 or page >= 30:
                 return names
             page += 1
+
+    def releases_page(self, repo, page):
+        rows = self.call([f"repos/{repo}/releases", "-f", "per_page=100", "-f", f"page={page}"])
+        require(isinstance(rows, list), "releases page is not a list")
+        return [row for row in rows if isinstance(row, dict) and row.get("tag_name")]
+
+    def file_text(self, repo, path):
+        """Current default-branch content of one file, or None if it isn't a readable file."""
+        data = self.call([f"repos/{repo}/contents/{quote(path)}"])
+        if not isinstance(data, dict) or data.get("type") != "file" or data.get("encoding") != "base64":
+            return None
+        try:
+            return base64.b64decode(data.get("content") or "").decode("utf-8", "replace")
+        except (ValueError, binascii.Error):
+            return None
 
 
 def search_author(login):
@@ -220,9 +267,46 @@ def parse_change(cell):
     return strip_code(before) or None, strip_code(after) or None
 
 
+def infer_kind(package, dep_type, title):
+    """Best-effort dependency kind when Renovate's table has no Type column for it."""
+    if REGISTRY_RE.match(package or ""):
+        return "container-image"
+    if (dep_type or "").lower() == "action":
+        return "github-action"
+    title = (title or "").lower()
+    if re.search(r"\b(image|container|docker)\b", title):
+        return "container-image"
+    if re.search(r"\b(action|github-action)\b", title):
+        return "github-action"
+    if re.search(r"\b(tool|mise)\b", title):
+        return "tool"
+    return None
+
+
 def version_key(value):
     value = (value or "").split("@", 1)[0].strip().lower()
     return value[1:] if value.startswith("v") and value[1:2].isdigit() else value
+
+
+def version_tuple(value):
+    """Leading numeric version as a comparable tuple (trailing zeros dropped), or None."""
+    match = VERSION_NUM_RE.search((value or "").split("@", 1)[0])
+    if not match:
+        return None
+    parts = [int(part) for part in match.group(0).split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+def tag_prefix(tag):
+    match = VERSION_NUM_RE.search(tag or "")
+    prefix = (tag[:match.start()] if match else tag or "").lower()
+    return prefix[:-1] if prefix.endswith("v") else prefix
+
+
+def is_prerelease(value):
+    return bool(PRERELEASE_RE.search(value or ""))
 
 
 def looks_like_digest(value):
@@ -251,16 +335,67 @@ def signals(text):
     return sorted(name for name, pattern in SIGNALS.items() if pattern.search(text))
 
 
-def version_headings(content):
-    """Renovate's linked release headings; bare version headings only as a fallback."""
-    linked = [
-        {"version": strip_code(m.group("version")),
-         "url": m.group("url") if m.group("url").startswith("https://") else None}
-        for m in LINKED_HEADING_RE.finditer(content)
-    ]
-    if linked:
-        return linked
-    return [{"version": m.group("version"), "url": None} for m in BARE_HEADING_RE.finditer(content)]
+def strip_boilerplate(text):
+    """Drop compare links, contributor credits and HTML comments; keep the changes."""
+    text = CREDIT_SECTION_RE.sub("", text)
+    for pattern in BOILERPLATE_RES:
+        text = pattern.sub("", text)
+    text = ATTRIBUTION_RE.sub("", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def classify_content(text):
+    """'empty', 'links-only' (points to a changelog elsewhere) or 'text'."""
+    if not WORD_RE.search(LINK_RE.sub(r"\1", text)):
+        return "empty"
+    pointers = [m for m in LINK_RE.finditer(text) if POINTER_RE.search(m.group(1)) or POINTER_RE.search(m.group(2))]
+    if not pointers and not re.search(r"https?://\S*change ?log", text, re.I):
+        return "text"
+    substantive = 0
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if any(POINTER_RE.search(t) or POINTER_RE.search(u) for t, u in LINK_RE.findall(line)):
+            continue
+        if len(WORD_RE.findall(LINK_RE.sub("", line))) >= 6:
+            substantive += 1
+    return "links-only" if substantive <= 1 else "text"
+
+
+def clip(entry, text, max_chars):
+    entry["chars"] = len(text)
+    entry["truncated"] = max_chars >= 0 and len(text) > max_chars
+    if max_chars != 0:
+        entry["text"] = text if max_chars < 0 else text[:max_chars]
+    return entry
+
+
+def split_versions(content, max_chars):
+    """Split one package's notes into per-release sections (Renovate headings first)."""
+    heads = list(LINKED_HEADING_RE.finditer(content))
+    linked = bool(heads)
+    if not heads:
+        heads = list(BARE_HEADING_RE.finditer(content))
+    preamble = strip_boilerplate(content[:heads[0].start()] if heads else content)
+    versions = []
+    for index, match in enumerate(heads):
+        line_end = content.find("\n", match.end())
+        line_end = len(content) if line_end < 0 else line_end
+        stop = heads[index + 1].start() if index + 1 < len(heads) else len(content)
+        raw = content[line_end:stop]
+        compare = COMPARE_RE.search(raw)
+        url = match.group("url") if linked else None
+        body = strip_boilerplate(raw)
+        versions.append(clip({
+            "version": strip_code(match.group("version")),
+            "url": url if (url or "").startswith("https://") else None,
+            "title": content[match.end():line_end].strip().lstrip(":").strip() if linked else "",
+            "compare_url": compare.group(1) if compare else None,
+            "content": classify_content(body),
+            "signals": signals(body),
+        }, body, max_chars))
+    return preamble, versions
 
 
 def parse_notes(body, max_chars):
@@ -279,17 +414,15 @@ def parse_notes(body, max_chars):
         stop = matches[index + 1].start() if index + 1 < len(matches) else len(section)
         content = section[match.end():stop].strip()
         content = re.sub(r"(\s*(</details>|---))+\s*$", "", content).strip()
-        compare = COMPARE_RE.search(content)
+        preamble, versions = split_versions(content, max_chars)
         block = {
             "summary": strip_code(re.sub(r"<[^>]+>", "", match.group(1))),
-            "versions": version_headings(content),
-            "compare_url": compare.group(1) if compare else None,
-            "signals": signals(content),
-            "chars": len(content),
-            "truncated": max_chars >= 0 and len(content) > max_chars,
+            "compare_url": next((v["compare_url"] for v in versions if v["compare_url"]), None),
+            "signals": sorted({s for v in versions for s in v["signals"]} | set(signals(preamble))),
+            "versions": versions,
         }
-        if max_chars != 0:
-            block["text"] = content if max_chars < 0 else content[:max_chars]
+        if preamble:
+            block["preamble"] = clip({}, preamble, max_chars)
         blocks.append(block)
     return blocks
 
@@ -348,9 +481,10 @@ def parse_pr(pr, max_chars):
             if RANK.get((update or "").lower(), 0) > RANK.get((existing["update"] or "").lower(), 0):
                 existing["update"] = update
             continue
+        dep_type = strip_code(row.get("Type", "")) or None
         entry = {
-            "package": package, "source_url": source,
-            "datasource": strip_code(row.get("Type", "")) or None,
+            "package": package, "source_url": source, "dep_type": dep_type,
+            "kind": infer_kind(package, dep_type, pr.get("title")),
             "update": update, "from": before, "to": after,
             "from_versions": [before], "to_versions": [after],
             "replacement": (update or "").lower() == "replacement",
@@ -380,6 +514,24 @@ def pr_time(pr):
     return pr.get("merged_at") if pr["state"] == "merged" else pr.get("created_at")
 
 
+def embedded_versions(notes):
+    seen, out = set(), []
+    for block in notes:
+        for entry in block["versions"]:
+            key = version_tuple(entry["version"]) or entry["version"]
+            if key not in seen:
+                seen.add(key)
+                out.append(entry["version"])
+    return out
+
+
+def to_in_notes(to_versions, embedded):
+    wanted = {version_tuple(v) for v in to_versions}
+    if None in wanted:
+        return None
+    return bool(wanted & {version_tuple(v) for v in embedded})
+
+
 def collapse(entries):
     """Collapse merged bumps of one package into one range; keep open PRs separate."""
     groups = {}
@@ -398,10 +550,13 @@ def collapse(entries):
         )
         updates = sorted({i["update"] for i in items if i["update"]},
                          key=lambda u: (-RANK.get(u.lower(), 0), u.lower()))
+        notes = [{"pr": i["pr"]["number"], **block} for i in items for block in i["notes"]]
+        embedded = embedded_versions(notes)
         ranges.append({
             "repo": repo,
             "package": items[-1]["package"],
-            "datasource": items[-1]["datasource"],
+            "kind": next((i["kind"] for i in reversed(items) if i["kind"]), None),
+            "dep_type": items[-1]["dep_type"],
             "source_url": next((i["source_url"] for i in reversed(items) if i["source_url"]), None),
             "state": state,
             "from": items[0]["from"],
@@ -421,12 +576,148 @@ def collapse(entries):
                 for i in items
             ],
             "files": sorted({f for i in items for f in i["pr"]["files"]}),
-            "notes": [{"pr": i["pr"]["number"], **block} for i in items for block in i["notes"]],
+            "notes": notes,
             "prs_without_notes": [i["pr"]["number"] for i in items if not i["notes_embedded"]],
+            "embedded_versions": embedded,
+            "to_in_notes": to_in_notes(items[-1]["to_versions"], embedded),
+            "thin_versions": [
+                {"version": v["version"], "content": v["content"]}
+                for block in notes for v in block["versions"] if v["content"] != "text"
+            ],
+            "notes_coverage": {"status": "none" if not notes else "unverified",
+                               "reason": "release check not run"},
+            "large_range": len(embedded) > LARGE_RANGE,
         })
     ranges.sort(key=lambda r: (r["repo"].lower(), r["state"] != "merged",
                                -RANK.get((r["highest_update"] or "").lower(), 0), r["package"].lower()))
     return ranges
+
+
+def range_source(rng):
+    """Upstream GitHub repository: the table's source link, else the notes summary."""
+    repo = source_repo(rng.get("source_url"))
+    if repo:
+        return repo
+    for block in rng["notes"]:
+        head = block["summary"].split("(", 1)[0].strip().lower()
+        if REPO_RE.match(head):
+            return head
+    return None
+
+
+class ReleaseLists:
+    """Per-repository GitHub release lists, fetched lazily (newest first)."""
+
+    def __init__(self, gh):
+        self.gh, self.cache = gh, {}
+
+    def get(self, repo, lowest):
+        state = self.cache.setdefault(repo, {"rows": [], "page": 0, "done": False, "error": None})
+        while not state["done"] and not any(version_tuple(r["tag_name"]) == lowest for r in state["rows"]):
+            if state["page"] >= MAX_RELEASE_PAGES:
+                break
+            state["page"] += 1
+            try:
+                rows = self.gh.releases_page(repo, state["page"])
+            except Refusal as exc:
+                state["error"], state["done"] = str(exc), True
+                break
+            state["rows"].extend(rows)
+            if len(rows) < 100:
+                state["done"] = True
+        return state
+
+
+def release_coverage(rng, repo, state):
+    """Compare embedded notes with upstream releases in (from, to]."""
+    def result(status, reason, **extra):
+        return {"status": status, "reason": reason, "source_repo": repo, **extra}
+
+    if state["error"]:
+        return result("unverified", f"release list unavailable: {state['error']}")
+    to_t = version_tuple(rng["to"])
+    lows = [version_tuple(v) for v in rng["from_versions"]]
+    if to_t is None or None in lows:
+        return result("unverified", "versions are not numeric")
+    allow_pre = is_prerelease(rng["to"])
+    rows = [r for r in state["rows"] if not r.get("draft") and version_tuple(r["tag_name"]) is not None
+            and (allow_pre or not (r.get("prerelease") or is_prerelease(r["tag_name"])))]
+    targets = [r for r in rows if version_tuple(r["tag_name"]) == to_t]
+    prefixes = {tag_prefix(r["tag_name"]) for r in targets}
+    if not targets:
+        return result("unverified", f"no {repo} release matches {rng['to']} (tag scheme may differ)")
+    if len(prefixes) > 1:
+        return result("unverified", f"several {repo} release tracks match {rng['to']}")
+    prefix, target = prefixes.pop(), targets[0]
+    lowest = min(lows)
+    reached = state["done"] or any(version_tuple(r["tag_name"]) == lowest for r in state["rows"])
+    cutoff = target.get("published_at")
+    in_range = sorted(
+        (r for r in rows if tag_prefix(r["tag_name"]) == prefix
+         and lowest < version_tuple(r["tag_name"]) <= to_t
+         # Releases published after the target are later backports, not part of this upgrade.
+         and not (cutoff and r.get("published_at") and r["published_at"] > cutoff)),
+        key=lambda r: version_tuple(r["tag_name"]),
+    )
+    have = {version_tuple(v) for v in rng["embedded_versions"]}
+    missing = [r["tag_name"] for r in in_range if version_tuple(r["tag_name"]) not in have]
+    extra = {"releases_in_range": len(in_range), "missing_count": len(missing), "missing_versions": missing[:50]}
+    if not reached:
+        return result("unverified", f"release list longer than {MAX_RELEASE_PAGES * 100}; from-version not reached", **extra)
+    if not rng["notes"]:
+        return result("none", "no embedded notes", **extra)
+    if missing:
+        return result("partial", "embedded notes leave out releases in the range", **extra)
+    return result("complete", None, **extra)
+
+
+def check_coverage(ranges, gh):
+    lists = ReleaseLists(gh)
+    for rng in ranges:
+        repo = range_source(rng)
+        if not repo:
+            rng["notes_coverage"]["reason"] = "no GitHub source repository"
+            continue
+        lows = [version_tuple(v) for v in rng["from_versions"]]
+        if version_tuple(rng["to"]) is None or not lows or None in lows:
+            rng["notes_coverage"] = {"status": "none" if not rng["notes"] else "unverified",
+                                     "reason": "versions are not numeric", "source_repo": repo}
+            continue
+        rng["notes_coverage"] = release_coverage(rng, repo, lists.get(repo, min(lows)))
+        if rng["notes_coverage"].get("releases_in_range", 0) > LARGE_RANGE:
+            rng["large_range"] = True
+
+
+def check_pins(ranges, gh):
+    """Compare each merged range's target with the default branch's current files."""
+    cache = {}
+    for rng in ranges:
+        if rng["state"] != "merged":
+            continue
+        paths = [p for p in rng["files"] if not SECRETISH_RE.search(p)][:MAX_PIN_FILES]
+        variants = {v for t in rng["to_versions"] for v in (t, version_key(t)) if v}
+        lines, errors = [], []
+        for path in paths:
+            key = (rng["repo"], path)
+            if key not in cache:
+                try:
+                    cache[key] = gh.file_text(rng["repo"], path)
+                except Refusal as exc:
+                    cache[key] = None
+                    errors.append(f"{path}: {exc}")
+            for number, line in enumerate((cache[key] or "").splitlines(), 1):
+                at = line.lower().find(rng["package"].lower())
+                # Pins only: skip comments and mentions without a version after the name.
+                if at < 0 or COMMENT_LINE_RE.match(line) or not re.search(r"\d", line[at + len(rng["package"]):]):
+                    continue
+                lines.append({"path": path, "line": number, "text": line.strip()[:200],
+                              "has_to": any(v in line for v in variants)})
+        if lines:
+            status = "matches" if all(item["has_to"] for item in lines) else "differs"
+        else:
+            status = "error" if errors else "not_found"
+        rng["pin_check"] = {"status": status, "lines": lines[:5], "errors": errors,
+                            "files_checked": len(paths)}
 
 
 def parse_day(value, name):
@@ -442,7 +733,7 @@ def resolve_window(args, today):
         since = parse_day(args.since, "since")
     else:
         require(args.days > 0, "--days must be positive")
-        since = until - timedelta(days=args.days)
+        since = until - timedelta(days=args.days - 1)  # inclusive: --days 30 is 30 calendar days
     require(since <= until, "--since is after --until")
     return since, until
 
@@ -541,7 +832,16 @@ def collect(args, gh=None, today=None):
         for row in rows:
             entries.append({"repo": pr["repo"], "state": pr["state"], "pr": record, **row})
     ranges = collapse(entries)
-    counts.update({"ranges": len(ranges), "skipped": len(skipped)})
+    if gh is not None and not args.no_release_check:
+        check_coverage(ranges, gh)
+    if gh is not None and args.check_pins:
+        check_pins(ranges, gh)
+    counts.update({
+        "ranges": len(ranges),
+        "skipped": len(skipped),
+        "coverage": {status: sum(r["notes_coverage"]["status"] == status for r in ranges)
+                     for status in ("complete", "partial", "none", "unverified")},
+    })
     return {
         "tool": "renovate-feature-radar",
         "schema": SCHEMA,
@@ -566,7 +866,8 @@ def build_parser():
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("collect", help="read-only: list Renovate version ranges and embedded release notes")
     run.add_argument("--repo", action="append", required=True, help="owner/name on github.com (repeatable)")
-    run.add_argument("--days", type=int, default=30, help="window length ending at --until (default 30)")
+    run.add_argument("--days", type=int, default=30,
+                     help="window length in calendar days, ending at and including --until (default 30)")
     run.add_argument("--since", help="window start, YYYY-MM-DD (overrides --days)")
     run.add_argument("--until", help="window end, YYYY-MM-DD (default today, UTC)")
     run.add_argument("--include-open", action="store_true",
@@ -574,8 +875,12 @@ def build_parser():
     run.add_argument("--author", action="append",
                      help="allowed Renovate login (repeatable; replaces the default renovate[bot])")
     run.add_argument("--max-notes-chars", type=int, default=DEFAULT_NOTES_CHARS,
-                     help="release-note text kept per block; 0 omits text, -1 keeps all (default %(default)s)")
+                     help="note text kept per release; 0 omits text, -1 keeps all (default %(default)s)")
     run.add_argument("--no-files", action="store_true", help="skip the per-PR changed-files lookup")
+    run.add_argument("--no-release-check", action="store_true",
+                     help="skip comparing embedded notes with the upstream GitHub release list")
+    run.add_argument("--check-pins", action="store_true",
+                     help="compare each merged range's target with the default branch's current files")
     run.add_argument("--from-json", help="offline: read normalized PR records from this file instead of GitHub")
     run.add_argument("--output", help="write the JSON report to this path instead of stdout")
     return parser
