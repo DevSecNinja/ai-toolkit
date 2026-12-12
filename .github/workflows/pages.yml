@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   pages:
-    uses: DevSecNinja/.github/.github/workflows/pages.yml@56abff363111ceb649936346e3c971ccfad39e70 # v6.0.0
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@9ff5eeebf97f7884479f42fc4b7aa9622604f85a # v6.0.1
     # GitHub validates every permission the reusable workflow's jobs declare at
     # startup, so the Cloudflare-only grants are needed though those jobs never run.
     permissions:
