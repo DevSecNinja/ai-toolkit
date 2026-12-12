@@ -94,6 +94,9 @@ jobs:
       - name: Check the sops-secrets skill stays free of real secrets
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_sops_secrets_skill.py' -v
 
+      - name: Test the Renovate feature radar helper offline
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_renovate_feature_radar.py' -v
+
       - name: Check release-please can bump apm.yml
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_release_please_config.py' -v
 

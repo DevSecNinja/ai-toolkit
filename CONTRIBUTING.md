@@ -121,6 +121,8 @@ What runs on **pre-commit**:
   — exercises the Home Assistant skill helpers offline (blueprint checks skip without PyYAML locally; CI installs it and sets `HA_SKILLS_REQUIRE_YAML=1` so they always run).
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_sops_secrets_skill.py'`
   — checks the `sops-secrets` skill keeps its safety rules and contains only placeholder `op://` references.
+- `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_renovate_feature_radar.py'`
+  — exercises the `renovate-feature-radar` helper with offline PR fixtures (range collapsing, skips, embedded release notes, GET-only `gh` calls).
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_release_please_config.py'`
   — checks release-please can still find and bump the version in `apm.yml`.
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_manifest.py'`

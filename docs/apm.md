@@ -41,6 +41,15 @@ deprecation or a reason to replace a dependency. See the
 [testing guide](../.apm/skills/renovate-triage-and-merge/references/testing.md)
 for offline fixtures, clean-context scenarios and live-enforcement limitations.
 
+The [Renovate feature radar skill](../.apm/skills/renovate-feature-radar/SKILL.md)
+is its read-only companion for the opposite question: which **new features**
+recent Renovate updates brought in, and how to use them. Its standard-library
+helper lists merged (optionally open) Renovate version ranges for a time window
+with the release notes embedded in each PR, using `gh` GET requests only. The
+skill then reads first-party release notes, maps features to how the repository
+uses each component and reports ranked proposals. It creates feature issues only
+when the user asks. See its [report and issue guide](../.apm/skills/renovate-feature-radar/references/report.md).
+
 | File / directory                      | Role                                                                          |
 | ------------------------------------- | ----------------------------------------------------------------------------- |
 | `apm.yml`                             | The producer manifest — package name, version, MCP servers, and what ships.   |
