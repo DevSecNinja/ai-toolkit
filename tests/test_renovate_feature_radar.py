@@ -334,6 +334,32 @@ class ParsingTest(unittest.TestCase):
         self.assertFalse(kept[0]["notes_embedded"])
         self.assertEqual([u["summary"] for u in unassigned], ["upstream/other"])
 
+    def test_monorepo_notes_stay_with_the_named_package(self):
+        body = table(
+            "| [pkg-a](https://github.com/org/monorepo) | minor | `1.0.0` → `1.1.0` |",
+            "| [pkg-b](https://github.com/org/monorepo) | minor | `2.0.0` → `2.1.0` |",
+        ) + notes("org/monorepo (pkg-a)", "v1.1.0")
+        kept, _, unassigned, _ = radar.parse_pr(pr(1, body), 100)
+        by_name = {row["package"]: row for row in kept}
+        self.assertTrue(by_name["pkg-a"]["notes_embedded"])
+        self.assertFalse(by_name["pkg-b"]["notes_embedded"])
+        self.assertEqual(unassigned, [])
+        plain = table("| [pkg-c](https://github.com/org/monorepo) | minor | `3.0.0` → `3.1.0` |",
+                      "| [pkg-d](https://github.com/org/other) | minor | `1.0.0` → `1.0.1` |") + notes("org/monorepo", "v3.1.0")
+        kept, _, _, _ = radar.parse_pr(pr(2, plain), 100)
+        self.assertEqual([r["package"] for r in kept if r["notes_embedded"]], ["pkg-c"])
+
+    def test_partially_connected_tracks_are_not_contiguous(self):
+        first = table("| [x/app](https://github.com/x/app) | minor | `1` → `2` |",
+                      "| [x/app](https://github.com/x/app) | minor | `10` → `11` |")
+        second = table("| [x/app](https://github.com/x/app) | minor | `2` → `3` |",
+                       "| [x/app](https://github.com/x/app) | minor | `12` → `13` |")
+        _, report = run_cli(records=[pr(50, first, merged_at="2026-11-20T10:00:00Z"),
+                                     pr(51, second, merged_at="2026-11-21T10:00:00Z")])
+        (app,) = by_package(report, "x/app")
+        self.assertTrue(app["mixed_versions"])
+        self.assertFalse(app["contiguous"])
+
     def test_allowed_authors(self):
         cases = [
             ("renovate[bot]", "Bot", {"renovate[bot]"}, True),

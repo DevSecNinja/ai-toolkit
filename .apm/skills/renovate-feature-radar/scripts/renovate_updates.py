@@ -308,8 +308,11 @@ def notes_match(block, row):
     inner = [part.strip() for part in re.findall(r"\(([^)]*)\)", summary)]
     if package and (package == summary or package in inner):
         return True
+    if inner:
+        # The summary names its package explicitly; don't reassign it by repository.
+        return False
     repo = source_repo(row.get("source_url"))
-    return bool(repo and repo == summary.split("(", 1)[0].strip())
+    return bool(repo and repo == summary.strip())
 
 
 def parse_pr(pr, max_chars):
@@ -388,8 +391,9 @@ def collapse(entries):
         groups.setdefault(key, []).append(entry)
     ranges = []
     for (repo, state, *_), items in groups.items():
+        # Every version track must connect: a partial overlap can hide a missing bump.
         contiguous = all(
-            {version_key(v) for v in a["to_versions"]} & {version_key(v) for v in b["from_versions"]}
+            {version_key(v) for v in a["to_versions"]} == {version_key(v) for v in b["from_versions"]}
             for a, b in zip(items, items[1:])
         )
         updates = sorted({i["update"] for i in items if i["update"]},
