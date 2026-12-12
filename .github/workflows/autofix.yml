@@ -9,12 +9,12 @@ permissions:
 
 jobs:
   autofix:
-    uses: DevSecNinja/.github/.github/workflows/autofix.yml@42b7c72b7ea3a1ba0002e0bec84a86cb8a8f896a # main
+    uses: DevSecNinja/.github/.github/workflows/autofix.yml@d67c8a3a02d5afa3a14ac6323b2a34205ea96bfc # main
     permissions:
       contents: write
     with:
       # renovate: datasource=github-releases depName=jdx/mise
-      mise-version: "2026.11.11"
+      mise-version: "2026.11.14"
       # Optional: use formatter configs from a non-root directory.
       # autofix-config-dir: config-sync/files
       # Toggle formatters on/off (all default to true):
