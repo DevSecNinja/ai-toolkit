@@ -31,7 +31,7 @@ concurrency:
 jobs:
   release-please:
     # renovate: datasource=github-tags depName=DevSecNinja/.github
-    uses: DevSecNinja/.github/.github/workflows/release-please.yml@5452dbd33d61b4fc58b1780f57e0b60ff131be75 # v4.10.0
+    uses: DevSecNinja/.github/.github/workflows/release-please.yml@9ff5eeebf97f7884479f42fc4b7aa9622604f85a # v6.0.1
     permissions:
       contents: write
       pull-requests: write
