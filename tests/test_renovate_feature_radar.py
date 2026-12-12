@@ -198,13 +198,30 @@ class CollectCliTest(unittest.TestCase):
         self.assertEqual(len(note["text"]), 10)
 
     def test_usage_errors_exit_2(self):
-        for args in (["--repo", "not a repo"], ["--since", "2026-13-01"], ["--author", "bad login!"]):
-            with self.subTest(args=args):
-                result = subprocess.run(
-                    [sys.executable, str(HELPER), "collect", "--repo", REPO, "--from-json", str(HELPER), *args],
-                    capture_output=True, text=True, check=False,
-                )
-                self.assertEqual(result.returncode, 2)
+        cases = (
+            (["--repo", "not a repo"], "invalid repository"),
+            (["--since", "2026-13-01"], "--since must be YYYY-MM-DD"),
+            (["--author", "bad login!"], "invalid author login"),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            empty = Path(tmp) / "empty.json"
+            empty.write_text("[]", encoding="utf-8")
+            for args, message in cases:
+                with self.subTest(args=args):
+                    result = subprocess.run(
+                        [sys.executable, str(HELPER), "collect", "--repo", REPO, "--from-json", str(empty), *args],
+                        capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(message, result.stderr)
+
+    def test_linked_change_cells_and_date_tags(self):
+        linked = "| [left-pad](https://npmjs.com/left-pad) | minor | [`1.0.0` → `1.1.0`](https://renovatebot.com/diffs/npm/left-pad/1.0.0/1.1.0) |"
+        kept, _, _, _ = radar.parse_pr(pr(1, table(linked)), 100)
+        self.assertEqual((kept[0]["from"], kept[0]["to"]), ("1.0.0", "1.1.0"))
+        stamp = "| [x/nightly](https://hub.docker.com/r/x/nightly) | major | `202611101200` → `202612011200` |"
+        kept, skipped, _, _ = radar.parse_pr(pr(2, table(stamp)), 100)
+        self.assertEqual((kept[0]["from"], skipped), ("202611101200", []))
 
 
 class FakeGitHub:
@@ -305,6 +322,35 @@ class ParsingTest(unittest.TestCase):
     def test_missing_release_notes_section(self):
         kept, _, _, _ = radar.parse_pr(pr(1, table("| [a/b](https://github.com/a/b) | minor | `1.0.0` → `1.1.0` |")), 100)
         self.assertFalse(kept[0]["notes_embedded"])
+
+    def test_unmatched_notes_inferred_only_for_single_row_prs(self):
+        row = "| [docker.io/x/app](https://hub.docker.com/r/x/app) | minor | `1.0.0` → `1.1.0` |"
+        kept, _, unassigned, _ = radar.parse_pr(pr(1, table(row) + notes("upstream/app", "v1.1.0")), 100)
+        self.assertTrue(kept[0]["notes_embedded"])
+        self.assertEqual(unassigned, [])
+        pinned = "| [docker.io/x/other](https://hub.docker.com/r/x/other) | pin | `2.0` → `2.0.1` |"
+        kept, skipped, unassigned, _ = radar.parse_pr(pr(2, table(row, pinned) + notes("upstream/other", "v2.0.1")), 100)
+        self.assertEqual(len(skipped), 1)
+        self.assertFalse(kept[0]["notes_embedded"])
+        self.assertEqual([u["summary"] for u in unassigned], ["upstream/other"])
+
+    def test_allowed_authors(self):
+        cases = [
+            ("renovate[bot]", "Bot", {"renovate[bot]"}, True),
+            ("renovate[bot]", "User", {"renovate[bot]"}, False),
+            ("self-hosted-renovate", "User", {"self-hosted-renovate"}, True),
+            ("self-hosted-renovate", "User", {"renovate[bot]"}, False),
+            (None, None, {"renovate[bot]"}, False),
+        ]
+        for login, kind, allowed, expected in cases:
+            with self.subTest(login=login, kind=kind):
+                self.assertEqual(radar.allowed_author(login, kind, allowed), expected)
+
+    def test_self_hosted_user_account_via_cli(self):
+        record = pr(40, COMPOSE_1, author="self-hosted-renovate", author_type="User")
+        result, report = run_cli("--author", "self-hosted-renovate", records=[record])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([r["package"] for r in report["ranges"]], ["docker/compose"])
 
     def test_bare_version_headings_are_a_fallback(self):
         self.assertEqual(radar.version_headings("## v1.2.3\n\n### Features\n\n## `1.2.2`\n"),

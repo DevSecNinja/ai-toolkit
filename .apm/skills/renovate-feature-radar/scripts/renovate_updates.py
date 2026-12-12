@@ -32,6 +32,8 @@ SKIP_TYPES = {
     "rollback": "rollback (downgrade)",
 }
 RANK = {"major": 3, "minor": 2, "patch": 1}
+# Explicit version updates are never reclassified as digests (e.g. date-stamp tags).
+VERSION_TYPES = {"major", "minor", "patch", "bump", "replacement"}
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 LOGIN_RE = re.compile(r"^[A-Za-z0-9-]+(\[bot\])?$")
 LINK_RE = re.compile(r"\[([^\]]*)\]\(([^)\s]+)\)")
@@ -64,8 +66,8 @@ class GitHub:
     """Minimal read-only gh wrapper: every call is an HTTP GET."""
 
     def call(self, args):
-        env = os.environ.copy()
-        env.update({"GH_PROMPT_DISABLED": "1", "GH_PAGER": "cat", "NO_COLOR": "1"})
+        # gh doesn't page or prompt when stdout is captured, so the inherited
+        # environment (for gh's own authentication) is used unchanged.
         kwargs = {}
         if os.name == "nt":
             kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -78,7 +80,6 @@ class GitHub:
                 errors="replace",
                 timeout=90,
                 check=False,
-                env=env,
                 **kwargs,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -208,7 +209,8 @@ def parse_package(cell):
 
 
 def parse_change(cell):
-    text = cell or ""
+    # npm-style tables wrap the whole change in a diff link: keep the label only.
+    text = LINK_RE.sub(lambda m: m.group(1), cell or "")
     if "\u2192" in text:
         before, after = text.split("\u2192", 1)
     elif "->" in text:
@@ -238,7 +240,7 @@ def skip_reason(update, before, after):
         return "unparsed: no target version"
     if not before:
         return "no previous version (pin or new dependency)"
-    if looks_like_digest(before) and looks_like_digest(after):
+    if kind not in VERSION_TYPES and looks_like_digest(before) and looks_like_digest(after):
         return "digest-only update"
     if version_key(before) == version_key(after):
         return "no version change"
@@ -354,15 +356,18 @@ def parse_pr(pr, max_chars):
         by_package[package.lower()] = entry
         kept.append(entry)
     notes = parse_notes(pr.get("body"), max_chars) if kept else None
-    unassigned = []
+    unmatched = []
     for block in notes or []:
         targets = [row for row in kept if notes_match(block, row)]
-        if not targets and len(kept) == 1:
-            targets = kept
         if not targets:
-            unassigned.append({"pr": ref, **block})
+            unmatched.append(block)
         for row in targets:
             row["notes"].append(block)
+    # Infer ownership of an unmatched block only when the PR updates exactly one
+    # package and has nothing else it could belong to (no skipped rows).
+    if len(rows) == 1 and len(kept) == 1 and len(unmatched) == 1 and not kept[0]["notes"]:
+        kept[0]["notes"].append(unmatched.pop())
+    unassigned = [{"pr": ref, **block} for block in unmatched]
     for row in kept:
         row["notes_embedded"] = bool(row["notes"])
     return kept, skipped, unassigned, []
@@ -452,6 +457,15 @@ def load_records(path):
     return [pr for pr in loaded if isinstance(pr, dict)]
 
 
+def allowed_author(login, kind, allowed):
+    """App logins must be bots; an explicitly allowed self-hosted account may be a user."""
+    if login not in allowed:
+        return False
+    if login.endswith("[bot]"):
+        return kind in (None, "Bot")
+    return kind in (None, "Bot", "User")
+
+
 def collect(args, gh=None, today=None):
     for repo in args.repo:
         require(REPO_RE.match(repo), f"invalid repository {repo!r}; use owner/name")
@@ -496,7 +510,7 @@ def collect(args, gh=None, today=None):
             continue
         counts["prs_seen"] += 1
         label = f"{pr['repo']}#{pr['number']}"
-        if pr.get("author") not in allowed or pr.get("author_type") not in (None, "Bot"):
+        if not allowed_author(pr.get("author"), pr.get("author_type"), allowed):
             skipped.append({"pr": label, "package": None,
                             "reason": "author is not an allowed Renovate identity"})
             continue

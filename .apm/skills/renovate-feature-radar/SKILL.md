@@ -74,17 +74,26 @@ release notes Renovate embedded in each PR body. Exit code 0 means complete,
 
 Read the JSON:
 
-| Field                                   | Meaning / what to do                                                                                                                                                                                   |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `complete`, `errors`, `warnings`        | A partial search is not the full window. Say so; narrow the window if the 1,000-result search cap was hit.                                                                                             |
-| `ranges[]`                              | One per package (merged) or per open PR. `from`/`to`, `highest_update`, `prs`, `files` (where the bump landed), `notes`.                                                                               |
-| `contiguous: false`                     | Bumps don't chain (missing PR, rollback, or two tag tracks of one image). Check the PRs before quoting a single range.                                                                                 |
-| `mixed_versions: true`                  | One PR moved the package from (or to) several versions, e.g. in different files. See `from_versions` / `to_versions`; quote the oldest real starting point.                                            |
-| `replacement: true`                     | Renovate swapped the package for another. Review it as a migration, not a version range.                                                                                                               |
-| `notes[]`                               | Embedded notes per PR: `versions` headings, `compare_url`, `signals`, `text`. `truncated` means the helper cut the text; Renovate itself can also omit notes. Notes reflect the PR's last rebase only. |
-| `signals`                               | Keyword hints (`feature`, `breaking`, `deprecation`, `experimental`, `security`). Hints only: confirm every one in the source.                                                                         |
-| `prs_without_notes`, `unassigned_notes` | No embedded notes, or notes the helper couldn't tie to a row. Fetch first-party notes yourself.                                                                                                        |
-| `skipped[]`                             | Count by `reason` in the coverage ledger. Review every `unparsed:` entry by hand.                                                                                                                      |
+- `complete`, `errors`, `warnings`: a partial search is not the full window.
+  Say so; narrow the window if the 1,000-result search cap was hit.
+- `ranges[]`: one per package (merged) or per open PR, with `from`/`to`,
+  `highest_update`, `prs`, `files` (where the bump landed) and `notes`.
+- `contiguous: false`: the bumps don't chain (missing PR, rollback, or two tag
+  tracks of one image). Check the PRs before quoting a single range.
+- `mixed_versions: true`: one PR moved the package from (or to) several
+  versions, for example in different files. See `from_versions` /
+  `to_versions` and quote the oldest real starting point.
+- `replacement: true`: Renovate swapped the package for another. Review it as
+  a migration, not a version range.
+- `notes[]`: embedded notes per PR with `versions` headings, `compare_url`,
+  `signals` and `text`. `truncated` means the helper cut the text; Renovate
+  itself can also omit notes. Notes reflect the PR's last rebase only.
+- `signals`: keyword hints (`feature`, `breaking`, `deprecation`,
+  `experimental`, `security`). Hints only: confirm every one in the source.
+- `prs_without_notes`, `unassigned_notes`: no embedded notes, or notes the
+  helper couldn't tie to one package. Fetch first-party notes yourself.
+- `skipped[]`: count by `reason` in the coverage ledger. Review every
+  `unparsed:` entry by hand.
 
 Keep a **coverage ledger**: each range is _reviewed_, _notes only, no
 features_ or _not reviewed_ (with the reason). Prioritize runtime components
