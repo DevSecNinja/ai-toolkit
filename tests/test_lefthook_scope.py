@@ -2,7 +2,9 @@
 
 Each test in tests/ must keep a lefthook command whose glob covers it and a CI
 step that runs it, so a new test or a renamed source can't silently drop out of
-the pre-commit run or the CI gate.
+the pre-commit run or the CI gate. Every tracked path must be claimed by a glob
+or listed as test-free, so only new, unmapped paths reach the full-suite
+fallback (`unmapped-paths`).
 """
 
 import fnmatch
@@ -24,6 +26,8 @@ UNSCOPED = {
     # Filters staged paths itself so deletions still refresh the index (#219).
     "generate-index",
 }
+# Runs the full suite for a staged path that no other command claims.
+FALLBACK = "unmapped-paths"
 
 
 def commands():
@@ -41,6 +45,14 @@ def matches(path, globs):
     return any(fnmatch.fnmatchcase(path, pattern) for pattern in globs)
 
 
+def selected(path, command):
+    return matches(path, command.get("glob", [])) and not matches(path, command.get("exclude", []))
+
+
+def selection(path):
+    return {name for name, command in commands().items() if name not in UNSCOPED and selected(path, command)}
+
+
 class LefthookScopeTests(unittest.TestCase):
     def test_every_test_command_has_a_glob_and_a_timeout(self):
         for name, command in commands().items():
@@ -53,6 +65,8 @@ class LefthookScopeTests(unittest.TestCase):
     def test_every_test_file_has_a_command_whose_glob_covers_it(self):
         runs = {}
         for name, command in commands().items():
+            if name == FALLBACK:
+                continue
             for pattern in re.findall(r"-p '([^']+)'", command["run"]):
                 runs.setdefault(pattern, []).append(command.get("glob", []))
         for path in sorted((ROOT / "tests").glob("test_*.py")):
@@ -88,18 +102,45 @@ class LefthookScopeTests(unittest.TestCase):
         # that matches nothing would skip its command there without a signal.
         files = tracked_files()
         for name, command in commands().items():
-            for pattern in command.get("glob", []):
+            for pattern in command.get("glob", []) + command.get("exclude", []):
                 with self.subTest(command=name, glob=pattern):
                     self.assertTrue(any(fnmatch.fnmatchcase(path, pattern) for path in files))
 
-    def test_docs_only_changes_skip_the_tests(self):
-        for name, command in commands().items():
-            if name in UNSCOPED:
-                continue
-            with self.subTest(command=name):
-                self.assertFalse(matches("README.md", command["glob"]))
-                self.assertFalse(matches("CONTRIBUTING.md", command["glob"]))
+    def test_fallback_runs_the_full_suite(self):
+        run = commands()[FALLBACK]["run"]
+        self.assertIn("tests/validate-prompts.sh", run)
+        self.assertIn("-p 'test_*.py'", run)
 
+    def test_fallback_excludes_every_scoped_glob(self):
+        exclude = commands()[FALLBACK]["exclude"]
+        for name, command in commands().items():
+            if name in UNSCOPED or name == FALLBACK:
+                continue
+            for pattern in command["glob"]:
+                with self.subTest(command=name, glob=pattern):
+                    self.assertIn(pattern, exclude, "repeat this glob in the unmapped-paths exclude list")
+
+    def test_no_tracked_file_falls_through_to_the_full_suite(self):
+        fallback = commands()[FALLBACK]
+        for path in tracked_files():
+            with self.subTest(path=path):
+                self.assertFalse(selected(path, fallback),
+                                 "add this path to a test command's glob or to the test-free paths")
+
+    def test_representative_selections(self):
+        scoped = {name for name in commands() if name not in UNSCOPED and name != FALLBACK}
+        cases = {
+            "CONTRIBUTING.md": set(),
+            "docs/apm.md": set(),
+            "site/cowork-personal-assistant/index.html": set(),
+            "README.md": {"release-please-config"},
+            ".apm/skills/ha-release-review/scripts/release_review.py": {"validate-prompts", "ha-skill-helpers"},
+            "scripts/new-helper.py": {FALLBACK},
+            ".mise.toml": scoped,
+        }
+        for path, expected in cases.items():
+            with self.subTest(path=path):
+                self.assertEqual(selection(path), expected)
 
 if __name__ == "__main__":
     unittest.main()

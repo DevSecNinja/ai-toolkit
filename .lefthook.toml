@@ -6,8 +6,10 @@
 # Test commands run only when a staged file can affect them
 # (DevSecNinja/.github ADR 0016): each `glob` lists the test file, the sources
 # and fixtures it reads, and the shared launcher, tool pins and this file, so a
-# change to those runs every test. CI runs every test on each PR, and
-# tests/test_lefthook_scope.py fails when a test has no command, glob or CI step.
+# change to those runs every test. A staged path that no glob claims and that
+# isn't listed as test-free runs the full suite (`unmapped-paths`). CI runs
+# every test on each PR, and tests/test_lefthook_scope.py fails when a test has
+# no command, glob or CI step, or a tracked path falls through to the fallback.
 # scripts/hook-timeout.sh stops a hung test after 300 seconds.
 
 [pre-commit]
@@ -46,7 +48,7 @@ glob = ["tests/test_renovate_feature_radar.py", ".apm/skills/renovate-feature-ra
 # release-please must be able to bump apm.yml's version (see #204).
 [pre-commit.commands.release-please-config]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_release_please_config.py'"
-glob = ["tests/test_release_please_config.py", "release-please-config.json", ".release-please-manifest.json", "apm.yml", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
+glob = ["tests/test_release_please_config.py", "release-please-config.json", ".release-please-manifest.json", "apm.yml", "README.md", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 # apm.yml must not list ai-toolkit as its own dependency (see #207).
 [pre-commit.commands.apm-manifest]
@@ -61,13 +63,13 @@ glob = ["tests/test_apm_overrides.py", "scripts/apply-apm-overrides.py", "apm-ov
 # Every locked dependency must still deploy its files (see #237).
 [pre-commit.commands.apm-external-skills]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_external_skills.py'"
-glob = ["tests/test_apm_external_skills.py", "scripts/apm-external-skills.py", "apm.lock.yaml", "apm.yml", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
+glob = ["tests/test_apm_external_skills.py", "scripts/apm-external-skills.py", "apm.lock.yaml", "apm.yml", ".agents/**", ".github/agents/**", ".gitignore", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 # Fixture repos must not touch the repo a commit hook points at (core.bare; #251).
 # It reruns the fixture suites of the three tests below, so it shares their inputs.
 [pre-commit.commands.hook-git-env]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_hook_git_env.py'"
-glob = ["tests/test_hook_git_env.py", "tests/test_apm_external_skills.py", "tests/test_renovate_prs.py", "tests/test_hook_scripts.py", "scripts/apm-external-skills.py", ".apm/skills/renovate-triage-and-merge/**", "tests/fixtures/renovate/**", "scripts/*-index.sh", "scripts/git-push-approval/**", ".apm/hooks/**", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
+glob = ["tests/test_hook_git_env.py", "tests/test_apm_external_skills.py", "tests/test_renovate_prs.py", "tests/test_hook_scripts.py", "scripts/apm-external-skills.py", ".apm/skills/renovate-triage-and-merge/**", "tests/fixtures/renovate/**", "scripts/*-index.sh", "tests/validate-prompts.sh", "scripts/git-push-approval/**", ".apm/hooks/**", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 # SkillSpector gate and report: severity policy, reviewed acceptances, run summary and SARIF.
 [pre-commit.commands.skillspector-gate]
@@ -78,6 +80,43 @@ glob = ["tests/test_skillspector*.py", "scripts/scan-skills.py", "scripts/skills
 [pre-commit.commands.lefthook-scope]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_lefthook_scope.py'"
 glob = ["tests/test_*.py", ".github/workflows/*", ".lefthook.toml", "scripts/py.sh", "scripts/hook-timeout.sh", ".python-version", ".mise.toml"]
+
+# Unknown means everything (ADR 0016): a staged path that no glob above claims
+# and that isn't listed as test-free runs the full suite. `exclude` repeats
+# every glob above; tests/test_lefthook_scope.py checks it does and that no
+# tracked path falls through, so map a new path above or list it as test-free.
+[pre-commit.commands.unmapped-paths]
+run = "sh scripts/hook-timeout.sh bash tests/validate-prompts.sh && PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_*.py'"
+glob = ["*"]
+exclude = [
+  # The globs of the commands above.
+  ".apm/**", ".github/prompts/**", "tests/validate-prompts.sh", ".mise.toml", ".lefthook.toml",
+  "tests/test_py_launcher.py", ".github/workflows/*", "scripts/py.sh", "scripts/hook-timeout.sh",
+  "tests/posix_shell.py", ".python-version", "tests/test_renovate_prs.py",
+  ".apm/skills/renovate-triage-and-merge/**", "tests/fixtures/renovate/**", "scripts/*-index.sh",
+  "tests/test_ha_skills.py", ".apm/skills/ha-*/**", "tests/test_sops_secrets_skill.py",
+  ".apm/skills/sops-secrets/**", "tests/test_renovate_feature_radar.py",
+  ".apm/skills/renovate-feature-radar/**", "tests/fixtures/renovate-feature-radar/**",
+  "tests/test_release_please_config.py", "release-please-config.json", ".release-please-manifest.json",
+  "apm.yml", "README.md", "tests/test_apm_manifest.py", "apm.lock.yaml", "tests/test_apm_overrides.py",
+  "scripts/apply-apm-overrides.py", "apm-overrides.json", ".github/agents/**",
+  "tests/test_apm_external_skills.py", "scripts/apm-external-skills.py", ".agents/**", ".gitignore",
+  "tests/test_hook_git_env.py", "tests/test_hook_scripts.py", "scripts/git-push-approval/**",
+  ".apm/hooks/**", "tests/test_skillspector*.py", "scripts/scan-skills.py",
+  "scripts/skillspector-report.py", "scripts/skillspector-changes.sh",
+  ".github/skillspector-accepted.json", "tests/test_*.py",
+  # Test-free: documentation (the globs above claim the Markdown a test reads).
+  "*.md", "LICENSE", "site/**",
+  # Test-free: editor, linter, labeller and Renovate config; lint.yml and their
+  # own workflows check these.
+  ".editorconfig", ".devcontainer/**", ".vscode/**", ".gitleaks.toml", ".shellcheckrc",
+  ".markdownlint.json", ".markdownlint.yaml", ".markdown-link-check.json", ".lycheeignore",
+  ".yamlfmt.yaml", ".yamllint.yaml", "dprint.json", "renovate.json5", "issue-labeler.yaml",
+  "pr-labeler.yaml", ".github/CODEOWNERS", ".github/.config-sync-ignore", ".github/labels*.yaml",
+  # CI-only: hook-scripts.yml, markdown-validation.yml and skillspector.yml run these.
+  "scripts/tool-guardian/**", "tests/build-bash32.sh", "tests/check-consumer-install.sh",
+  "tests/smoke-skillspector.py",
+]
 
 # Regenerate INDEX.md / README index from the staged tree and stage only the
 # result, so the committed index never drifts from the primitives (the common

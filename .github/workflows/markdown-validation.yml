@@ -14,7 +14,6 @@ on:
       - 'scripts/py.sh'
       - '.python-version'
       - '.mise.toml'
-      - '.github/workflows/windows-hooks.yml'
       - 'scripts/apply-apm-overrides.py'
       - 'scripts/apm-external-skills.py'
       - '.agents/skills/**'
@@ -25,7 +24,7 @@ on:
       - 'apm.lock.yaml'
       - 'release-please-config.json'
       - '.release-please-manifest.json'
-      - '.github/workflows/markdown-validation.yml'
+      - '.github/workflows/*.yml'
       - '.lefthook.toml'
       - 'scripts/hook-timeout.sh'
   pull_request:
@@ -38,7 +37,6 @@ on:
       - 'scripts/py.sh'
       - '.python-version'
       - '.mise.toml'
-      - '.github/workflows/windows-hooks.yml'
       - 'scripts/apply-apm-overrides.py'
       - 'scripts/apm-external-skills.py'
       - '.agents/skills/**'
@@ -49,7 +47,7 @@ on:
       - 'apm.lock.yaml'
       - 'release-please-config.json'
       - '.release-please-manifest.json'
-      - '.github/workflows/markdown-validation.yml'
+      - '.github/workflows/*.yml'
       - '.lefthook.toml'
       - 'scripts/hook-timeout.sh'
 
