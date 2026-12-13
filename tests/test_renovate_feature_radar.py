@@ -184,6 +184,7 @@ class CollectCliTest(unittest.TestCase):
         self.assertEqual(mongo["prs_without_notes"], [18, 19])
         self.assertEqual(mongo["kind"], "container-image")
         self.assertEqual(mongo["notes_coverage"]["status"], "none")
+        self.assertIn("missing_versions", mongo["notes_coverage"])
 
     def test_untrusted_author_and_unparsed_bodies(self):
         reasons = {s["pr"]: s["reason"] for s in self.report["skipped"]}
@@ -681,6 +682,8 @@ class NotesShapeTest(unittest.TestCase):
         one_paragraph = ("The config-file input now accepts a remote path, so shared settings no longer need a copy.\n\n"
                          "See the [changelog](https://x/CHANGELOG.md) for details.\n")
         self.assertEqual(radar.classify_content(one_paragraph), "text")
+        bundle = "Update default CodeQL bundle version to [2.24.1](https://github.com/o/r/releases/tag/codeql-bundle-v2.24.1)"
+        self.assertEqual(radar.classify_content(bundle), "text")
 
     def test_code_spans_and_blank_runs_survive_stripping(self):
         text, _, _ = radar.strip_boilerplate("- Accept `[owner/]repo[@ref][:path]` paths\n\n\n\n- Fix a crash\n")

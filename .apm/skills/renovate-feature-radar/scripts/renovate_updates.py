@@ -450,8 +450,9 @@ def classify_content(text, checksums=0):
         if in_fence or not line or HEADING_RE.match(line):
             continue
         prose = WORD_RE.findall(URL_RE.sub(" ", LINK_RE.sub("", line)))
+        # A link to another release isn't a pointer; a bare discussion/changelog URL with little prose is.
         if any(POINTER_RE.search(t) or POINTER_RE.search(u) for t, u in LINK_RE.findall(line)) \
-                or POINTER_URL_RE.search(line):
+                or (POINTER_URL_RE.search(line) and len(prose) < 6):
             pointers += 1
             substantive += len(prose) >= 10
             continue
@@ -807,8 +808,7 @@ def collapse(entries, max_chars):
             ],
             "out_of_range_versions": [v["version"] for block in notes for v in block["versions"]
                                       if not v["in_range"]],
-            "notes_coverage": {"status": "none" if not notes else "unverified",
-                               "reason": "release check not run"},
+            "notes_coverage": coverage_result("none" if not notes else "unverified", "release check not run"),
             "large_range": len(embedded) > LARGE_RANGE,
         }
         ranges.append(rng)
@@ -879,12 +879,17 @@ def split_backports(releases):
     return main, backports
 
 
+def coverage_result(status, reason, repo=None, **extra):
+    """Every notes_coverage object has the same keys, whatever its status."""
+    base = {"releases_in_range": None, "missing_count": None, "missing_versions": [],
+            "thin_count": None, "backport_versions": []}
+    return {"status": status, "reason": reason, "source_repo": repo, **base, **extra}
+
+
 def release_coverage(rng, repo, state):
     """Compare embedded notes with upstream stable releases in (from, to] on the target's tag track."""
     def result(status, reason, **extra):
-        base = {"releases_in_range": None, "missing_count": None, "missing_versions": [],
-                "thin_count": None, "backport_versions": []}
-        return {"status": status, "reason": reason, "source_repo": repo, **base, **extra}
+        return coverage_result(status, reason, repo, **extra)
 
     if state["error"]:
         return result("unverified", f"release list unavailable: {state['error']}")
@@ -939,12 +944,12 @@ def check_coverage(ranges, gh, progress=lambda _message: None):
         if index == 1 or index % 10 == 0 or index == len(ranges):
             progress(f"release coverage {index}/{len(ranges)}")
         if not repo:
-            rng["notes_coverage"]["reason"] = "no GitHub source repository"
+            rng["notes_coverage"] = coverage_result(rng["notes_coverage"]["status"], "no GitHub source repository")
             continue
         lows = [version_tuple(v) for v in rng["from_versions"]]
         if version_tuple(rng["to"]) is None or not lows or None in lows:
-            rng["notes_coverage"] = {"status": "none" if not rng["notes"] else "unverified",
-                                     "reason": "versions are not numeric", "source_repo": repo}
+            rng["notes_coverage"] = coverage_result("none" if not rng["notes"] else "unverified",
+                                                    "versions are not numeric", repo)
             continue
         rng["notes_coverage"] = release_coverage(rng, repo, lists.get(repo, rng["to"], min(lows)))
         if (rng["notes_coverage"].get("releases_in_range") or 0) > LARGE_RANGE:
