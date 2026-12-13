@@ -42,7 +42,7 @@ For each proposal:
 ### Coverage ledger
 
 - <pkg> <from>→<to> (#PRs): reviewed / notes only, no features / not reviewed (why).
-  Embedded notes: complete / partial (missing <versions>) / none / unverified (why).
+  Embedded notes: complete / thin (links or checksums only) / partial (missing <versions>) / none / unverified (why).
   Sources read: GitHub releases / CHANGELOG / docs; releases sampled in a large range.
 
 ### Gaps and assumptions

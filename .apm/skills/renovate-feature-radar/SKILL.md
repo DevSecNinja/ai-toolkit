@@ -65,26 +65,34 @@ python3 "$HELPER" collect --repo DevSecNinja/truenas-apps --days 30 \
 # options: --since 2026-11-01 --until 2026-11-30, --include-open,
 #          --repo another/repo (repeatable), --author <login> (self-hosted),
 #          --max-notes-chars 0 (no note text; default 3000 per release),
+#          --summary (compact JSON without note text), --quiet,
 #          --no-files, --no-release-check
 ```
 
 It only issues `gh api` GET requests. It searches merged (and optionally open)
 Renovate PRs, parses each PR's update table, **skips** digest-only, pin,
 digest-pin, lock-file-maintenance and rollback rows, **collapses** consecutive
-merged bumps of one package into a single `from`→`to` range, and splits the
-release notes Renovate embedded in each PR body into one entry per release,
-without compare links, contributor credits and similar boilerplate. It then
-compares those notes with the upstream GitHub release list. `--days 30` means
-the 30 calendar days up to and including `--until`. Exit code 0 means
-complete, 1 means partial (still JSON), 2 means a usage or input error.
+merged bumps of one package into a single `from`→`to` range (also across
+`docker.io/` prefixes and short names such as `sops` and `getsops/sops`), and
+splits the release notes Renovate embedded in each PR body into one entry per
+release. It drops compare links, contributor credits, install, verification,
+checksum and artifact sections, keeps each release once (from the newest PR)
+and moves text repeated in several releases, such as a migration banner, to
+`repeated_text`. It then compares the notes with the upstream GitHub release
+list. `--days 30` means the 30 calendar days up to and including `--until`.
+Progress goes to stderr; long windows (a year) take minutes, so prefer
+`--summary` first and the full output for the ranges you review. Exit code 0
+means complete, 1 means partial (still JSON), 2 means a usage or input error.
 
 Read the JSON:
 
 - `complete`, `errors`, `warnings`: a partial search is not the full window.
-  Say so; narrow the window if the 1,000-result search cap was hit.
+  Say so; narrow the window if the 1,000-result search cap was hit. A warning
+  also says when the repository is younger than the window (`repo_created`).
 - `ranges[]`: one per package (merged) or per open PR, with `from`/`to`,
-  `kind` (best-effort: `container-image`, `github-action`, `tool`),
-  `highest_update`, `prs`, `files` (where the bump landed) and `notes`.
+  `aliases` (names joined into this range), `kind` (best-effort:
+  `container-image`, `github-action`, `tool`), `highest_update`, `prs`,
+  `files` (where the bump landed) and `notes`.
 - `contiguous: false`: the bumps don't chain (missing PR, rollback, or two tag
   tracks of one image). Check the PRs before quoting a single range.
 - `mixed_versions: true`: one PR moved the package from (or to) several
@@ -93,25 +101,39 @@ Read the JSON:
 - `replacement: true`: Renovate swapped the package for another. Review it as
   a migration, not a version range.
 - `notes[].versions[]`: one entry per embedded release with `version`, `url`,
-  `title`, `compare_url`, `signals`, `content` and `text`. `truncated` means
-  the helper cut that release's text. Notes reflect each PR's last rebase only.
+  `title`, `compare_url`, `signals`, `content`, `dropped_sections`,
+  `checksum_lines` and `text`. `truncated` means the helper cut that
+  release's text. Notes reflect each PR's last rebase only.
+  `out_of_range_versions` lists embedded releases outside the range (Renovate
+  sometimes includes the `from` release); they don't count as coverage.
+- `repeated_text`: paragraphs repeated across releases. Read them once; their
+  `signals` (for example `breaking` in a migration banner) aren't repeated on
+  every release.
 - `notes_coverage`: whether the embedded notes cover every upstream release
   in the range. `partial` lists `missing_versions` (for example a feature
-  release Renovate left out); `none` means no embedded notes; `unverified`
-  gives the `reason` (no GitHub source, different tag scheme, several target
-  versions, a pre-release range, release list unavailable or too long). Only
-  stable releases on the target's own tag track count, and beta or RC notes
-  don't cover the stable release. `notes_embedded: true` on a PR only means
-  _some_ notes were embedded. Fetch every missing release yourself.
-- `thin_versions`: releases whose embedded text is `empty` or `links-only`
-  (it only points to a changelog or docs page elsewhere). Follow those links.
+  release Renovate left out); `thin` means every release is embedded but some
+  only link elsewhere or list checksums; `none` means no embedded notes;
+  `unverified` gives the `reason` (no GitHub source, different tag scheme,
+  several target versions, a pre-release range, release list unavailable or
+  too long). Only stable releases on the target's own tag track count;
+  floating tags such as `v5` are ignored, beta or RC notes don't cover the
+  stable release, and patch releases on an older line published after a newer
+  line started go to `backport_versions` instead of `missing_versions`.
+  `notes_embedded: true` on a PR only means _some_ notes were embedded. Fetch
+  every missing release yourself.
+- `thin_versions`: releases whose embedded `content` is `links-only` (it only
+  points to a changelog, discussion or docs page), `checksums-only`,
+  `boilerplate-only` (install or verification steps) or `empty`. Follow the
+  links or read the upstream changelog for those releases.
 - `large_range: true`: more than 15 releases in the range; see section 3.
 - `pin_check` (with `--check-pins`, merged ranges only): lines in the range's
   files on the default branch that pin the package, with the pinned
   `version` (a digest pin uses its version comment). `differs` means the
-  current pin isn't exactly `to` (a later manual bump, another track, or a revert):
-  check what the lab actually runs before reviewing. `not_found` is common
-  when the file names the package differently.
+  current pin isn't exactly `to` (a later manual bump, another track, or a
+  revert): check what the lab actually runs before reviewing. `file_removed`
+  means the files no longer exist on the default branch. `not_found` is
+  common when the file names the package differently (for example a plugin
+  URL or a lockfile entry without the package name).
 - `signals`: keyword hints (`feature`, `breaking`, `deprecation`,
   `experimental`, `security`). Hints only: confirm every one in the source.
 - `prs_without_notes`, `unassigned_notes`: no embedded notes, or notes the
@@ -155,8 +177,9 @@ including `to`:
    Record in the coverage ledger which releases you sampled.
 8. **Parallel release tracks**: projects that ship backports (LTS or older
    minor lines) publish patch releases that aren't on the lab's upgrade path.
-   The helper drops releases published after `to`, but earlier backports can
-   still appear in `missing_versions`. Check the release's branch or line and
+   The helper drops releases published after `to` and moves later-line
+   backports to `backport_versions`, but a backport published before the next
+   line started can still appear in `missing_versions`. Check the release's branch or line and
    mark backports not applicable rather than reviewing them as new.
 
 ## 4. Map the features to the lab

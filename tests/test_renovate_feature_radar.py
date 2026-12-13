@@ -85,12 +85,19 @@ RECORDS = [
 ]
 
 
+def finalized(content):
+    """split_versions + finalize_block with full text, as collect() does."""
+    preamble, versions = radar.split_versions(content)
+    block = radar.finalize_block({"summary": "x", "versions": versions, "preamble": preamble}, -1)
+    return block.get("preamble", {}).get("text", ""), block["versions"]
+
+
 def run_cli(*args, records=RECORDS):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "prs.json"
         path.write_text(json.dumps(records), encoding="utf-8")
         result = subprocess.run(
-            [sys.executable, str(HELPER), "collect", "--repo", REPO, "--from-json", str(path), *WINDOW, *args],
+            [sys.executable, str(HELPER), "collect", "--repo", REPO, "--from-json", str(path), "--quiet", *WINDOW, *args],
             capture_output=True, text=True, encoding="utf-8", check=False,
         )
     report = json.loads(result.stdout) if result.stdout.strip() else None
@@ -229,10 +236,10 @@ class CollectCliTest(unittest.TestCase):
 
     def test_linked_change_cells_and_date_tags(self):
         linked = "| [left-pad](https://npmjs.com/left-pad) | minor | [`1.0.0` → `1.1.0`](https://renovatebot.com/diffs/npm/left-pad/1.0.0/1.1.0) |"
-        kept, _, _, _ = radar.parse_pr(pr(1, table(linked)), 100)
+        kept, _, _, _ = radar.parse_pr(pr(1, table(linked)))
         self.assertEqual((kept[0]["from"], kept[0]["to"]), ("1.0.0", "1.1.0"))
         stamp = "| [x/nightly](https://hub.docker.com/r/x/nightly) | major | `202611101200` → `202612011200` |"
-        kept, skipped, _, _ = radar.parse_pr(pr(2, table(stamp)), 100)
+        kept, skipped, _, _ = radar.parse_pr(pr(2, table(stamp)))
         self.assertEqual((kept[0]["from"], skipped), ("202611101200", []))
 
 
@@ -240,6 +247,10 @@ class FakeGitHub:
     def __init__(self, items, complete=True, releases=None, contents=None):
         self.items, self.complete, self.queries, self.file_calls = items, complete, [], []
         self.releases, self.contents, self.release_calls, self.content_calls = releases or {}, contents or {}, [], []
+        self.created = "2020-01-01T00:00:00Z"
+
+    def repo_info(self, repo):
+        return {"created_at": self.created}
 
     def search(self, query):
         self.queries.append(query)
@@ -271,7 +282,7 @@ def search_item(number, body):
 
 class LiveModeTest(unittest.TestCase):
     def args(self, *extra):
-        return radar.build_parser().parse_args(["collect", "--repo", REPO, *WINDOW, *extra])
+        return radar.build_parser().parse_args(["collect", "--repo", REPO, *WINDOW, "--quiet", *extra])
 
     def test_queries_and_files_lookup(self):
         gh = FakeGitHub([search_item(1, COMPOSE_1), search_item(2, RECORDS[2]["body"])])
@@ -336,7 +347,7 @@ APP_RELEASES = [
 class CoverageAndPinsTest(unittest.TestCase):
     def collect(self, releases, *extra, body=APP_BODY, contents=None):
         gh = FakeGitHub([search_item(1, body)], releases={"org/app": releases}, contents=contents)
-        args = radar.build_parser().parse_args(["collect", "--repo", REPO, *WINDOW, *extra])
+        args = radar.build_parser().parse_args(["collect", "--repo", REPO, *WINDOW, "--quiet", *extra])
         report = radar.collect(args, gh=gh)
         return report, report["ranges"][0], gh
 
@@ -455,7 +466,176 @@ class CoverageAndPinsTest(unittest.TestCase):
         self.assertIn("HTTP 403", ranges[1]["pin_check"]["errors"][0])
 
 
+class RangeShapeTest(unittest.TestCase):
+    def collect(self, items, releases=None, *extra, contents=None, created="2020-01-01T00:00:00Z"):
+        gh = FakeGitHub(items, releases=releases or {}, contents=contents)
+        gh.created = created
+        args = radar.build_parser().parse_args(["collect", "--repo", REPO, *WINDOW, "--quiet", *extra])
+        return radar.collect(args, gh=gh), gh
+
+    def test_pins_ignore_headers_prefixes_and_removed_files(self):
+        lock = ('[[tools.sops]]\nversion = "3.13.3"\n[tools.sops."platforms.linux-arm64"]\n'
+                'url = "https://example.org/sops-3.13.3"\n')
+        cases = [
+            ("sops", lock, None),
+            ("jdx/mise", "      - uses: jdx/mise-action@abcdef1 # v3.4.0\n", None),
+            ("pipx", '"pipx:checkov" = "3.4.11"\n', None),
+            ("docker.io/library/postgres", "    image: ghcr.io/cloudnative-pg/postgres:17\n", None),
+            ("docker.io/library/postgres", "    image: postgres:18.6-alpine\n", "18.6-alpine"),
+            ("pipx", 'pipx = "1.19.2"\n', "1.19.2"),
+            ("pipx:mkdocs-material", '"pipx:mkdocs-material" = { version = "9.7.7" }\n', "9.7.7"),
+        ]
+        for package, text, expected in cases:
+            with self.subTest(package=package, text=text):
+                rng = {"state": "merged", "repo": REPO, "package": package, "to_versions": ["1.0"],
+                       "files": ["mise.toml"]}
+                radar.check_pins([rng], FakeGitHub([], contents={"mise.toml": text}))
+                versions = [item["version"] for item in rng["pin_check"]["lines"]]
+                self.assertEqual(versions, [expected] if expected else [])
+
+        class GoneGitHub(FakeGitHub):
+            def file_text(self, repo, path):
+                raise radar.Refusal("gh failed: gh: Not Found (HTTP 404)")
+
+        rng = {"state": "merged", "repo": REPO, "package": "x/app", "to_versions": ["1.0"], "files": ["old.yaml"]}
+        radar.check_pins([rng], GoneGitHub([]))
+        self.assertEqual((rng["pin_check"]["status"], rng["pin_check"]["removed_files"]), ("file_removed", ["old.yaml"]))
+
+    def test_notes_dedupe_and_out_of_range_releases(self):
+        row1 = "| [ghcr.io/org/app](https://github.com/org/app) | minor | `1.0.0` → `1.1.0` |"
+        row2 = "| [ghcr.io/org/app](https://github.com/org/app) | minor | `1.1.0` → `1.2.0` |"
+        both = ("### Release Notes\n\n<details>\n<summary>org/app (ghcr.io/org/app)</summary>\n\n"
+                "### [`v{a}`](https://github.com/org/app/releases/tag/v{a})\n\n- Add {a} feature\n\n"
+                "### [`v{b}`](https://github.com/org/app/releases/tag/v{b})\n\n- Add {b} feature\n\n"
+                "</details>\n\n---\n\n### Configuration\n")
+        first = search_item(1, table(row1) + both.format(a="1.1.0", b="1.0.0"))
+        second = search_item(2, table(row2) + both.format(a="1.2.0", b="1.1.0"))
+        second["pull_request"]["merged_at"] = "2026-12-02T10:00:00Z"
+        report, _ = self.collect([first, second])
+        (rng,) = report["ranges"]
+        self.assertEqual(rng["embedded_versions"], ["v1.2.0", "v1.1.0"])
+        self.assertEqual(rng["out_of_range_versions"], ["v1.0.0"])
+        notes_per_version = [(b["pr"], v["version"]) for b in rng["notes"] for v in b["versions"]]
+        self.assertEqual(notes_per_version, [(1, "v1.0.0"), (2, "v1.2.0"), (2, "v1.1.0")])
+
+    def test_repeated_banner_is_reported_once(self):
+        banner = ("Version 4 changes the configuration format. Read the migration guide before upgrading; "
+                  "this is a breaking change for existing installs.")
+        text = "".join(f"### [`v4.{n}.0`](https://github.com/org/app/releases/tag/v4.{n}.0)\n\n{banner}\n\n- Fix bug {n}\n\n"
+                       for n in (2, 1))
+        body = table("| [ghcr.io/org/app](https://github.com/org/app) | minor | `4.0.0` → `4.2.0` |") + (
+            "### Release Notes\n\n<details>\n<summary>org/app (ghcr.io/org/app)</summary>\n\n"
+            + text + "</details>\n\n---\n\n### Configuration\n")
+        report, _ = self.collect([search_item(1, body)])
+        (rng,) = report["ranges"]
+        self.assertEqual(len(rng["repeated_text"]), 1)
+        self.assertIn("breaking", rng["repeated_text"][0]["signals"])
+        self.assertEqual([v["text"] for v in rng["notes"][0]["versions"]], ["- Fix bug 2", "- Fix bug 1"])
+        self.assertNotIn("breaking", rng["notes"][0]["signals"])
+
+    def test_floating_tags_and_backports_leave_missing_versions(self):
+        body = table("| [ghcr.io/org/app](https://github.com/org/app) | major | `4.2.0` → `5.1.0` |") + notes(
+            "org/app (ghcr.io/org/app)", "v5.1.0")
+        releases = {"org/app": [
+            release("v5", "2026-11-20T00:00:00Z"),
+            release("v5.1.0", "2026-11-20T00:00:00Z"),
+            release("v4.3.1", "2026-11-15T00:00:00Z"),  # backport on the 4.x line
+            release("v5.0.0", "2026-11-01T00:00:00Z"),
+            release("v4.3.0", "2026-10-15T00:00:00Z"),
+            release("v4.2.0", "2026-10-01T00:00:00Z"),
+        ]}
+        report, _ = self.collect([search_item(1, body)], releases)
+        coverage = report["ranges"][0]["notes_coverage"]
+        self.assertEqual(coverage["missing_versions"], ["v4.3.0", "v5.0.0"])
+        self.assertEqual(coverage["backport_versions"], ["v4.3.1"])
+
+    def test_registry_prefix_and_short_names_join_one_range(self):
+        items = []
+        for number, (name, before, after) in enumerate([
+            ("docker.io/twinproduction/gatus", "v5.36.0", "v5.37.0"),
+            ("twinproduction/gatus", "v5.37.0", "v5.38.0"),
+            ("getsops/sops", "3.12.0", "3.13.0"),
+            ("sops", "3.13.0", "3.13.3"),
+        ], 1):
+            item = search_item(number, table(f"| [{name}](https://github.com/x/y) | minor | `{before}` → `{after}` |"))
+            item["pull_request"]["merged_at"] = f"2026-12-0{number}T10:00:00Z"
+            items.append(item)
+        report, _ = self.collect(items)
+        ranges = {(r["from"], r["to"]): sorted(r["aliases"]) for r in report["ranges"]}
+        self.assertEqual(ranges, {
+            ("v5.36.0", "v5.38.0"): ["docker.io/twinproduction/gatus", "twinproduction/gatus"],
+            ("3.12.0", "3.13.3"): ["getsops/sops", "sops"],
+        })
+
+    def test_different_images_with_the_same_last_segment_stay_apart(self):
+        items = []
+        for number, name in enumerate(["docker.io/library/postgres", "ghcr.io/immich-app/postgres",
+                                       "traefik", "dhi.io/traefik"], 1):
+            row = f"| [{name}](https://github.com/x/y) | minor | `{number}.0.0` → `{number}.1.0` |"
+            items.append(search_item(number, table(row)))
+        report, _ = self.collect(items)
+        self.assertEqual(sorted(r["package"] for r in report["ranges"]),
+                         ["dhi.io/traefik", "docker.io/library/postgres", "ghcr.io/immich-app/postgres", "traefik"])
+        self.assertTrue(all(r["aliases"] == [] for r in report["ranges"]))
+
+    def test_floating_heading_and_coverage_shape(self):
+        body = table("| [actions/checkout](https://github.com/actions/checkout) | major | `v6.0.0` → `v7.0.1` |") + (
+            "### Release Notes\n\n<details>\n<summary>actions/checkout (actions/checkout)</summary>\n\n"
+            "### [`v7.0.1`](https://github.com/actions/checkout/releases/tag/v7.0.1)\n\n- Fix sparse checkout\n\n"
+            "### [`v7`](https://github.com/actions/checkout/releases/tag/v7)\n\n- Floating tag\n\n"
+            "</details>\n\n---\n\n### Configuration\n")
+        report, _ = self.collect([search_item(1, body)])
+        (rng,) = report["ranges"]
+        self.assertEqual((rng["embedded_versions"], rng["out_of_range_versions"]), (["v7.0.1"], ["v7"]))
+        coverage = rng["notes_coverage"]
+        self.assertEqual(coverage["status"], "unverified")
+        for key in ("missing_count", "missing_versions", "backport_versions", "releases_in_range"):
+            self.assertIn(key, coverage)
+
+    def test_summary_progress_and_young_repo(self):
+        stderr = io.StringIO()
+        gh = FakeGitHub([search_item(1, APP_BODY)])
+        gh.created = "2026-12-01T00:00:00Z"
+        args = radar.build_parser().parse_args(["collect", "--repo", REPO, *WINDOW])
+        with contextlib.redirect_stderr(stderr):
+            report = radar.collect(args, gh=gh)
+        self.assertIn("[radar]", stderr.getvalue())
+        self.assertTrue(any("created on 2026-12-01" in w for w in report["warnings"]))
+        self.assertEqual(report["repo_created"], {REPO: "2026-12-01"})
+        compact = radar.summarize(report)
+        (rng,) = compact["ranges"]
+        self.assertNotIn("notes", rng)
+        self.assertEqual(rng["prs"], [1])
+        self.assertEqual(rng["notes_versions"][0]["version"], "v1.2.1")
+        self.assertLess(len(json.dumps(compact)), len(json.dumps(report)))
+
+
 class NotesShapeTest(unittest.TestCase):
+    def test_thin_release_kinds(self):
+        trivy = ("#### ⚡ Highlights ⚡\n\n👉 <https://github.com/aquasecurity/trivy/discussions/11409>\n\n"
+                 "#### Changelog\n\n<https://github.com/aquasecurity/trivy/blob/main/CHANGELOG.md#0760>\n")
+        self.assertEqual(finalized("### [`v0.76.0`](https://x/v0.76.0)\n\n" + trivy)[1][0]["content"], "links-only")
+        sums = "### SHA256 Checksums:\n```\n" + "\n".join(
+            f"cloudflared-linux-{arch}.deb: {'ab' * 32}" for arch in ("amd64", "arm64", "386")) + "\n```\n"
+        (entry,) = finalized("### [`2026.11.2`](https://x/2026.11.2)\n\n" + sums)[1]
+        self.assertEqual((entry["text"], entry["content"], entry["checksum_lines"]), ("", "checksums-only", 3))
+        hashes_only = "```\n" + "\n".join(f"cloudflared-{n}.pkg: {'cd' * 32}" for n in range(3)) + "\n```\n"
+        self.assertEqual(finalized("### [`2026.11.3`](https://x/2026.11.3)\n\n" + hashes_only)[1][0]["content"],
+                         "checksums-only")
+        verify = ("Verify the image signature with cosign before you deploy it.\n\n"
+                  "- [Release notes](https://docs.example.org/releases/2026.12.2) for people.\n")
+        self.assertEqual(finalized("### [`v2026.12.2`](https://x/v)\n\n" + verify)[1][0]["content"], "links-only")
+
+    def test_install_sections_dont_fill_the_budget(self):
+        sops = ("## Installation\n\nDownload one of the pre-built binaries for your platform.\n\n```shell\n"
+                "# Download the binary\n" + "curl -LO https://example.org/sops\n" * 50 + "```\n\n"
+                "### Verify checksums file signature\n\nRun cosign verify-blob.\n\n## Changelog\n\n"
+                "- feat: add age plugin support\n")
+        (entry,) = finalized("### [`v3.13.3`](https://x/v3.13.3)\n\n" + sops)[1]
+        self.assertEqual(entry["text"], "## Changelog\n\n- feat: add age plugin support")
+        self.assertEqual(entry["dropped_sections"], ["Installation"])
+        self.assertEqual(entry["content"], "text")
+
     def test_per_release_split_strips_boilerplate(self):
         content = (
             "### [`v2.0.0`](https://github.com/o/r/releases/tag/v2.0.0): Big release\n\n"
@@ -466,7 +646,7 @@ class NotesShapeTest(unittest.TestCase):
             "### [`v1.9.1`](https://github.com/o/r/releases/tag/v1.9.1)\n\n- Fix a crash\n\n"
             "#### Thanks\n\n[@a](https://github.com/a) [@b](https://github.com/b)\n"
         )
-        preamble, versions = radar.split_versions(content, -1)
+        preamble, versions = finalized(content)
         self.assertEqual(preamble, "")
         self.assertEqual([v["version"] for v in versions], ["v2.0.0", "v1.9.1"])
         self.assertEqual(versions[0]["title"], "Big release")
@@ -476,7 +656,7 @@ class NotesShapeTest(unittest.TestCase):
         self.assertIn("feature", versions[0]["signals"])
 
     def test_credit_forms_are_stripped(self):
-        text = radar.strip_boilerplate(
+        text, _, _ = radar.strip_boilerplate(
             "- Add dark mode ([@shamoon](https://github.com/shamoon))\n"
             "- Bump a library by @[dependabot[bot]](https://github.com/apps/dependabot) in #3\n"
             "- Fix login [@someone](https://github.com/someone)\n"
@@ -498,6 +678,13 @@ class NotesShapeTest(unittest.TestCase):
         many = "See the [changelog](https://x/CHANGELOG.md).\n" + "\n".join(
             f"- Add support for feature number {n} in the scheduler" for n in range(3))
         self.assertEqual(radar.classify_content(many), "text")
+        one_paragraph = ("The config-file input now accepts a remote path, so shared settings no longer need a copy.\n\n"
+                         "See the [changelog](https://x/CHANGELOG.md) for details.\n")
+        self.assertEqual(radar.classify_content(one_paragraph), "text")
+
+    def test_code_spans_and_blank_runs_survive_stripping(self):
+        text, _, _ = radar.strip_boilerplate("- Accept `[owner/]repo[@ref][:path]` paths\n\n\n\n- Fix a crash\n")
+        self.assertEqual(text, "- Accept `[owner/]repo[@ref][:path]` paths\n\n- Fix a crash")
 
     def test_thin_versions_on_range(self):
         body = table(APP_ROW) + notes("org/app (ghcr.io/org/app)", "v1.2.1",
@@ -528,6 +715,17 @@ class NotesShapeTest(unittest.TestCase):
 
 
 class ParsingTest(unittest.TestCase):
+    def test_nested_details_stay_inside_their_release(self):
+        body = table(APP_ROW) + (
+            "### Release Notes\n\n<details>\n<summary>org/app (ghcr.io/org/app)</summary>\n\n"
+            "### [`v1.2.1`](https://github.com/org/app/releases/tag/v1.2.1)\n\n- Add ranking rules\n\n"
+            "<details><summary>Boosting example</summary>\n\n```json\n{}\n```\n\n</details>\n\n"
+            "- Add search boosting for the catalog\n\n</details>\n\n---\n\n### Configuration\n")
+        kept, _, unassigned, _ = radar.parse_pr(pr(1, body))
+        self.assertEqual(unassigned, [])
+        (block,) = kept[0]["notes"]
+        self.assertEqual([v["version"] for v in block["versions"]], ["v1.2.1"])
+        self.assertIn("Add search boosting", block["versions"][0]["body"])
     def test_skip_reasons(self):
         cases = [
             ("digest", "abc1234", "def5678", "digest-only update"),
@@ -555,16 +753,16 @@ class ParsingTest(unittest.TestCase):
         self.assertEqual(radar.parse_change(" → `67839cf`"), (None, "67839cf"))
 
     def test_missing_release_notes_section(self):
-        kept, _, _, _ = radar.parse_pr(pr(1, table("| [a/b](https://github.com/a/b) | minor | `1.0.0` → `1.1.0` |")), 100)
+        kept, _, _, _ = radar.parse_pr(pr(1, table("| [a/b](https://github.com/a/b) | minor | `1.0.0` → `1.1.0` |")))
         self.assertFalse(kept[0]["notes_embedded"])
 
     def test_unmatched_notes_inferred_only_for_single_row_prs(self):
         row = "| [docker.io/x/app](https://hub.docker.com/r/x/app) | minor | `1.0.0` → `1.1.0` |"
-        kept, _, unassigned, _ = radar.parse_pr(pr(1, table(row) + notes("upstream/app", "v1.1.0")), 100)
+        kept, _, unassigned, _ = radar.parse_pr(pr(1, table(row) + notes("upstream/app", "v1.1.0")))
         self.assertTrue(kept[0]["notes_embedded"])
         self.assertEqual(unassigned, [])
         pinned = "| [docker.io/x/other](https://hub.docker.com/r/x/other) | pin | `2.0` → `2.0.1` |"
-        kept, skipped, unassigned, _ = radar.parse_pr(pr(2, table(row, pinned) + notes("upstream/other", "v2.0.1")), 100)
+        kept, skipped, unassigned, _ = radar.parse_pr(pr(2, table(row, pinned) + notes("upstream/other", "v2.0.1")))
         self.assertEqual(len(skipped), 1)
         self.assertFalse(kept[0]["notes_embedded"])
         self.assertEqual([u["summary"] for u in unassigned], ["upstream/other"])
@@ -574,14 +772,14 @@ class ParsingTest(unittest.TestCase):
             "| [pkg-a](https://github.com/org/monorepo) | minor | `1.0.0` → `1.1.0` |",
             "| [pkg-b](https://github.com/org/monorepo) | minor | `2.0.0` → `2.1.0` |",
         ) + notes("org/monorepo (pkg-a)", "v1.1.0")
-        kept, _, unassigned, _ = radar.parse_pr(pr(1, body), 100)
+        kept, _, unassigned, _ = radar.parse_pr(pr(1, body))
         by_name = {row["package"]: row for row in kept}
         self.assertTrue(by_name["pkg-a"]["notes_embedded"])
         self.assertFalse(by_name["pkg-b"]["notes_embedded"])
         self.assertEqual(unassigned, [])
         plain = table("| [pkg-c](https://github.com/org/monorepo) | minor | `3.0.0` → `3.1.0` |",
                       "| [pkg-d](https://github.com/org/other) | minor | `1.0.0` → `1.0.1` |") + notes("org/monorepo", "v3.1.0")
-        kept, _, _, _ = radar.parse_pr(pr(2, plain), 100)
+        kept, _, _, _ = radar.parse_pr(pr(2, plain))
         self.assertEqual([r["package"] for r in kept if r["notes_embedded"]], ["pkg-c"])
 
     def test_partially_connected_tracks_are_not_contiguous(self):
@@ -614,7 +812,7 @@ class ParsingTest(unittest.TestCase):
         self.assertEqual([r["package"] for r in report["ranges"]], ["docker/compose"])
 
     def test_bare_version_headings_are_a_fallback(self):
-        _, versions = radar.split_versions("## v1.2.3\n\n### Features\n\n- New thing\n\n## `1.2.2`\n\n- Fix\n", -1)
+        _, versions = finalized("## v1.2.3\n\n### Features\n\n- New thing\n\n## `1.2.2`\n\n- Fix\n")
         self.assertEqual([(v["version"], v["url"], v["text"]) for v in versions],
                          [("v1.2.3", None, "### Features\n\n- New thing"), ("1.2.2", None, "- Fix")])
 
