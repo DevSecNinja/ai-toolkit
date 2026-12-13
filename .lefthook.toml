@@ -2,55 +2,82 @@
 # Mirrors the repo's CI quality gates so issues are caught before they reach CI.
 # lefthook is pinned in .mise.toml; install the hooks with:
 #   mise exec -- lefthook install
+#
+# Test commands run only when a staged file can affect them
+# (DevSecNinja/.github ADR 0016): each `glob` lists the test file, the sources
+# and fixtures it reads, and the shared launcher, tool pins and this file, so a
+# change to those runs every test. CI runs every test on each PR, and
+# tests/test_lefthook_scope.py fails when a test has no command, glob or CI step.
+# scripts/hook-timeout.sh stops a hung test after 300 seconds.
 
 [pre-commit]
+# Sequential: generate-index writes the git index while fixture-repo tests run
+# git with the hook's environment (#251).
 parallel = false
 
 # Must-pass gate: every .apm/ primitive and repo-local prompt is well-formed.
 [pre-commit.commands.validate-prompts]
-run = "bash tests/validate-prompts.sh"
+run = "sh scripts/hook-timeout.sh bash tests/validate-prompts.sh"
+glob = [".apm/**", ".github/prompts/**", "tests/validate-prompts.sh", ".mise.toml", ".lefthook.toml"]
 
 # Python hooks go through scripts/py.sh, which runs the .python-version Python
 # that mise installs, or another new enough one, on Linux, macOS and native
 # Windows (skipping the Microsoft Store python3 stub; #229, #246).
 [pre-commit.commands.py-launcher]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_py_launcher.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_py_launcher.py'"
+glob = ["tests/test_py_launcher.py", ".github/workflows/*", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 [pre-commit.commands.renovate-helper]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_renovate_prs.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_renovate_prs.py'"
+glob = ["tests/test_renovate_prs.py", ".apm/skills/renovate-triage-and-merge/**", "tests/fixtures/renovate/**", "scripts/*-index.sh", "tests/validate-prompts.sh", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 [pre-commit.commands.ha-skill-helpers]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_ha_skills.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_ha_skills.py'"
+glob = ["tests/test_ha_skills.py", ".apm/skills/ha-*/**", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 [pre-commit.commands.sops-secrets-skill]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_sops_secrets_skill.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_sops_secrets_skill.py'"
+glob = ["tests/test_sops_secrets_skill.py", ".apm/skills/sops-secrets/**", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 [pre-commit.commands.renovate-feature-radar]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_renovate_feature_radar.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_renovate_feature_radar.py'"
+glob = ["tests/test_renovate_feature_radar.py", ".apm/skills/renovate-feature-radar/**", "tests/fixtures/renovate-feature-radar/**", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 # release-please must be able to bump apm.yml's version (see #204).
 [pre-commit.commands.release-please-config]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_release_please_config.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_release_please_config.py'"
+glob = ["tests/test_release_please_config.py", "release-please-config.json", ".release-please-manifest.json", "apm.yml", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 # apm.yml must not list ai-toolkit as its own dependency (see #207).
 [pre-commit.commands.apm-manifest]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_manifest.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_manifest.py'"
+glob = ["tests/test_apm_manifest.py", "apm.yml", "apm.lock.yaml", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 # Vendored agents must keep their apm-overrides.json pins (see #210).
 [pre-commit.commands.apm-overrides]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_overrides.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_overrides.py'"
+glob = ["tests/test_apm_overrides.py", "scripts/apply-apm-overrides.py", "apm-overrides.json", ".github/agents/**", "apm.yml", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 # Every locked dependency must still deploy its files (see #237).
 [pre-commit.commands.apm-external-skills]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_external_skills.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_external_skills.py'"
+glob = ["tests/test_apm_external_skills.py", "scripts/apm-external-skills.py", "apm.lock.yaml", "apm.yml", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 # Fixture repos must not touch the repo a commit hook points at (core.bare; #251).
+# It reruns the fixture suites of the three tests below, so it shares their inputs.
 [pre-commit.commands.hook-git-env]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_hook_git_env.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_hook_git_env.py'"
+glob = ["tests/test_hook_git_env.py", "tests/test_apm_external_skills.py", "tests/test_renovate_prs.py", "tests/test_hook_scripts.py", "scripts/apm-external-skills.py", ".apm/skills/renovate-triage-and-merge/**", "tests/fixtures/renovate/**", "scripts/*-index.sh", "scripts/git-push-approval/**", ".apm/hooks/**", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
 
 # SkillSpector gate and report: severity policy, reviewed acceptances, run summary and SARIF.
 [pre-commit.commands.skillspector-gate]
-run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_skillspector*.py'"
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_skillspector*.py'"
+glob = ["tests/test_skillspector*.py", "scripts/scan-skills.py", "scripts/skillspector-report.py", "scripts/skillspector-changes.sh", ".github/skillspector-accepted.json", "scripts/py.sh", "scripts/hook-timeout.sh", "tests/posix_shell.py", ".python-version", ".mise.toml", ".lefthook.toml"]
+
+# Every test keeps a command and a glob here (ADR 0016 rot guard).
+[pre-commit.commands.lefthook-scope]
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_lefthook_scope.py'"
+glob = ["tests/test_*.py", ".github/workflows/*", ".lefthook.toml", "scripts/py.sh", "scripts/hook-timeout.sh", ".python-version", ".mise.toml"]
 
 # Regenerate INDEX.md / README index from the staged tree and stage only the
 # result, so the committed index never drifts from the primitives (the common

@@ -109,6 +109,18 @@ mise install                    # installs the pinned lefthook and Python
 mise exec -- lefthook install   # wires up the git hooks
 ```
 
+Each pre-commit test command has a `glob` and runs only when a staged file can
+affect it: its test file or the sources and fixtures it reads. The shared
+launcher (`scripts/py.sh`, `scripts/hook-timeout.sh`, `tests/posix_shell.py`),
+the tool pins (`.python-version`, `.mise.toml`) and `.lefthook.toml` run every
+Python test. A docs-only commit skips them. CI runs every test on each PR, as
+ADR 0016 in DevSecNinja/.github
+(`docs/design-decisions/0016-scoped-pre-commit-tests.md`) requires.
+`scripts/hook-timeout.sh` stops a test that runs longer than 300 seconds (where
+GNU `timeout` is available). When you add a test, add a pre-commit command with
+a glob for it and a CI step that runs it; `tests/test_lefthook_scope.py` fails
+otherwise.
+
 What runs on **pre-commit**:
 
 - `bash tests/validate-prompts.sh` — validates every primitive's frontmatter.
@@ -137,6 +149,9 @@ What runs on **pre-commit**:
   leak once wrote `core.bare = true` to the main checkout's config).
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_skillspector*.py'`
   — checks the SkillSpector severity gate, reviewed acceptances and report rendering.
+- `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_lefthook_scope.py'`
+  — checks every test keeps a scoped pre-commit command and a CI step, every
+  glob matches a tracked file and every Python command includes the shared paths.
 - `bash scripts/stage-index.sh` — regenerates `INDEX.md` / `README.md` from the
   **staged** primitives and stages only that result (unstaged README edits and
   untracked primitives stay out of the commit), so the index never drifts.
