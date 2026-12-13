@@ -962,8 +962,16 @@ def release_coverage(rng, repo, state):
         return tag_prefix(tag), version_tuple(tag)
 
     # Match on tag track and version, stable releases only: web-v1.2.0 or v1.2.0-rc.1 notes don't cover v1.2.0.
-    have = {identity(v) for v in rng["embedded_versions"] if not is_prerelease(v)}
-    thin = {identity(v["version"]) for v in rng["thin_versions"] if not is_prerelease(v["version"])}
+    # The package's own tag spelling (version-6.3.0 for a linuxserver image) maps onto the target's track.
+    tracks = {tag_prefix(r["tag_name"]) for r in rows}
+    spellings = {tag_prefix(v) for v in [*rng["to_versions"], *rng["from_versions"]]}
+
+    def embedded_identity(tag):
+        own = tag_prefix(tag)
+        return (prefix if own in spellings and own not in tracks else own), version_tuple(tag)
+
+    have = {embedded_identity(v) for v in rng["embedded_versions"] if not is_prerelease(v)}
+    thin = {embedded_identity(v["version"]) for v in rng["thin_versions"] if not is_prerelease(v["version"])}
     missing = [r["tag_name"] for r in in_range if identity(r["tag_name"]) not in have]
     thin_in_range = [r["tag_name"] for r in in_range if identity(r["tag_name"]) in thin]
     extra = {"releases_in_range": len(in_range), "missing_count": len(missing), "missing_versions": missing[:50],

@@ -448,6 +448,11 @@ class CoverageAndPinsTest(unittest.TestCase):
         _, rng, _ = self.collect(releases, body=web_only)
         self.assertEqual((rng["notes_coverage"]["status"], rng["notes_coverage"]["missing_versions"]),
                          ("partial", ["v1.2.0"]))
+        # The image's own tag spelling (linuxserver's "version-") is the same release, not another track.
+        spelled_row = "| [ghcr.io/org/app](https://github.com/org/app) | minor | `version-1.0.0` → `version-1.2.0` |"
+        spelled = table(spelled_row) + notes("org/app (ghcr.io/org/app)", "version-1.2.0")
+        _, rng, _ = self.collect(releases, body=spelled)
+        self.assertEqual(rng["notes_coverage"]["status"], "complete")
         both = table(row) + notes("org/app (ghcr.io/org/app)", "v1.2.0", "- Add the new scheduler to every worker pool").replace(
             "\n\n</details>", "\n\n### [`v1.2.0-rc.1`](https://github.com/org/app/releases/tag/v1.2.0-rc.1)\n\n"
             "See the [changelog](https://github.com/org/app/blob/main/CHANGELOG.md).\n\n</details>")
