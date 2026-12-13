@@ -359,6 +359,7 @@ class CoverageAndPinsTest(unittest.TestCase):
         self.assertEqual(coverage["source_repo"], "org/app")
         self.assertEqual(coverage["missing_versions"], ["v1.1.0", "v1.2.0"])
         self.assertEqual(coverage["releases_in_range"], 3)
+        self.assertEqual(coverage["backport_versions"], ["v1.1.5"])  # older line, published after the target
         self.assertTrue(rng["prs"][0]["notes_embedded"])
         self.assertEqual(report["counts"]["coverage"]["partial"], 1)
 
@@ -439,6 +440,42 @@ class CoverageAndPinsTest(unittest.TestCase):
         self.assertFalse(rng["to_in_notes"])
         self.assertEqual((rng["notes_coverage"]["status"], rng["notes_coverage"]["missing_versions"]),
                          ("partial", ["v1.2.0"]))
+
+    def test_coverage_matches_tag_track_and_ignores_preview_thinness(self):
+        releases = [release("v1.2.0", "2026-11-20T00:00:00Z"), release("v1.0.0", "2026-09-01T00:00:00Z")]
+        row = "| [ghcr.io/org/app](https://github.com/org/app) | minor | `1.0.0` → `1.2.0` |"
+        web_only = table(row) + notes("org/app (ghcr.io/org/app)", "web-v1.2.0")
+        _, rng, _ = self.collect(releases, body=web_only)
+        self.assertEqual((rng["notes_coverage"]["status"], rng["notes_coverage"]["missing_versions"]),
+                         ("partial", ["v1.2.0"]))
+        both = table(row) + notes("org/app (ghcr.io/org/app)", "v1.2.0", "- Add the new scheduler to every worker pool").replace(
+            "\n\n</details>", "\n\n### [`v1.2.0-rc.1`](https://github.com/org/app/releases/tag/v1.2.0-rc.1)\n\n"
+            "See the [changelog](https://github.com/org/app/blob/main/CHANGELOG.md).\n\n</details>")
+        _, rng, _ = self.collect(releases, body=both)
+        self.assertEqual(rng["notes_coverage"]["status"], "complete")
+
+    def test_parallel_tags_with_the_same_number_are_unverified(self):
+        body = table("| [ghcr.io/org/app](https://github.com/org/app) | minor | `1.1.0-alpine` → `1.2.0-alpine` |",
+                     "| [ghcr.io/org/app](https://github.com/org/app) | minor | `1.1.0-bookworm` → `1.2.0-bookworm` |"
+                     ) + notes("org/app (ghcr.io/org/app)", "v1.2.0")
+        _, rng, _ = self.collect([release("v1.2.0", "2026-11-20T00:00:00Z")], body=body)
+        self.assertEqual(rng["notes_coverage"]["status"], "unverified")
+
+    def test_pins_require_the_full_image_reference(self):
+        cases = [
+            ("twinproduction/gatus", "    image: ghcr.io/twinproduction/gatus:5.38.0\n", []),
+            ("twinproduction/gatus", "    image: docker.io/twinproduction/gatus:v5.38.0\n", ["v5.38.0"]),
+            ("docker.io/bitnami/redis", "    image: quay.io/bitnami/redis:7.4\n", []),
+            ("docker.io/bitnami/redis", "    image: bitnami/redis:7.4\n", ["7.4"]),
+            ("docker.io/library/redis", "    image: docker.io/redis:7.4\n", ["7.4"]),
+            ("ghcr.io/org/app", "    image: ghcr.io/org/app:1.2.1\n", ["1.2.1"]),
+        ]
+        for package, text, expected in cases:
+            with self.subTest(package=package, text=text):
+                rng = {"state": "merged", "repo": REPO, "package": package, "to_versions": ["1.0"],
+                       "files": ["compose.yaml"]}
+                radar.check_pins([rng], FakeGitHub([], contents={"compose.yaml": text}))
+                self.assertEqual([item["version"] for item in rng["pin_check"]["lines"]], expected)
 
     def test_pin_check_skips_secret_files(self):
         gh = FakeGitHub([], contents={"app/compose.yaml": (
@@ -560,6 +597,8 @@ class RangeShapeTest(unittest.TestCase):
         ], 1):
             item = search_item(number, table(f"| [{name}](https://github.com/x/y) | minor | `{before}` → `{after}` |"))
             item["pull_request"]["merged_at"] = f"2026-12-0{number}T10:00:00Z"
+            if "sops" in name:
+                item["title"] = f"chore(mise): update tool {name}"
             items.append(item)
         report, _ = self.collect(items)
         ranges = {(r["from"], r["to"]): sorted(r["aliases"]) for r in report["ranges"]}
@@ -567,6 +606,16 @@ class RangeShapeTest(unittest.TestCase):
             ("v5.36.0", "v5.38.0"): ["docker.io/twinproduction/gatus", "twinproduction/gatus"],
             ("3.12.0", "3.13.3"): ["getsops/sops", "sops"],
         })
+
+    def test_images_sharing_a_short_name_are_not_aliased(self):
+        items = []
+        for number, (name, before, after) in enumerate([("redis", "7.0", "7.2"), ("bitnami/redis", "7.2", "7.4")], 1):
+            item = search_item(number, table(f"| [{name}](https://hub.docker.com/_/{name}) | minor | `{before}` → `{after}` |"))
+            item["title"] = f"chore(container): update image {name}"
+            items.append(item)
+        report, _ = self.collect(items)
+        self.assertEqual(sorted(r["package"] for r in report["ranges"]), ["bitnami/redis", "redis"])
+        self.assertTrue(all(r["aliases"] == [] for r in report["ranges"]))
 
     def test_different_images_with_the_same_last_segment_stay_apart(self):
         items = []
@@ -608,6 +657,7 @@ class RangeShapeTest(unittest.TestCase):
         self.assertNotIn("notes", rng)
         self.assertEqual(rng["prs"], [1])
         self.assertEqual(rng["notes_versions"][0]["version"], "v1.2.1")
+        self.assertIn("unparsed", compact)
         self.assertLess(len(json.dumps(compact)), len(json.dumps(report)))
 
 
@@ -718,6 +768,29 @@ class NotesShapeTest(unittest.TestCase):
 
 
 class ParsingTest(unittest.TestCase):
+    def test_configuration_heading_inside_notes_and_fenced_details_tags(self):
+        body = table("| [ghcr.io/org/app](https://github.com/org/app) | minor | `1.0.0` → `1.2.1` |",
+                     "| [ghcr.io/org/web](https://github.com/org/web) | minor | `2.0.0` → `2.1.0` |") + (
+            "### Release Notes\n\n<details>\n<summary>org/app (ghcr.io/org/app)</summary>\n\n"
+            "### [`v1.2.1`](https://github.com/org/app/releases/tag/v1.2.1)\n\n"
+            "### Configuration changes\n\n- Add a timeout setting\n\n"
+            "```html\n<details><summary>x</summary></details>\n</details>\n```\n\n- Add HTML export\n\n"
+            "</details>\n<details>\n<summary>org/web (ghcr.io/org/web)</summary>\n\n"
+            "### [`v2.1.0`](https://github.com/org/web/releases/tag/v2.1.0)\n\n- Add dark mode\n\n"
+            "</details>\n\n---\n\n### Configuration\n\n<details><summary>footer</summary>x</details>\n")
+        blocks = radar.parse_notes(body)
+        self.assertEqual([b["summary"] for b in blocks], ["org/app (ghcr.io/org/app)", "org/web (ghcr.io/org/web)"])
+        app_body = blocks[0]["versions"][0]["body"]
+        self.assertIn("Add a timeout setting", app_body)
+        self.assertIn("Add HTML export", app_body)
+
+    def test_feature_subjects_are_not_instructions(self):
+        self.assertEqual(radar.classify_content("- Add support for SBOM attestations"), "text")
+        self.assertEqual(radar.classify_content("Verify the release signature with cosign verify."), "boilerplate-only")
+
+    def test_empty_fence_regex_is_linear(self):
+        text, _, _ = radar.strip_boilerplate("```\n" + "\n" * 20000 + "x")
+        self.assertEqual(text, "```\n\nx")
     def test_nested_details_stay_inside_their_release(self):
         body = table(APP_ROW) + (
             "### Release Notes\n\n<details>\n<summary>org/app (ghcr.io/org/app)</summary>\n\n"

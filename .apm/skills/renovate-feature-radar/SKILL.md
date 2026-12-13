@@ -90,9 +90,10 @@ Read the JSON:
   Say so; narrow the window if the 1,000-result search cap was hit. A warning
   also says when the repository is younger than the window (`repo_created`).
 - `ranges[]`: one per package (merged) or per open PR, with `from`/`to`,
-  `aliases` (names joined into this range), `kind` (best-effort:
-  `container-image`, `github-action`, `tool`), `highest_update`, `prs`,
-  `files` (where the bump landed) and `notes`.
+  `aliases` (names joined into this range: Docker Hub spellings, or a tool's
+  short name and `owner/name`; different images never join), `kind`
+  (best-effort: `container-image`, `github-action`, `tool`), `highest_update`,
+  `prs`, `files` (where the bump landed) and `notes`.
 - `contiguous: false`: the bumps don't chain (missing PR, rollback, or two tag
   tracks of one image). Check the PRs before quoting a single range.
 - `mixed_versions: true`: one PR moved the package from (or to) several
@@ -139,7 +140,8 @@ Read the JSON:
 - `prs_without_notes`, `unassigned_notes`: no embedded notes, or notes the
   helper couldn't tie to one package. Fetch first-party notes yourself.
 - `skipped[]`: count by `reason` in the coverage ledger. Review every
-  `unparsed:` entry by hand.
+  `unparsed:` entry by hand; with `--summary`, `skipped` holds counts and the
+  full `unparsed:` records are in `unparsed`.
 
 Keep a **coverage ledger**: each range is _reviewed_, _notes only, no
 features_ or _not reviewed_ (with the reason), plus its notes coverage.
