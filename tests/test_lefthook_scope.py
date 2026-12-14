@@ -36,8 +36,10 @@ def commands():
 
 
 def tracked_files():
-    output = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, encoding="utf-8", check=True).stdout
-    return output.splitlines()
+    # -z keeps non-ASCII and special-character paths literal instead of quoted.
+    output = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, encoding="utf-8",
+                            check=True).stdout
+    return [path for path in output.split("\0") if path]
 
 
 def matches(path, globs):
@@ -109,7 +111,9 @@ class LefthookScopeTests(unittest.TestCase):
     def test_fallback_runs_the_full_suite(self):
         run = commands()[FALLBACK]["run"]
         self.assertIn("tests/validate-prompts.sh", run)
-        self.assertIn("-p 'test_*.py'", run)
+        modules = set(run.split("-m unittest ", 1)[1].split())
+        expected = {path.stem for path in (ROOT / "tests").glob("test_*.py") if path.name not in CI_ONLY}
+        self.assertEqual(modules, expected, "the fallback must name every test module except CI_ONLY")
 
     def test_fallback_excludes_every_scoped_glob(self):
         exclude = commands()[FALLBACK]["exclude"]

@@ -157,8 +157,8 @@ What runs on **pre-commit**:
   glob matches a tracked file, every Python command includes the shared paths
   and no tracked path falls through to the full-suite fallback.
 - `unmapped-paths` — runs `bash tests/validate-prompts.sh` and every
-  `tests/test_*.py` when a staged path is neither claimed by a glob above nor
-  on the test-free list.
+  `tests/test_*.py` except the CI-only `test_hook_scripts.py` when a staged
+  path is neither claimed by a glob above nor on the test-free list.
 - `bash scripts/stage-index.sh` — regenerates `INDEX.md` / `README.md` from the
   **staged** primitives and stages only that result (unstaged README edits and
   untracked primitives stay out of the commit), so the index never drifts.

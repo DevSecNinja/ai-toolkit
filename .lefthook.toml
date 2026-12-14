@@ -86,7 +86,9 @@ glob = ["tests/test_*.py", ".github/workflows/*", ".lefthook.toml", "scripts/py.
 # every glob above; tests/test_lefthook_scope.py checks it does and that no
 # tracked path falls through, so map a new path above or list it as test-free.
 [pre-commit.commands.unmapped-paths]
-run = "sh scripts/hook-timeout.sh bash tests/validate-prompts.sh && PYTHONDONTWRITEBYTECODE=1 sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest discover -s tests -p 'test_*.py'"
+# It names each test module so CI-only suites (test_hook_scripts.py needs jq and
+# a POSIX shell) stay out; the rot guard checks the list.
+run = "sh scripts/hook-timeout.sh bash tests/validate-prompts.sh && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tests sh scripts/hook-timeout.sh sh scripts/py.sh -m unittest test_apm_external_skills test_apm_manifest test_apm_overrides test_ha_skills test_hook_git_env test_lefthook_scope test_py_launcher test_release_please_config test_renovate_feature_radar test_renovate_prs test_skillspector test_skillspector_report test_sops_secrets_skill"
 glob = ["*"]
 exclude = [
   # The globs of the commands above.
