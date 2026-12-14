@@ -14,7 +14,6 @@ on:
       - 'scripts/py.sh'
       - '.python-version'
       - '.mise.toml'
-      - '.github/workflows/windows-hooks.yml'
       - 'scripts/apply-apm-overrides.py'
       - 'scripts/apm-external-skills.py'
       - '.agents/skills/**'
@@ -25,7 +24,9 @@ on:
       - 'apm.lock.yaml'
       - 'release-please-config.json'
       - '.release-please-manifest.json'
-      - '.github/workflows/markdown-validation.yml'
+      - '.github/workflows/*.yml'
+      - '.lefthook.toml'
+      - 'scripts/hook-timeout.sh'
   pull_request:
     paths:
       - '.apm/prompts/**/*.prompt.md'
@@ -36,7 +37,6 @@ on:
       - 'scripts/py.sh'
       - '.python-version'
       - '.mise.toml'
-      - '.github/workflows/windows-hooks.yml'
       - 'scripts/apply-apm-overrides.py'
       - 'scripts/apm-external-skills.py'
       - '.agents/skills/**'
@@ -47,7 +47,9 @@ on:
       - 'apm.lock.yaml'
       - 'release-please-config.json'
       - '.release-please-manifest.json'
-      - '.github/workflows/markdown-validation.yml'
+      - '.github/workflows/*.yml'
+      - '.lefthook.toml'
+      - 'scripts/hook-timeout.sh'
 
 permissions:
   contents: read
@@ -123,6 +125,9 @@ jobs:
 
       - name: Test SkillSpector gate and report
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_skillspector*.py' -v
+
+      - name: Check every test keeps a scoped pre-commit hook
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_lefthook_scope.py' -v
 
   consumer-install:
     name: Check Consumer Install

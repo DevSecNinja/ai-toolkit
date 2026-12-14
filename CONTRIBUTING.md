@@ -109,6 +109,21 @@ mise install                    # installs the pinned lefthook and Python
 mise exec -- lefthook install   # wires up the git hooks
 ```
 
+Each pre-commit test command has a `glob` and runs only when a staged file can
+affect it: its test file or the sources and fixtures it reads. The shared
+launcher (`scripts/py.sh`, `scripts/hook-timeout.sh`, `tests/posix_shell.py`),
+the tool pins (`.python-version`, `.mise.toml`) and `.lefthook.toml` run every
+Python test. A docs-only commit skips them. A staged path that no glob claims
+and that isn't on the test-free list in `.lefthook.toml` runs the full suite
+(`unmapped-paths`). CI runs every test on each PR, as ADR 0016 in
+DevSecNinja/.github (`docs/design-decisions/0016-scoped-pre-commit-tests.md`)
+requires. `scripts/hook-timeout.sh` stops a test that runs longer than 300
+seconds (where GNU `timeout` is available). When you add a test, add a
+pre-commit command with a glob for it, repeat the glob in the `unmapped-paths`
+exclude list and add a CI step that runs the test. When you add a file outside
+every glob, add it to a glob or to the test-free list.
+`tests/test_lefthook_scope.py` fails otherwise.
+
 What runs on **pre-commit**:
 
 - `bash tests/validate-prompts.sh` — validates every primitive's frontmatter.
@@ -137,6 +152,13 @@ What runs on **pre-commit**:
   leak once wrote `core.bare = true` to the main checkout's config).
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_skillspector*.py'`
   — checks the SkillSpector severity gate, reviewed acceptances and report rendering.
+- `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_lefthook_scope.py'`
+  — checks every test keeps a scoped pre-commit command and a CI step, every
+  glob matches a tracked file, every Python command includes the shared paths
+  and no tracked path falls through to the full-suite fallback.
+- `unmapped-paths` — runs `bash tests/validate-prompts.sh` and every
+  `tests/test_*.py` except the CI-only `test_hook_scripts.py` when a staged
+  path is neither claimed by a glob above nor on the test-free list.
 - `bash scripts/stage-index.sh` — regenerates `INDEX.md` / `README.md` from the
   **staged** primitives and stages only that result (unstaged README edits and
   untracked primitives stay out of the commit), so the index never drifts.
