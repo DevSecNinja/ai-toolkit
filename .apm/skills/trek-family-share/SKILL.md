@@ -124,6 +124,7 @@ at a time.
 
 **When something is blocked:** show the owner the findings. Fix the source text
 or drop the item with `--exclude-place`.
+
 - Use `--allow-token` only for a token the owner has reviewed and confirmed
   isn't private, such as a place name that looks like a code.
 - Never allow a real booking code, price or phone number.
@@ -141,7 +142,7 @@ or drop the item with `--exclude-place`.
 
 Use these to answer "why not just use Trek?":
 
-- **Public share link:** read-only, valid for 90 days. Its *Travel & stays only*
+- **Public share link:** read-only, valid for 90 days. Its _Travel & stays only_
   option is meant for family. It needs Trek to be reachable from the internet,
   which the owner's setup doesn't allow without an approved exception.
 - **PDF export:** prints booking codes, place prices and addresses.

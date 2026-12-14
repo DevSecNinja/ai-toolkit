@@ -44,10 +44,10 @@ leave them out: the less private data is in the session folder, the better.
 
 ### `trip` (required)
 
-| Field | Use |
-| --- | --- |
-| `title` | Shown as the page title unless `--title` replaces it. Use the Trek trip title. |
-| `start_date`, `end_date` | `YYYY-MM-DD`. Every day must fall inside this range. |
+| Field                    | Use                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| `title`                  | Shown as the page title unless `--title` replaces it. Use the Trek trip title. |
+| `start_date`, `end_date` | `YYYY-MM-DD`. Every day must fall inside this range.                           |
 
 The trip description is not read: it often holds notes the owner wrote for
 themselves. Pass a family-friendly line with `--subtitle` instead.
@@ -57,55 +57,55 @@ themselves. Pass a family-friendly line with `--subtitle` instead.
 Each day needs a `date`, and no date may appear twice. Days without anything
 planned can be left out. The page lists days in date order.
 
-| Field | Use |
-| --- | --- |
-| `title` | The Trek day title, or `null`. |
-| `stay` | Where the owner sleeps **that night**. Leave it out on the last day. |
+| Field          | Use                                                                      |
+| -------------- | ------------------------------------------------------------------------ |
+| `title`        | The Trek day title, or `null`.                                           |
+| `stay`         | Where the owner sleeps **that night**. Leave it out on the last day.     |
 | `transports[]` | Flights, trains, ferries, rental pick-ups and so on that start this day. |
-| `places[]` | The day's planned places, in plan order. |
+| `places[]`     | The day's planned places, in plan order.                                 |
 
 ### `stay`
 
-| Field | Use |
-| --- | --- |
-| `city`, `country` | Shown as "Staying in Lisbon, Portugal". |
-| `lat`, `lng` | Rounded to one decimal (about 10 km) for the map. |
-| `name` | **Not shown.** Used only to drop a place with the same name (the hotel) from the day's places. |
+| Field             | Use                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| `city`, `country` | Shown as "Staying in Lisbon, Portugal".                                                        |
+| `lat`, `lng`      | Rounded to one decimal (about 10 km) for the map.                                              |
+| `name`            | **Not shown.** Used only to drop a place with the same name (the hotel) from the day's places. |
 
 Take the city from the stay's address or `reverse_geocode`. Never use the street
 address itself.
 
 ### `transports[]`
 
-| Field | Use |
-| --- | --- |
-| `type` | `flight`, `train`, `transit`, `bus`, `car`, `taxi`, `bicycle`, `cruise`, `ferry`, `cable_car` or `transport_other`. |
-| `from`, `to` | `city`, plus an optional three-letter `code` (IATA, uppercase), and `lat`/`lng` for the map. |
-| `depart_time`, `arrive_time` | Local `HH:MM` at each end. |
-| `arrive_date` | `YYYY-MM-DD` when the arrival is on a later day, otherwise `null`. |
-| `depart_utc`, `arrive_utc` | ISO 8601 with a time zone (for example `Z`). Only used for the calendar file; a transport without both is left out of it. |
-| `carrier` | Airline or operator name. Dropped with `--no-carrier`. |
-| `number` | Flight number. Used only for flights and only with `--include-flight-numbers`. |
+| Field                        | Use                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `type`                       | `flight`, `train`, `transit`, `bus`, `car`, `taxi`, `bicycle`, `cruise`, `ferry`, `cable_car` or `transport_other`.       |
+| `from`, `to`                 | `city`, plus an optional three-letter `code` (IATA, uppercase), and `lat`/`lng` for the map.                              |
+| `depart_time`, `arrive_time` | Local `HH:MM` at each end.                                                                                                |
+| `arrive_date`                | `YYYY-MM-DD` when the arrival is on a later day, otherwise `null`.                                                        |
+| `depart_utc`, `arrive_utc`   | ISO 8601 with a time zone (for example `Z`). Only used for the calendar file; a transport without both is left out of it. |
+| `carrier`                    | Airline or operator name. Dropped with `--no-carrier`.                                                                    |
+| `number`                     | Flight number. Used only for flights and only with `--include-flight-numbers`.                                            |
 
 ### `places[]`
 
-| Field | Use |
-| --- | --- |
-| `name` | Shown in the day's list. Places named like the stay, `home` or `thuis`, or given with `--exclude-place` are dropped. |
-| `category` | Shown next to the name. Places whose category looks like lodging (hotel, apartment, Airbnb, …) are dropped. |
-| `lat`, `lng` | Rounded to one decimal for the map. |
+| Field        | Use                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `name`       | Shown in the day's list. Places named like the stay, `home` or `thuis`, or given with `--exclude-place` are dropped. |
+| `category`   | Shown next to the name. Places whose category looks like lodging (hotel, apartment, Airbnb, …) are dropped.          |
+| `lat`, `lng` | Rounded to one decimal for the map.                                                                                  |
 
 Addresses, notes, phone numbers, websites, prices, ratings and times of places
 are never read.
 
 ## Mapping from Trek
 
-| Input | Trek source |
-| --- | --- |
-| `trip` | `get_trip_summary` (title, dates) |
-| `days[].date`, `title`, `places` | `get_trip_summary` days and their assignments (place name, category, position) |
-| `days[].stay` | `list_accommodations`: the place's position, with the city taken from its address. Set it on every night between check-in and check-out. |
-| `days[].transports` | `list_reservations` with `kinds: ["transport"]`: type, endpoints, departure and arrival times. Look up airport positions with `get_airport` if needed. |
+| Input                            | Trek source                                                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `trip`                           | `get_trip_summary` (title, dates)                                                                                                                      |
+| `days[].date`, `title`, `places` | `get_trip_summary` days and their assignments (place name, category, position)                                                                         |
+| `days[].stay`                    | `list_accommodations`: the place's position, with the city taken from its address. Set it on every night between check-in and check-out.               |
+| `days[].transports`              | `list_reservations` with `kinds: ["transport"]`: type, endpoints, departure and arrival times. Look up airport positions with `get_airport` if needed. |
 
 Field names in Trek responses can change between versions. Map by meaning, and
 check the result against this page rather than copying whole objects.
