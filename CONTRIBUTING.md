@@ -123,6 +123,8 @@ What runs on **pre-commit**:
   — checks the `sops-secrets` skill keeps its safety rules and contains only placeholder `op://` references.
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_renovate_feature_radar.py'`
   — exercises the `renovate-feature-radar` helper with offline PR fixtures (range collapsing, skips, per-release notes, release-coverage and pin checks, GET-only `gh` calls).
+- `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_trek_family_share.py'`
+  — exercises the `trek-family-share` helper with a synthetic trip: the privacy allow-list, the fail-closed leak scanner, the self-contained HTML and map, the calendar file and a mocked PDF print.
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_release_please_config.py'`
   — checks release-please can still find and bump the version in `apm.yml`.
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_manifest.py'`

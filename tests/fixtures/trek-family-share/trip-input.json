@@ -1,0 +1,100 @@
+{
+  "schema": "trek-family-share/input-v1",
+  "trip": {
+    "title": "Spring in Portugal",
+    "start_date": "2027-04-10",
+    "end_date": "2027-04-14",
+    "description": "Booking code QX7Y2Z, total EUR 1,240.50",
+    "confirmation": "QX7Y2Z"
+  },
+  "days": [
+    {
+      "date": "2027-04-10",
+      "title": "Arrival in Lisbon",
+      "stay": {
+        "city": "Lisbon",
+        "country": "Portugal",
+        "lat": 38.722252,
+        "lng": -9.139337,
+        "name": "Casa Exemplo Lisboa",
+        "address": "Rua Augusta 123, 1100-048 Lisboa",
+        "confirmation": "8812345671",
+        "price": 420
+      },
+      "transports": [
+        {
+          "type": "flight",
+          "from": { "city": "Amsterdam", "code": "AMS", "lat": 52.3105, "lng": 4.7683 },
+          "to": { "city": "Lisbon", "code": "LIS", "lat": 38.7742, "lng": -9.1342 },
+          "depart_time": "07:05",
+          "arrive_time": "09:20",
+          "depart_utc": "2027-04-10T05:05:00Z",
+          "arrive_utc": "2027-04-10T08:20:00Z",
+          "carrier": "Example Air",
+          "number": "EX1234",
+          "confirmation": "QX7Y2Z",
+          "seat": "14A",
+          "price": "€ 189,00",
+          "notes": "Frequent flyer 12345678"
+        }
+      ],
+      "places": [
+        { "name": "Casa Exemplo Lisboa", "category": "Hotel", "lat": 38.71, "lng": -9.14 },
+        { "name": "Praça do Comércio", "category": "Sight", "lat": 38.7075, "lng": -9.1364, "address": "Praça do Comércio, 1100-148 Lisboa", "notes": "Meet Ana, +351 912 345 678" },
+        { "name": "Home", "category": "Other" }
+      ]
+    },
+    {
+      "date": "2027-04-11",
+      "title": "Belém and the river",
+      "stay": { "city": "Lisbon", "country": "Portugal", "lat": 38.72, "lng": -9.14, "name": "Casa Exemplo Lisboa" },
+      "places": [
+        { "name": "Torre de Belém", "category": "Sight", "lat": 38.6916, "lng": -9.216, "phone": "+351 21 362 0034", "website": "https://example.org/torre" },
+        { "name": "Jerónimos Monastery", "category": "Museum", "lat": 38.6979, "lng": -9.2068, "email": "info@example.org" }
+      ]
+    },
+    {
+      "date": "2027-04-12",
+      "title": "Train north to Porto",
+      "stay": { "city": "Porto", "country": "Portugal", "lat": 41.1496, "lng": -8.611, "name": "Exemplo Porto Apartments" },
+      "transports": [
+        {
+          "type": "train",
+          "from": { "city": "Lisbon", "lat": 38.7804, "lng": -9.0995 },
+          "to": { "city": "Porto", "lat": 41.1489, "lng": -8.5856 },
+          "depart_time": "10:09",
+          "arrive_time": "12:58",
+          "carrier": "CP",
+          "number": "AP 131",
+          "seat": "Car 3 seat 45"
+        }
+      ]
+    },
+    {
+      "date": "2027-04-13",
+      "title": "Ribeira and port cellars",
+      "stay": { "city": "Porto", "country": "Portugal", "lat": 41.15, "lng": -8.61 },
+      "places": [
+        { "name": "Ribeira", "category": "Neighbourhood", "lat": 41.1408, "lng": -8.6131 },
+        { "name": "Livraria Lello", "category": "Sight", "lat": 41.1469, "lng": -8.6149 }
+      ]
+    },
+    {
+      "date": "2027-04-14",
+      "title": null,
+      "transports": [
+        {
+          "type": "flight",
+          "from": { "city": "Porto", "code": "OPO", "lat": 41.2481, "lng": -8.6814 },
+          "to": { "city": "Amsterdam", "code": "AMS", "lat": 52.3105, "lng": 4.7683 },
+          "depart_time": "18:40",
+          "arrive_time": "22:35",
+          "depart_utc": "2027-04-14T17:40:00Z",
+          "arrive_utc": "2027-04-14T20:35:00Z",
+          "carrier": "Example Air",
+          "number": "EX 1235"
+        }
+      ]
+    }
+  ]
+}

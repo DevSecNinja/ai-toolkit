@@ -1,0 +1,294 @@
+"""Offline tests for the trek-family-share helper (no network, no Trek, no browser)."""
+
+import contextlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILL_DIR = ROOT / ".apm" / "skills" / "trek-family-share"
+HELPER = SKILL_DIR / "scripts" / "family_share.py"
+FIXTURE = ROOT / "tests" / "fixtures" / "trek-family-share" / "trip-input.json"
+SPEC = importlib.util.spec_from_file_location("family_share", HELPER)
+fs = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fs)
+
+TODAY = "2027-03-01"
+# Values in the fixture that must never reach any output.
+SECRETS = [
+    "QX7Y2Z", "8812345671", "Casa Exemplo", "Exemplo Porto", "Rua Augusta", "1100-048", "€ 189",
+    "14A", "12345678", "+351", "912 345 678", "info@example.org", "https://", "Meet Ana", "Car 3",
+    "38.722252", "-9.139337", "1,240.50", "AP 131",
+]
+
+
+def run(*argv):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = fs.main([str(a) for a in argv])
+    return code, out.getvalue(), err.getvalue()
+
+
+def write_input(folder, data):
+    path = Path(folder) / "input.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return path
+
+
+def fixture():
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+class ScannerTests(unittest.TestCase):
+    def rules(self, text, **kwargs):
+        return {hit["rule"] for hit in fs.find_leaks(text, **kwargs)}
+
+    def test_flags_each_kind_of_private_detail(self):
+        cases = {
+            "Your booking code is ready": "keyword",
+            "write to jan@example.com": "email",
+            "call +31 6 1234 5678": "phone-or-long-number",
+            "Booking 8812345671": "phone-or-long-number",
+            "paid € 189,00": "currency",
+            "total 420 EUR": "currency",
+            "PNR QX7Y2Z": "booking-code",
+            "Seat 14A": "seat",
+            "Via Isarco, 5/7": "address",
+            "Keizersgracht 123": "address",
+            "Hauptstraße 5": "address",
+            "postcode 1012 AB": "postcode",
+            "see https://example.org": "url",
+            "at 38.722252": "coordinates",
+            "flight KL 1234": "flight-number",
+        }
+        for text, rule in cases.items():
+            with self.subTest(text=text):
+                self.assertIn(rule, self.rules(text))
+
+    def test_dates_times_and_airport_codes_are_not_leaks(self):
+        text = "Sat 10 Apr 2027 · 07:05–09:20 · Amsterdam (AMS) → Lisbon (LIS) · 10–14 Apr 2027, 4 nights"
+        self.assertEqual(fs.find_leaks(text), [])
+
+    def test_allowed_tokens_and_flight_numbers(self):
+        self.assertEqual(fs.find_leaks("flight EX 1234", allow_flight_numbers=True), [])
+        self.assertEqual(fs.find_leaks("flight EX 1234", allow_tokens=["EX1234"]), [])
+        self.assertTrue(fs.find_leaks("flight EX 1234"))
+
+
+class SanitizeTests(unittest.TestCase):
+    def build(self, *extra, data=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = write_input(tmp, data if data is not None else fixture())
+            out = Path(tmp) / "family.json"
+            code, _, err = run("sanitize", src, "-o", out, "--today", TODAY, *extra)
+            family = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+        return code, family, err
+
+    def test_keeps_city_level_plan_and_drops_private_fields(self):
+        code, family, err = self.build()
+        self.assertEqual(code, 0, err)
+        text = json.dumps(family, ensure_ascii=False)
+        for secret in SECRETS:
+            self.assertNotIn(secret, text)
+        day1 = family["days"][0]
+        self.assertEqual(day1["staying_in"], "Lisbon, Portugal")
+        self.assertEqual([i["name"] for i in day1["items"] if i["kind"] == "place"], ["Praça do Comércio"])
+        flight = day1["items"][0]
+        self.assertEqual((flight["from"], flight["to"], flight["number"]), ("Amsterdam (AMS)", "Lisbon (LIS)", None))
+        self.assertEqual(flight["carrier"], "Example Air")
+        for point in family["points"]:
+            self.assertEqual(point["lat"], round(point["lat"], 1))
+            self.assertEqual(point["lng"], round(point["lng"], 1))
+
+    def test_flight_numbers_only_on_request(self):
+        code, family, err = self.build("--include-flight-numbers")
+        self.assertEqual(code, 0, err)
+        numbers = [i["number"] for d in family["days"] for i in d["items"] if i["kind"] == "transport"]
+        self.assertEqual(numbers, ["EX 1234", None, "EX 1235"])
+        self.assertEqual(family["allow_tokens"], ["EX 1234", "EX 1235"])
+
+    def test_options_shape_the_output(self):
+        code, family, err = self.build("--no-places", "--no-carrier", "--title", "Our trip", "--lang", "nl")
+        self.assertEqual(code, 0, err)
+        self.assertEqual((family["title"], family["lang"]), ("Our trip", "nl"))
+        items = [i for d in family["days"] for i in d["items"]]
+        self.assertTrue(items and all(i["kind"] == "transport" and i["carrier"] is None for i in items))
+        code, family, _ = self.build("--exclude-place", "praça do comércio", "--max-places-per-day", "1")
+        places = [i["name"] for d in family["days"] for i in d["items"] if i["kind"] == "place"]
+        self.assertEqual(places, ["Torre de Belém", "Ribeira"])
+
+    def test_leak_in_an_allowed_field_blocks_the_output(self):
+        data = fixture()
+        data["days"][1]["places"][0]["name"] = "Pick up tickets, code QX7Y2Z"
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 2)
+        self.assertIsNone(family)
+        self.assertIn("booking-code", err)
+        code, family, err = self.build("--allow-token", "QX7Y2Z", data=data)
+        self.assertEqual(code, 0, err)
+
+    def test_invalid_input_is_an_input_error(self):
+        bad = [
+            {"schema": "something-else"},
+            dict(fixture(), trip={"title": "x", "start_date": "2027-04-10", "end_date": "2027-04-01"}),
+            dict(fixture(), days=[{"date": "2027-05-01"}]),
+            dict(fixture(), days=[{"date": "2027-04-10"}, {"date": "2027-04-10"}]),
+        ]
+        for data in bad:
+            with self.subTest(data=str(data)[:60]):
+                code, family, err = self.build(data=data)
+                self.assertEqual(code, 1)
+                self.assertIn("Input error", err)
+
+
+class RenderTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        src = write_input(self.dir, fixture())
+        code, _, err = run("build", src, "--out-dir", self.dir, "--ics", "--today", TODAY)
+        self.assertEqual(code, 0, err)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_html_is_self_contained_and_private(self):
+        html = (self.dir / "family.html").read_text(encoding="utf-8")
+        self.assertNotIn("<script", html.lower())
+        self.assertNotRegex(html, r"(src|href)\s*=\s*[\"']?(https?:)?//")
+        self.assertNotIn("@import", html)
+        self.assertIn("default-src 'none'", html)
+        for secret in SECRETS:
+            self.assertNotIn(secret, html)
+        for expected in ("Spring in Portugal", "Belém and the river", "Torre de Belém", "<svg", "Lisbon (LIS)",
+                         "Lisbon, Portugal", "2 nights", "Porto (OPO) → Amsterdam (AMS)"):
+            self.assertIn(expected, html)
+        code, out, _ = run("scan", self.dir / "family.html")
+        self.assertEqual(code, 0, out)
+
+    def test_map_draws_land_routes_and_points(self):
+        html = (self.dir / "family.html").read_text(encoding="utf-8")
+        svg = re.search(r"<svg.*?</svg>", html, re.S).group(0)
+        self.assertEqual(len(re.findall(r'class="leg flight"', svg)), 2)
+        self.assertEqual(len(re.findall(r'class="leg ground"', svg)), 1)
+        self.assertIn('class="land"', svg)
+        self.assertGreaterEqual(len(re.findall(r"<circle", svg)), 6)
+
+    def test_dutch_render(self):
+        family = json.loads((self.dir / "family.json").read_text(encoding="utf-8"))
+        family["lang"] = "nl"
+        html = fs.render_html(family)
+        self.assertIn('lang="nl"', html)
+        self.assertIn("Dag voor dag", html)
+        self.assertIn("za 10 apr 2027", html)
+
+    def test_render_blocks_a_tampered_family_file(self):
+        family = json.loads((self.dir / "family.json").read_text(encoding="utf-8"))
+        family["days"][0]["title"] = "Door code 4821, wifi password secret"
+        path = self.dir / "tampered.json"
+        path.write_text(json.dumps(family), encoding="utf-8")
+        out = self.dir / "tampered.html"
+        code, _, err = run("render", path, "-o", out)
+        self.assertEqual(code, 2)
+        self.assertFalse(out.exists())
+        self.assertIn("keyword", err)
+
+    def test_ics_has_trip_and_timed_flights_only(self):
+        raw = (self.dir / "family.ics").read_bytes()
+        self.assertIn(b"\r\n", raw)
+        ics = raw.decode("utf-8")
+        self.assertEqual(ics.count("BEGIN:VEVENT"), 3)
+        self.assertIn("DTSTART;VALUE=DATE:20270410", ics)
+        self.assertIn("DTEND;VALUE=DATE:20270415", ics)
+        self.assertIn("DTSTART:20270410T050500Z", ics)
+        self.assertTrue(all(len(line.encode()) <= 75 for line in ics.split("\r\n")))
+        for secret in SECRETS:
+            self.assertNotIn(secret, fs.ics_text(ics))
+        code, out, _ = run("scan", self.dir / "family.ics")
+        self.assertEqual(code, 0, out)
+
+    def test_scan_cli_reports_findings_as_json(self):
+        leak = self.dir / "note.txt"
+        leak.write_text("Booking reference QX7Y2Z, seat 14A", encoding="utf-8")
+        code, out, _ = run("scan", leak)
+        self.assertEqual(code, 2)
+        report = json.loads(out)
+        self.assertFalse(report["clean"])
+        self.assertTrue({"keyword", "booking-code", "seat"} <= {f["rule"] for f in report["findings"]})
+
+
+class PdfTests(unittest.TestCase):
+    def test_prints_with_a_hidden_headless_browser(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            html = tmp / "family.html"
+            html.write_text("<html><body><p>Lisbon</p></body></html>", encoding="utf-8")
+            browser = tmp / "msedge.exe"
+            browser.write_text("", encoding="utf-8")
+            pdf = tmp / "family.pdf"
+
+            def fake_run(cmd, **kwargs):
+                self.assertNotIn("shell", kwargs)
+                self.assertEqual(cmd[0], str(browser))
+                self.assertIn("--headless=new", cmd)
+                self.assertTrue(any(a.startswith("--print-to-pdf=") for a in cmd))
+                self.assertTrue(cmd[-1].startswith("file:"))
+                pdf.write_bytes(b"%PDF-1.7\n")
+                return subprocess.CompletedProcess(cmd, 0)
+
+            with patch.object(fs.subprocess, "run", side_effect=fake_run) as mocked:
+                code, _, err = run("pdf", html, "-o", pdf, "--browser", browser)
+            self.assertEqual(code, 0, err)
+            mocked.assert_called_once()
+
+    def test_build_prints_the_pdf_after_rendering(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            src = write_input(tmp, fixture())
+            browser = tmp / "chrome.exe"
+            browser.write_text("", encoding="utf-8")
+
+            def fake_run(cmd, **kwargs):
+                Path(cmd[-2].split("=", 1)[1]).write_bytes(b"%PDF-1.7\n")
+                return subprocess.CompletedProcess(cmd, 0)
+
+            with patch.object(fs.subprocess, "run", side_effect=fake_run):
+                code, _, err = run("build", src, "--out-dir", tmp / "out", "--pdf", "--browser", browser,
+                                   "--include-flight-numbers", "--today", TODAY)
+            self.assertEqual(code, 0, err)
+            self.assertTrue((tmp / "out" / "family.pdf").read_bytes().startswith(b"%PDF-"))
+            self.assertIn("EX 1234", (tmp / "out" / "family.html").read_text(encoding="utf-8"))
+
+    def test_refuses_to_print_a_leaky_page_or_without_a_browser(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            html = tmp / "family.html"
+            html.write_text("<p>Confirmation QX7Y2Z</p>", encoding="utf-8")
+            with patch.object(fs.subprocess, "run") as mocked:
+                code, _, _ = run("pdf", html, "-o", tmp / "x.pdf", "--browser", sys.executable)
+            self.assertEqual(code, 2)
+            mocked.assert_not_called()
+            html.write_text("<p>Lisbon</p>", encoding="utf-8")
+            code, _, err = run("pdf", html, "-o", tmp / "x.pdf", "--browser", str(tmp / "missing.exe"))
+            self.assertEqual(code, 3)
+            self.assertIn("No Edge or Chrome", err)
+
+
+class SkillDocTests(unittest.TestCase):
+    def test_skill_documents_the_privacy_contract(self):
+        skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        for phrase in ("one Trek MCP session", "--include-flight-numbers", "exit code 2", "input-format.md"):
+            self.assertIn(phrase, skill)
+        world = json.loads((SKILL_DIR / "assets" / "world-110m.json").read_text(encoding="utf-8"))
+        self.assertGreater(len(world["rings"]), 100)
+
+
+if __name__ == "__main__":
+    unittest.main()

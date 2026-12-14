@@ -43,6 +43,16 @@ The `tripit-exporter` skill (`SKILL.md`) is adapted from Casey Grippi's upstream
 notes: "Personal use. Skills contain hardcoded assumptions (locations, accounts,
 preferences) that you'd need to adapt for your own use."
 
+## trek-family-share map outlines
+
+- **Source:** [Natural Earth](https://www.naturalearthdata.com/) 1:110m Admin 0 countries, v5.1.2 ([`nvkelso/natural-earth-vector`](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_admin_0_countries.geojson))
+- **License:** public domain
+- **Bundled at:** [`.apm/skills/trek-family-share/assets/world-110m.json`](.apm/skills/trek-family-share/assets/world-110m.json)
+- **Notes:** [`.apm/skills/trek-family-share/assets/NOTICE.md`](.apm/skills/trek-family-share/assets/NOTICE.md)
+
+Only the country polygon rings are kept, rounded to one decimal. No permission
+is needed, but credit is appreciated: "Made with Natural Earth."
+
 ## security-audit skill
 
 - **Source:** [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (`skills/security-audit/`, pinned in [`apm.yml`](apm.yml))

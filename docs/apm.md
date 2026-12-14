@@ -51,6 +51,19 @@ skill then reads first-party release notes, maps features to how the repository
 uses each component and reports ranked proposals. It creates feature issues only
 when the user asks. See its [report and issue guide](../.apm/skills/renovate-feature-radar/references/report.md).
 
+The [Trek family share skill](../.apm/skills/trek-family-share/SKILL.md) turns
+one TREK trip into a page the owner can send to family: a day-by-day plan with
+flights and stays at city level and an inline route map, plus an optional PDF and
+calendar file.
+
+- It reads the trip once through Trek MCP, or from a `trek-export` snapshot.
+- Its standard-library helper keeps only an allow-list of fields and coarsens
+  positions to about 10 km.
+- It scans every output for booking codes, prices, contact details and
+  addresses, and writes nothing when it finds one.
+- The map uses bundled, public-domain Natural Earth outlines, so the page makes
+  no network requests.
+
 | File / directory                      | Role                                                                          |
 | ------------------------------------- | ----------------------------------------------------------------------------- |
 | `apm.yml`                             | The producer manifest — package name, version, MCP servers, and what ships.   |
