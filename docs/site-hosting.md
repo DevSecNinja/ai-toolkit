@@ -12,7 +12,7 @@ The previous home, `https://devsecninja.github.io/ai-toolkit/cowork-personal-ass
 
 - **One Cloudflare Pages project per page.** The `cowork-skills` job uploads only `site/cowork-personal-assistant/` as the project root, so the domain root serves the page with no redirect, and nothing else in the repo becomes public. A future `site/<page>/` gets its own job, project and hostname instead of a subpath on this domain. The central workflow scopes its concurrency per project, so jobs don't block each other.
 - **Production** deploys on every push to `main` that touches `site/**` or the workflow. After the deploy, the central workflow registers `cowork-skills.ravensberg.org` on the project and, with `cloudflare-manage-dns`, creates a proxied CNAME to the project's `pages.dev` host when no record exists. It never changes or replaces an existing record ([central ADR 0009](https://github.com/DevSecNinja/.github/blob/main/docs/design-decisions/0009-pages-managed-dns-cutover.md)).
-- **Previews** deploy for same-repository PRs and are deleted when the PR closes. Renovate, Dependabot and fork PRs get none. Cloudflare adds `X-Robots-Tag: noindex` to preview deployments.
+- **Previews** deploy for same-repository PRs. [`pages-preview-cleanup.yml`](../.github/workflows/pages-preview-cleanup.yml) deletes them when the PR closes; it has no path filter, so a PR that reverted its site changes is cleaned up too. Renovate, Dependabot and fork PRs get none. Cloudflare adds `X-Robots-Tag: noindex` to preview deployments.
 - **Production inputs are off on PRs**, so a PR stays green when the Cloudflare secrets are missing (forks, or before they're added); its preview is skipped with a notice. A push to `main` without the secrets fails loudly.
 
 ## Page files

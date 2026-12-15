@@ -6,3 +6,5 @@
 # link-checked as files; the URLs only resolve once they have deployed.
 ^https://devsecninja\.github\.io/ai-toolkit/
 ^https://cowork-skills\.ravensberg\.org
+# The Cloudflare dashboard answers link checkers with 403; it needs a login.
+^https://dash\.cloudflare\.com/profile/api-tokens$

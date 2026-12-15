@@ -7,7 +7,8 @@ name: Pages
 #
 # - cowork-skills: Cloudflare Pages project for site/cowork-personal-assistant/,
 #   served at the root of https://cowork-skills.ravensberg.org. Same-repository
-#   PRs get a preview on <branch>.cowork-skills.pages.dev with a PR comment.
+#   PRs get a preview on <branch>.cowork-skills.pages.dev with a PR comment;
+#   pages-preview-cleanup.yml deletes it when the PR closes.
 #   Only that folder is uploaded, so nothing else in the repo becomes public.
 # - github-pages: the previous home, https://devsecninja.github.io/ai-toolkit/
 #   (uploads site/). It stays up until the custom domain is confirmed; see
@@ -24,13 +25,12 @@ on:
       - "site/**"
       - ".github/workflows/pages.yml"
   pull_request:
-    # `closed` lets the central workflow delete the PR's preview deployments.
-    # No `edited`: title/body edits never change the site.
+    # No `closed`: pages-preview-cleanup.yml deletes previews without this
+    # path filter. No `edited`: title/body edits never change the site.
     types:
       - opened
       - synchronize
       - reopened
-      - closed
     paths:
       - "site/**"
       - ".github/workflows/pages.yml"
@@ -38,12 +38,13 @@ on:
 
 permissions: {}
 
-# One run per PR or branch. A newer push to a PR cancels its running run,
-# except the `closed` run that cleans up previews. Deploys on main are never
-# cancelled; a newer push queues behind them.
+# One run per PR or branch. A newer push to a PR cancels its running run.
+# Deploys on main are never cancelled; a newer push queues behind them.
+# pages-preview-cleanup.yml shares the per-PR group, so a PR's cleanup waits
+# for a preview deploy that is still running instead of racing it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
+  group: pages-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   cowork-skills:

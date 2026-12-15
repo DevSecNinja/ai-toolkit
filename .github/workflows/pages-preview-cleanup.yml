@@ -1,0 +1,52 @@
+---
+name: Pages preview cleanup
+
+# Deletes a closed PR's Cloudflare Pages previews for the cowork-skills project
+# (see pages.yml). It's a separate workflow because pages.yml filters its
+# pull_request trigger by path, and that filter also applies to `closed`: a PR
+# that deployed a preview and then reverted every site change would never be
+# cleaned up. With no path filter here, every closed PR reaches the central
+# close-preview job, which only deletes deployments of that PR's branch (none
+# for most PRs). Fork, Renovate and Dependabot PRs are skipped centrally.
+# Until the first deploy creates the Cloudflare project, the central cleanup
+# fails on its 404; the one-time setup in docs/site-hosting.md creates the
+# project with this PR's preview right after the token is added.
+
+on:
+  pull_request:
+    types:
+      - closed
+
+permissions: {}
+
+# Same group as the PR's pages.yml runs: wait for a running preview deploy,
+# then delete it. Never cancelled.
+concurrency:
+  group: pages-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  cowork-skills:
+    name: Close Cloudflare previews (cowork-skills)
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
+    # GitHub validates every permission the reusable workflow's jobs declare at
+    # startup, so all of them are needed though only close-preview runs here.
+    permissions:
+      contents: read
+      deployments: write # Delete the PR's Cloudflare preview deployments.
+      id-token: write # GitHub Pages only; skipped here.
+      issues: write # Preview comments only; skipped here.
+      pages: write # GitHub Pages only; skipped here.
+      pull-requests: write # Preview comments only; skipped here.
+    with:
+      # Keep in step with pages.yml.
+      # renovate: datasource=npm depName=wrangler
+      wrangler-version: "4.173.1"
+      artifact-path: site/cowork-personal-assistant
+      install-command: ""
+      github-pages: false
+      cloudflare-project-name: cowork-skills
+      cloudflare-preview: true
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
