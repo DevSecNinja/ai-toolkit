@@ -94,6 +94,8 @@ class ScannerTests(unittest.TestCase):
                 self.assertIn("postcode", self.rules(text))
 
     def test_trailing_currency_signs_and_single_digit_flights(self):
+        self.assertIn("seat", self.rules("Car 3 seat 45"))
+        self.assertIn("seat", self.rules("Stoel 12"))
         self.assertIn("currency", self.rules("Dinner 189 €"))
         self.assertIn("currency", self.rules("Dinner 45,50€"))
         self.assertIn("flight-number", self.rules("Flight EX 7 to Lisbon"))
@@ -235,6 +237,17 @@ class SanitizeTests(unittest.TestCase):
         code, family, err = self.build("--allow-token", "QX7Y2Z", data=data)
         self.assertEqual(code, 2)
         self.assertIn("booking-reference", err)
+
+    def test_known_reference_in_the_allow_list_or_behind_a_newline_is_blocked(self):
+        code, family, err = self.build("--allow-token", "QX7Y2Z")
+        self.assertEqual(code, 2)
+        self.assertIsNone(family)
+        self.assertIn("booking-reference", err)
+        data = fixture()
+        data["days"][0]["title"] = "Arrival\nQX7Y2Z"
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 2)
+        self.assertIn("QX7Y2Z", err)
 
     def test_invalid_input_is_an_input_error(self):
         bad_from = fixture()
