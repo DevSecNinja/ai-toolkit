@@ -73,8 +73,9 @@ Map the trip to the input format in
 - **One entry per day**, with `stay` set to where the owner sleeps that night.
   Leave `stay` out on the last day.
 - **Places:** the day's places in plan order. Leave out the hotel, home and
-  anything private. The helper also drops lodging categories and places named
-  like the stay.
+  anything private. The helper also drops lodging categories and any place
+  carrying the name of a stay on the trip, and it replaces stay names in titles
+  with "our stay".
 - **Transports:** from city to city, with local times. Add the UTC times only
   when Trek gives them, for the calendar file.
 
@@ -132,7 +133,9 @@ or drop the item with `--exclude-place`.
 ## 5. Check and hand over
 
 1. Run `scan` on every file you hand over, including any file you edited:
-   `python3 "$HELPER" scan "$SESSION_DIR/family/family.html"`.
+   `python3 "$HELPER" scan "$SESSION_DIR/family/family.html"`. It reads the
+   visible text plus link and resource attributes of HTML, every non-structural
+   property of a calendar file, and every string and number of a JSON file.
 2. Open the HTML in a browser preview when one is available and check the map
    and the days.
 3. Give the owner the file paths. Say which options were used, and remind them

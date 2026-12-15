@@ -81,6 +81,30 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(fs.find_leaks("flight EX 1234", allow_tokens=["EX1234"]), [])
         self.assertTrue(fs.find_leaks("flight EX 1234"))
 
+    def test_booking_codes_are_caught_in_any_case(self):
+        for text in ("Arrival qx7y2z", "Arrival Qx7Y2z", "Arrival QX7Y2Z"):
+            with self.subTest(text=text):
+                self.assertIn("booking-code", self.rules(text))
+
+    def test_scan_reads_links_contacts_and_numbers_in_every_format(self):
+        cases = {
+            "page.html": '<p>Hi</p><a href="mailto:person@example.org">Contact</a><img src="https://x.test/c?id=1">',
+            "trip.ics": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Trip\r\nATTENDEE:mailto:person@example.org\r\n"
+                        "URL:https://example.org/?code=QX7Y2Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+            "family.json": json.dumps({"points": [{"label": "Lisbon", "lat": 38.722252, "lng": -9.1}],
+                                       "phone": 31612345678}),
+        }
+        expected = {"page.html": {"email", "url"}, "trip.ics": {"email", "url", "booking-code"},
+                    "family.json": {"coordinates", "phone-or-long-number"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, content in cases.items():
+                with self.subTest(file=name):
+                    path = Path(tmp) / name
+                    path.write_text(content, encoding="utf-8")
+                    code, out, _ = run("scan", path)
+                    self.assertEqual(code, 2)
+                    self.assertTrue(expected[name] <= {f["rule"] for f in json.loads(out)["findings"]}, out)
+
 
 class SanitizeTests(unittest.TestCase):
     def build(self, *extra, data=None):
@@ -123,6 +147,25 @@ class SanitizeTests(unittest.TestCase):
         code, family, _ = self.build("--exclude-place", "praça do comércio", "--max-places-per-day", "1")
         places = [i["name"] for d in family["days"] for i in d["items"] if i["kind"] == "place"]
         self.assertEqual(places, ["Torre de Belém", "Ribeira"])
+
+    def test_stay_names_never_appear_anywhere(self):
+        data = fixture()
+        data["trip"]["title"] = "Weekend at Casa Exemplo Lisboa"
+        data["days"][0]["title"] = "Check in at casa  exemplo LISBOA"
+        # Checkout day without a stay still lists the hotel as a place.
+        data["days"][4]["places"] = [
+            {"name": "Exemplo Porto Apartments", "category": "Sight"},
+            {"name": "Casa  Exemplo Lisboa rooftop bar", "category": "Bar"},
+            {"name": "Lisboa", "category": "City"},
+        ]
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 0, err)
+        text = json.dumps(family, ensure_ascii=False).lower()
+        self.assertNotIn("exemplo", text)
+        self.assertEqual(family["title"], "Weekend at our stay")
+        self.assertEqual(family["days"][0]["title"], "Check in at our stay")
+        last = [i["name"] for i in family["days"][4]["items"] if i["kind"] == "place"]
+        self.assertEqual(last, ["Lisboa"])
 
     def test_leak_in_an_allowed_field_blocks_the_output(self):
         data = fixture()
