@@ -116,10 +116,13 @@ at a time.
 - **0:** the files were written.
 - **1:** the input is wrong. The message says which field.
 - **exit code 2:** the scanner found something that looks private, and
-  nothing was written. Findings go to stderr as JSON: booking codes, prices,
-  phone numbers, emails, seats, street addresses, postcodes, links, precise
+  nothing was written (`build` renders and scans every requested file before
+  writing any). Findings go to stderr as JSON: booking codes, prices, phone
+  numbers, emails, seats, street addresses, postcodes, links, precise
   coordinates, flight numbers (unless included) and words such as
-  "confirmation" or "password".
+  "confirmation" or "password". Values under reference-like keys in the input
+  (`confirmation`, `booking_reference`, `pnr`, `ticket` and so on) are also
+  blocked wherever they reappear, even when they're letters only.
 - **3:** no browser was found for the PDF, or printing failed. The HTML is
   still fine and can be printed from a browser.
 

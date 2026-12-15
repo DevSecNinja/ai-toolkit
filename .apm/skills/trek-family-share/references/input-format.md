@@ -1,9 +1,13 @@
 # Input format (`trek-family-share/input-v1`)
 
-The agent writes this file from what Trek returns. The helper reads **only** the
+The agent writes this file from what Trek returns. The helper shows **only** the
 fields below and ignores everything else, so extra fields copied from Trek
-(confirmation codes, prices, notes, addresses) never reach the output. Still,
-leave them out: the less private data is in the session folder, the better.
+(confirmation codes, prices, notes, addresses) never reach the output. Leave
+most of them out: the less private data is in the session folder, the better.
+The exception is booking references: keep them under a key such as
+`confirmation` or `booking_reference` on their transport or stay. The helper
+never shows them, but it blocks the output if one reappears in a title or
+place name, even a reference made of letters only.
 
 ```json
 {

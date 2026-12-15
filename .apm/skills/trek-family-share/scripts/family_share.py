@@ -120,13 +120,18 @@ STREET = _rx(
     r"|\b\w+(straat|gracht|weg|laan|plein|kade|singel|dijk|strasse|straße|gasse|platz)\s+\d{1,4}[a-zA-Z]?\b",
     re.IGNORECASE,
 )
-POSTCODE = _rx(r"\b\d{4}\s?[A-Z]{2}\b")
+POSTCODE = _rx(r"\b\d{4}\s?[A-Z]{2}\b|\b\d{4}-\d{3}\b|\b\d{5}\b")
 URL = _rx(r"\b(https?://|www\.)|\b(mailto|tel|sms|callto):", re.IGNORECASE)
 PRECISE_COORD = _rx(r"-?\d{1,3}\.\d{3,}")
 
 
-def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False) -> list[dict]:
-    """Return every suspicious match in text as {"rule", "match"}."""
+def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
+               private_values=()) -> list[dict]:
+    """Return every suspicious match in text as {"rule", "match"}.
+
+    private_values are booking references read from the input (see private_values_of); they
+    are matched as whole words in any case, which also catches purely alphabetic references.
+    """
     allowed = {t.upper().replace(" ", "") for t in allow_tokens if t}
     hits: list[dict] = []
 
@@ -152,12 +157,48 @@ def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False) -
     if not allow_flight_numbers:
         for m in FLIGHT_NUMBER.finditer(text):
             add("flight-number", m.group(0))
+    for value in private_values:
+        pattern = r"(?<![A-Za-z0-9])" + r"[\s-]?".join(map(re.escape, value)) + r"(?![A-Za-z0-9])"
+        for m in re.finditer(pattern, text, re.IGNORECASE):
+            add("booking-reference", m.group(0))
     return hits
 
 
-class _VisibleText(HTMLParser):
-    """Collect what a reader can see or follow: text, labels and link or resource targets."""
+PRIVATE_KEY = re.compile(r"confirm|reference|booking|pnr|locator|ticket|voucher|record", re.IGNORECASE)
 
+
+def private_values_of(raw) -> list[str]:
+    """Values under reference-like keys anywhere in the input (spaces and hyphens removed)."""
+    found: set[str] = set()
+
+    def walk(node, key=None):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, k)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, key)
+        elif key and PRIVATE_KEY.search(str(key)) and isinstance(node, (str, int)) and not isinstance(node, bool):
+            value = re.sub(r"[\s-]", "", str(node))
+            if 4 <= len(value) <= 40 and value.isalnum():
+                found.add(value.upper())
+
+    walk(raw)
+    return sorted(found)
+
+
+class _VisibleText(HTMLParser):
+    """Collect what a reader can see or follow: text, labels and link or resource targets.
+
+    Text inside one block element is joined without separators, so inline markup such as
+    ``QX<b>7Y2Z</b>`` can't split a value; blocks and attribute values are kept apart.
+    """
+
+    BLOCK_TAGS = {
+        "address", "article", "aside", "blockquote", "body", "br", "dd", "div", "dl", "dt", "figcaption",
+        "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header", "hr", "html", "li",
+        "main", "nav", "ol", "p", "pre", "section", "svg", "table", "td", "text", "th", "title", "tr", "ul",
+    }
     # Purely structural SVG and layout attributes; every other attribute value is scanned.
     SKIP_ATTRS = {
         "class", "style", "d", "viewbox", "cx", "cy", "r", "x", "y", "x1", "y1", "x2", "y2", "width",
@@ -167,11 +208,19 @@ class _VisibleText(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
+        self._block: list[str] = []
         self._skip = 0
+
+    def flush(self) -> None:
+        if self._block:
+            self.parts.append("".join(self._block))
+            self._block = []
 
     def handle_starttag(self, tag, attrs):
         if tag in ("style", "script"):
             self._skip += 1
+        if tag in self.BLOCK_TAGS:
+            self.flush()
         is_csp = any(n == "http-equiv" and (v or "").lower() == "content-security-policy" for n, v in attrs)
         for name, value in attrs:
             name = name.lower()
@@ -184,15 +233,19 @@ class _VisibleText(HTMLParser):
     def handle_endtag(self, tag):
         if tag in ("style", "script") and self._skip:
             self._skip -= 1
+        if tag in self.BLOCK_TAGS:
+            self.flush()
 
     def handle_data(self, data):
         if not self._skip:
-            self.parts.append(data)
+            self._block.append(data)
 
 
 def html_visible_text(html: str) -> str:
     parser = _VisibleText()
     parser.feed(html)
+    parser.close()
+    parser.flush()
     return "\n".join(p for p in parser.parts if p.strip())
 
 
@@ -338,7 +391,7 @@ def sanitize(raw: dict, opts: argparse.Namespace) -> dict:
     if not isinstance(days_in, list):
         raise InputError('input needs a "days" list')
 
-    excluded = {name.strip().lower() for name in (opts.exclude_place or [])}
+    excluded = {n.lower() for name in (opts.exclude_place or []) if (n := clean(name, 60))}
     lodging = sorted({
         n for d in days_in
         if isinstance(d, dict) and isinstance(d.get("stay"), dict)
@@ -746,13 +799,15 @@ def _ics_escape(text: str) -> str:
 
 
 def _fold(line: str) -> str:
-    data, out = line.encode("utf-8"), []
-    while len(data) > 75:
-        cut = 75 if not out else 74
+    """Fold to 75 octets per physical line; continuation lines start with a space, so carry 74."""
+    data, out, limit = line.encode("utf-8"), [], 75
+    while len(data) > limit:
+        cut = limit
         while cut and (data[cut] & 0xC0) == 0x80:
             cut -= 1
         out.append(data[:cut].decode("utf-8"))
         data = data[cut:]
+        limit = 74
     out.append(data.decode("utf-8"))
     return "\r\n ".join(out)
 
@@ -855,16 +910,18 @@ def write_text(path: Path, text: str, newline: str = "\n") -> None:
         fh.write(text)
 
 
-def do_sanitize(args) -> tuple[int, dict | None]:
-    family = sanitize(load_json(args.input), args)
-    hits = find_leaks(json_text(family), family["allow_tokens"], family["allow_flight_numbers"])
+def do_sanitize(args) -> tuple[int, dict | None, list[str]]:
+    raw = load_json(args.input)
+    family = sanitize(raw, args)
+    private = private_values_of(raw)
+    hits = find_leaks(json_text(family), family["allow_tokens"], family["allow_flight_numbers"], private)
     if hits:
-        return report_leaks("family.json", hits), None
-    return EXIT_OK, family
+        return report_leaks("family.json", hits), None, private
+    return EXIT_OK, family, private
 
 
 def cmd_sanitize(args) -> int:
-    code, family = do_sanitize(args)
+    code, family, _ = do_sanitize(args)
     if family is not None:
         write_text(args.output, json.dumps(family, ensure_ascii=False, indent=2) + "\n")
         print(f"Wrote {args.output}", file=sys.stderr)
@@ -936,19 +993,31 @@ def cmd_pdf(args) -> int:
 
 
 def cmd_build(args) -> int:
-    code, family = do_sanitize(args)
+    code, family, private = do_sanitize(args)
     if family is None:
         return code
+    # Render and scan every requested text output first; write nothing unless all are clean.
+    rules = policy(family)
+    outputs = {"family.json": (json.dumps(family, ensure_ascii=False, indent=2) + "\n", "\n")}
+    html = render_html(family, args.page_per_day)
+    hits = find_leaks(html_visible_text(html), **rules, private_values=private)
+    if hits:
+        return report_leaks("family.html", hits)
+    outputs["family.html"] = (html, "\n")
+    if args.ics:
+        ics = render_ics(family)
+        hits = find_leaks(ics_text(ics), **rules, private_values=private)
+        if hits:
+            return report_leaks("family.ics", hits)
+        outputs["family.ics"] = (ics, "")
     out = args.out_dir
-    write_text(out / "family.json", json.dumps(family, ensure_ascii=False, indent=2) + "\n")
-    code = safe_render(family, out / "family.html", args.page_per_day, [])
-    if code == EXIT_OK and args.ics:
-        code = safe_ics(family, out / "family.ics", [])
-    if code == EXIT_OK and args.pdf:
-        rules = policy(family)
-        code = safe_pdf(out / "family.html", out / "family.pdf", args.browser,
+    for name, (text, newline) in outputs.items():
+        write_text(out / name, text, newline=newline)
+        print(f"Wrote {out / name}", file=sys.stderr)
+    if args.pdf:
+        return safe_pdf(out / "family.html", out / "family.pdf", args.browser,
                         rules["allow_tokens"], rules["allow_flight_numbers"])
-    return code
+    return EXIT_OK
 
 
 def sanitize_options(parser: argparse.ArgumentParser) -> None:

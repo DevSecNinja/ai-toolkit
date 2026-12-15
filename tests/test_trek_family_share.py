@@ -86,6 +86,24 @@ class ScannerTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIn("booking-code", self.rules(text))
 
+    def test_postcodes_beyond_dutch_ones(self):
+        for text in ("Lisboa 1100-048", "07026 Olbia", "1012 AB Amsterdam"):
+            with self.subTest(text=text):
+                self.assertIn("postcode", self.rules(text))
+
+    def test_known_booking_references_are_caught_even_when_alphabetic(self):
+        hits = fs.find_leaks("Arrival abc-def today", private_values=["ABCDEF"])
+        self.assertEqual([h["rule"] for h in hits], ["booking-reference"])
+        self.assertEqual(fs.find_leaks("Arrival ABCDEFG", private_values=["ABCDEF"]), [])
+        self.assertEqual(fs.private_values_of({"trip": {"confirmation": "ABC DEF"}, "days": [
+            {"transports": [{"booking_reference": "XYZQWE", "number": "EX 1234"}]}]}), ["ABCDEF", "XYZQWE"])
+
+    def test_inline_markup_cannot_split_a_value(self):
+        text = fs.html_visible_text("<p>QX<b>7Y2Z</b></p><p>Lisbon</p>")
+        self.assertIn("QX7Y2Z", text)
+        self.assertIn("booking-code", self.rules(text))
+        self.assertNotIn("QX7Y2ZLisbon", text)
+
     def test_scan_reads_links_contacts_and_numbers_in_every_format(self):
         cases = {
             "page.html": '<p>Hi</p><a href="mailto:person@example.org">Contact</a><img src="https://x.test/c?id=1">',
@@ -147,6 +165,18 @@ class SanitizeTests(unittest.TestCase):
         code, family, _ = self.build("--exclude-place", "praça do comércio", "--max-places-per-day", "1")
         places = [i["name"] for d in family["days"] for i in d["items"] if i["kind"] == "place"]
         self.assertEqual(places, ["Torre de Belém", "Ribeira"])
+        code, family, _ = self.build("--exclude-place", "  Praça   do  Comércio ")
+        places = [i["name"] for d in family["days"] for i in d["items"] if i["kind"] == "place"]
+        self.assertNotIn("Praça do Comércio", places)
+
+    def test_alphabetic_reference_from_the_input_blocks_the_output(self):
+        data = fixture()
+        data["days"][2]["transports"][0]["confirmation"] = "ABCDEF"
+        data["days"][2]["title"] = "Train ABCDEF to Porto"
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 2)
+        self.assertIsNone(family)
+        self.assertIn("booking-reference", err)
 
     def test_stay_names_never_appear_anywhere(self):
         data = fixture()
@@ -256,6 +286,25 @@ class RenderTests(unittest.TestCase):
             self.assertNotIn(secret, fs.ics_text(ics))
         code, out, _ = run("scan", self.dir / "family.ics")
         self.assertEqual(code, 0, out)
+
+    def test_ics_folding_keeps_every_physical_line_within_75_octets(self):
+        for line in ("X" * 150, "X" * 149, "é" * 120, "DESCRIPTION:" + "ab✈" * 60):
+            with self.subTest(length=len(line.encode())):
+                folded = fs._fold(line)
+                self.assertTrue(all(len(part.encode()) <= 75 for part in folded.split("\r\n")))
+                self.assertEqual(folded.replace("\r\n ", ""), line)
+
+    def test_build_writes_nothing_when_a_later_output_is_blocked(self):
+        data = fixture()
+        for day in data["days"]:
+            if day.get("stay"):
+                day["stay"]["city"], day["stay"]["country"] = "Street", None
+        with tempfile.TemporaryDirectory() as tmp:
+            src = write_input(tmp, data)
+            out = Path(tmp) / "out"
+            code, _, err = run("build", src, "--out-dir", out, "--ics", "--today", TODAY)
+            self.assertEqual(code, 2, err)
+            self.assertFalse(out.exists() and any(out.iterdir()))
 
     def test_scan_cli_reports_findings_as_json(self):
         leak = self.dir / "note.txt"
