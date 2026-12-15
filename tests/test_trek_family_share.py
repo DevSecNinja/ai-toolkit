@@ -106,6 +106,18 @@ class ScannerTests(unittest.TestCase):
                              private_values=["EX1234"])
         self.assertEqual([h["rule"] for h in hits], ["booking-reference"])
 
+    def test_prefix_currency_codes_css_text_and_short_references(self):
+        self.assertIn("currency", self.rules("Dinner CAD 250"))
+        self.assertIn("currency", self.rules("Taxi NOK 300"))
+        html = ("<html><head><style>p::after { content: 'QX7Y2Z'; }</style></head>"
+                "<body><p>Lisbon</p><p style=\"--x:1; content: 'Seat 14A'\">x</p></body></html>")
+        rules = {h["rule"] for h in fs.find_leaks(fs.html_visible_text(html))}
+        self.assertTrue({"booking-code", "seat"} <= rules, rules)
+        self.assertEqual(fs.private_values_of({"stay": {"confirmation": "ABC"}, "t": {"pnr": "AB/CD"}}),
+                         ["AB/CD", "ABC"])
+        hits = fs.find_leaks("Arrival abc, then ab/cd", private_values=["ABC", "AB/CD"])
+        self.assertEqual(sorted(h["match"] for h in hits), ["ab/cd", "abc"])
+
     def test_known_booking_references_are_caught_even_when_alphabetic(self):
         hits = fs.find_leaks("Arrival abc-def today", private_values=["ABCDEF"])
         self.assertEqual([h["rule"] for h in hits], ["booking-reference"])
@@ -222,6 +234,16 @@ class SanitizeTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(family["days"][1]["title"], "Dinner at the our stay")
         self.assertEqual([i["name"] for i in family["days"][1]["items"]], ["Dinner Cruise"])
+
+    def test_stay_names_are_redacted_from_carrier_and_category(self):
+        data = fixture()
+        data["days"][2]["transports"][0]["carrier"] = "Casa Exemplo Lisboa"
+        data["days"][1]["places"][0]["category"] = "casa exemplo lisboa"
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("exemplo", json.dumps(family, ensure_ascii=False).lower())
+        self.assertEqual(family["days"][2]["items"][0]["carrier"], "our stay")
+        self.assertEqual(family["days"][1]["items"][0]["category"], "our stay")
 
     def test_leak_in_an_allowed_field_blocks_the_output(self):
         data = fixture()
@@ -449,6 +471,21 @@ class PdfTests(unittest.TestCase):
                 code, _, err = run("pdf", html, "-o", pdf, "--browser", browser)
             self.assertEqual(code, 3, err)
             self.assertEqual(pdf.read_bytes(), b"%PDF-old\n")
+
+    def test_an_unwritable_output_folder_is_a_tool_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            html = tmp / "family.html"
+            html.write_text("<p>Lisbon</p>", encoding="utf-8")
+            browser = tmp / "msedge.exe"
+            browser.write_text("", encoding="utf-8")
+            blocker = tmp / "not-a-folder"
+            blocker.write_text("", encoding="utf-8")
+            with patch.object(fs.subprocess, "run") as mocked:
+                code, _, err = run("pdf", html, "-o", blocker / "family.pdf", "--browser", browser)
+            self.assertEqual(code, 3, err)
+            self.assertIn("PDF printing failed", err)
+            mocked.assert_not_called()
 
     def test_build_prints_the_pdf_after_rendering(self):
         with tempfile.TemporaryDirectory() as tmp:

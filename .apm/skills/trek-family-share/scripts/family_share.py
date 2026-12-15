@@ -106,7 +106,7 @@ EMAIL = _rx(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 PHONE = _rx(r"(?<![\w])\+?\d[\d ()./-]{6,}\d(?![\w])")
 CURRENCY = _rx(
     r"([€$£¥₹]\s?\d)|(\d[\d.,]*\s?[€$£¥₹])|(\d[\d.,]*\s?(eur|euro|euros|usd|gbp|chf|jpy|dkk|sek|nok|aud|cad)\b)|"
-    r"\b(eur|usd|gbp|chf|jpy)\s?\d",
+    r"\b(eur|euro|euros|usd|gbp|chf|jpy|dkk|sek|nok|aud|cad)\s?\d",
     re.IGNORECASE,
 )
 CODE = _rx(r"\b(?=[A-Z0-9]{5,12}\b)(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,12}\b", re.IGNORECASE)
@@ -184,11 +184,19 @@ def private_values_of(raw) -> list[str]:
                 walk(v, key)
         elif key and PRIVATE_KEY.search(str(key)) and isinstance(node, (str, int)) and not isinstance(node, bool):
             value = re.sub(r"[\s-]", "", str(node))
-            if 4 <= len(value) <= 40 and value.isalnum():
+            if 3 <= len(value) <= 40 and any(ch.isalnum() for ch in value):
                 found.add(value.upper())
 
     walk(raw)
     return sorted(found)
+
+
+CSS_CONTENT = re.compile(r"content\s*:\s*([^;}]+)", re.IGNORECASE)
+
+
+def css_generated_text(css: str) -> list[str]:
+    """Values of CSS content declarations, which a browser shows and prints like page text."""
+    return [m.group(1).strip() for m in CSS_CONTENT.finditer(css)]
 
 
 class _VisibleText(HTMLParser):
@@ -214,6 +222,7 @@ class _VisibleText(HTMLParser):
         self.parts: list[str] = []
         self._block: list[str] = []
         self._skip = 0
+        self._style = 0
 
     def flush(self) -> None:
         if self._block:
@@ -223,11 +232,15 @@ class _VisibleText(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag in ("style", "script"):
             self._skip += 1
+        if tag == "style":
+            self._style += 1
         if tag in self.BLOCK_TAGS:
             self.flush()
         is_csp = any(n == "http-equiv" and (v or "").lower() == "content-security-policy" for n, v in attrs)
         for name, value in attrs:
             name = name.lower()
+            if name == "style" and value:
+                self.parts.extend(css_generated_text(value))
             if not value or name in self.SKIP_ATTRS or name.startswith("xmlns"):
                 continue
             if name == "content" and is_csp:
@@ -237,11 +250,15 @@ class _VisibleText(HTMLParser):
     def handle_endtag(self, tag):
         if tag in ("style", "script") and self._skip:
             self._skip -= 1
+        if tag == "style" and self._style:
+            self._style -= 1
         if tag in self.BLOCK_TAGS:
             self.flush()
 
     def handle_data(self, data):
-        if not self._skip:
+        if self._style:
+            self.parts.extend(css_generated_text(data))
+        elif not self._skip:
             self._block.append(data)
 
 
@@ -477,7 +494,7 @@ def sanitize(raw: dict, opts: argparse.Namespace) -> dict:
                 arrive = iso_date(t["arrive_date"], f"days[{index}].transports.arrive_date")
                 item["arrive_date"] = arrive if arrive != day_date else None
             if not opts.no_carrier:
-                item["carrier"] = clean(t.get("carrier"), 40)
+                item["carrier"] = redact(clean(t.get("carrier"), 40), 40)
             if mode == "flight" and opts.include_flight_numbers:
                 item["number"] = norm_flight_number(t.get("number"))
                 if item["number"]:
@@ -499,7 +516,7 @@ def sanitize(raw: dict, opts: argparse.Namespace) -> dict:
                 if not isinstance(p, dict) or kept >= opts.max_places_per_day:
                     continue
                 name = clean(p.get("name"), 60)
-                category = clean(p.get("category"), 30)
+                category = redact(clean(p.get("category"), 30), 30)
                 if not name or name.lower() in excluded:
                     continue
                 if any(pattern.search(name) or name.lower() == (clean(n, 60) or "").lower()
@@ -981,24 +998,31 @@ def safe_pdf(html_path: Path, pdf_path: Path, browser_arg: str | None, tokens, a
         print("No Edge or Chrome found; pass --browser PATH, or open the HTML and print it to PDF.", file=sys.stderr)
         return EXIT_TOOL
     # Print to a fresh file next to the target and replace the target only when it holds a new PDF.
-    pdf_path.parent.mkdir(parents=True, exist_ok=True)
-    fd, name = tempfile.mkstemp(prefix=f".{pdf_path.stem}-", suffix=".pdf", dir=pdf_path.parent)
-    os.close(fd)
-    fresh = Path(name)
-    fresh.unlink()
+    fresh: Path | None = None
+    code = EXIT_OK
     try:
+        pdf_path.parent.mkdir(parents=True, exist_ok=True)
+        fd, name = tempfile.mkstemp(prefix=f".{pdf_path.stem}-", suffix=".pdf", dir=pdf_path.parent)
+        os.close(fd)
+        fresh = Path(name)
+        fresh.unlink()
         print_pdf(html_path, fresh, browser)
         if not fresh.is_file() or fresh.read_bytes()[:5] != b"%PDF-":
             print("PDF printing produced no PDF.", file=sys.stderr)
-            return EXIT_TOOL
-        os.replace(fresh, pdf_path)
+            code = EXIT_TOOL
+        else:
+            os.replace(fresh, pdf_path)
     except (subprocess.SubprocessError, OSError) as exc:
         print(f"PDF printing failed: {exc}", file=sys.stderr)
-        return EXIT_TOOL
-    finally:
-        fresh.unlink(missing_ok=True)
-    print(f"Wrote {pdf_path}", file=sys.stderr)
-    return EXIT_OK
+        code = EXIT_TOOL
+    if fresh is not None:
+        try:
+            fresh.unlink(missing_ok=True)
+        except OSError as exc:
+            print(f"Could not remove the temporary file {fresh}: {exc}", file=sys.stderr)
+    if code == EXIT_OK:
+        print(f"Wrote {pdf_path}", file=sys.stderr)
+    return code
 
 
 def cmd_render(args) -> int:
