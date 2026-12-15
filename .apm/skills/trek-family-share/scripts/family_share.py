@@ -129,11 +129,13 @@ PRECISE_COORD = _rx(r"-?\d{1,3}\.\d{3,}")
 
 
 def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
-               private_values=()) -> list[dict]:
+               private_values=(), source_flights=()) -> list[dict]:
     """Return every suspicious match in text as a dict with a rule and a match.
 
     private_values are booking references read from the input (see private_values_of); they
     are matched as whole words in any case, which also catches purely alphabetic references.
+    source_flights are the flight numbers of the input; while flight numbers are excluded they
+    are matched in any case, so a lowercase copy in a title is caught too.
     """
     allowed = {t.upper().replace(" ", "") for t in allow_tokens if t}
     hits: list[dict] = []
@@ -161,11 +163,36 @@ def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
     if not allow_flight_numbers:
         for m in FLIGHT_NUMBER.finditer(text):
             add("flight-number", m.group(0))
+        for value in source_flights:
+            for m in re.finditer(_loose(value), text, re.IGNORECASE):
+                add("flight-number", m.group(0))
     for value in private_values:
-        pattern = r"(?<![A-Za-z0-9])" + r"[\s-]?".join(map(re.escape, value)) + r"(?![A-Za-z0-9])"
-        for m in re.finditer(pattern, text, re.IGNORECASE):
+        for m in re.finditer(_loose(value), text, re.IGNORECASE):
             add("booking-reference", m.group(0))
     return hits
+
+
+def _loose(value: str) -> str:
+    """Whole-word pattern for a value that tolerates a space or hyphen between its characters."""
+    return r"(?<![A-Za-z0-9])" + r"[\s-]?".join(map(re.escape, value)) + r"(?![A-Za-z0-9])"
+
+
+def flight_numbers_of(raw) -> list[str]:
+    """Flight numbers of the input transports, without spaces."""
+    found: set[str] = set()
+    days = raw.get("days") if isinstance(raw, dict) else None
+    for day in days if isinstance(days, list) else []:
+        for t in (day.get("transports") or []) if isinstance(day, dict) else []:
+            if isinstance(t, dict) and isinstance(t.get("number"), str):
+                value = re.sub(r"[\s-]", "", t["number"]).upper()
+                if 3 <= len(value) <= 10 and value.isalnum():
+                    found.add(value)
+    return sorted(found)
+
+
+def input_checks(raw) -> dict:
+    """Values from the original input that must never reach a shared file."""
+    return {"private_values": private_values_of(raw), "source_flights": flight_numbers_of(raw)}
 
 
 PRIVATE_KEY = re.compile(r"confirm|reference|booking|pnr|locator|ticket|voucher|record", re.IGNORECASE)
@@ -494,7 +521,7 @@ def sanitize(raw: dict, opts: argparse.Namespace) -> dict:
                 arrive = iso_date(t["arrive_date"], f"days[{index}].transports.arrive_date")
                 item["arrive_date"] = arrive if arrive != day_date else None
             if not opts.no_carrier:
-                item["carrier"] = redact(clean(t.get("carrier"), 40), 40)
+                item["carrier"] = redact(clean(t.get("carrier"), 200), 40)
             if mode == "flight" and opts.include_flight_numbers:
                 item["number"] = norm_flight_number(t.get("number"))
                 if item["number"]:
@@ -515,11 +542,13 @@ def sanitize(raw: dict, opts: argparse.Namespace) -> dict:
             for p in places or []:
                 if not isinstance(p, dict) or kept >= opts.max_places_per_day:
                     continue
-                name = clean(p.get("name"), 60)
-                category = redact(clean(p.get("category"), 30), 30)
+                full_name = clean(p.get("name"), 200)
+                name = clean(full_name, 60)
+                category = redact(clean(p.get("category"), 200), 30)
                 if not name or name.lower() in excluded:
                     continue
-                if any(pattern.search(name) or name.lower() == (clean(n, 60) or "").lower()
+                # Check the full name, so a long hotel name cannot slip through as a truncated prefix.
+                if any(pattern.search(full_name) or full_name.lower() == n.lower()
                        for pattern, n in zip(lodging_rx, lodging)):
                     continue
                 if name.lower() in PRIVATE_PLACE_NAMES or is_lodging(category):
@@ -950,14 +979,14 @@ def write_text(path: Path, text: str, newline: str = "\n") -> None:
         fh.write(text)
 
 
-def do_sanitize(args) -> tuple[int, dict | None, list[str]]:
+def do_sanitize(args) -> tuple[int, dict | None, dict]:
     raw = load_json(args.input)
     family = sanitize(raw, args)
-    private = private_values_of(raw)
-    hits = find_leaks(json_text(family), family["allow_tokens"], family["allow_flight_numbers"], private)
+    checks = input_checks(raw)
+    hits = find_leaks(json_text(family), family["allow_tokens"], family["allow_flight_numbers"], **checks)
     if hits:
-        return report_leaks("family.json", hits), None, private
-    return EXIT_OK, family, private
+        return report_leaks("family.json", hits), None, checks
+    return EXIT_OK, family, checks
 
 
 def cmd_sanitize(args) -> int:
@@ -989,8 +1018,9 @@ def safe_ics(family: dict, out: Path, extra_tokens) -> int:
 
 
 def safe_pdf(html_path: Path, pdf_path: Path, browser_arg: str | None, tokens, allow_flights: bool,
-             private=()) -> int:
-    hits = find_leaks(html_visible_text(html_path.read_text(encoding="utf-8")), tokens, allow_flights, private)
+             checks=None) -> int:
+    hits = find_leaks(html_visible_text(html_path.read_text(encoding="utf-8")), tokens, allow_flights,
+                      **(checks or {}))
     if hits:
         return report_leaks(html_path.name, hits)
     browser = find_browser(browser_arg)
@@ -1033,9 +1063,9 @@ def cmd_ics(args) -> int:
     return safe_ics(load_family(args.family), args.output, args.allow_token)
 
 
-def private_from(path: Path | None) -> list[str]:
-    """Booking references of the original local input, for checking edited files."""
-    return private_values_of(load_json(path)) if path else []
+def checks_from(path: Path | None) -> dict:
+    """Booking references and flight numbers of the original local input, for checking edited files."""
+    return input_checks(load_json(path)) if path else {}
 
 
 def cmd_scan(args) -> int:
@@ -1047,7 +1077,7 @@ def cmd_scan(args) -> int:
     except (FileNotFoundError, UnicodeDecodeError) as exc:
         raise InputError(f"cannot read {args.file}: {exc}") from exc
     hits = find_leaks(text_for_scan(args.file, content), args.allow_token or [], args.allow_flight_numbers,
-                      private_from(args.input))
+                      **checks_from(args.input))
     print(json.dumps({"file": str(args.file), "clean": not hits, "findings": hits}, ensure_ascii=False, indent=2))
     return EXIT_LEAK if hits else EXIT_OK
 
@@ -1056,24 +1086,24 @@ def cmd_pdf(args) -> int:
     if not args.html.is_file():
         raise InputError(f"{args.html} does not exist")
     return safe_pdf(args.html, args.output, args.browser, args.allow_token or [], args.allow_flight_numbers,
-                    private_from(args.input))
+                    checks_from(args.input))
 
 
 def cmd_build(args) -> int:
-    code, family, private = do_sanitize(args)
+    code, family, checks = do_sanitize(args)
     if family is None:
         return code
     # Render and scan every requested text output first; write nothing unless all are clean.
     rules = policy(family)
     outputs = {"family.json": (json.dumps(family, ensure_ascii=False, indent=2) + "\n", "\n")}
     html = render_html(family, args.page_per_day)
-    hits = find_leaks(html_visible_text(html), **rules, private_values=private)
+    hits = find_leaks(html_visible_text(html), **rules, **checks)
     if hits:
         return report_leaks("family.html", hits)
     outputs["family.html"] = (html, "\n")
     if args.ics:
         ics = render_ics(family)
-        hits = find_leaks(ics_text(ics), **rules, private_values=private)
+        hits = find_leaks(ics_text(ics), **rules, **checks)
         if hits:
             return report_leaks("family.ics", hits)
         outputs["family.ics"] = (ics, "")
@@ -1083,7 +1113,7 @@ def cmd_build(args) -> int:
         print(f"Wrote {out / name}", file=sys.stderr)
     if args.pdf:
         return safe_pdf(out / "family.html", out / "family.pdf", args.browser,
-                        rules["allow_tokens"], rules["allow_flight_numbers"], private)
+                        rules["allow_tokens"], rules["allow_flight_numbers"], checks)
     return EXIT_OK
 
 

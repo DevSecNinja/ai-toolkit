@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -244,6 +245,39 @@ class SanitizeTests(unittest.TestCase):
         self.assertNotIn("exemplo", json.dumps(family, ensure_ascii=False).lower())
         self.assertEqual(family["days"][2]["items"][0]["carrier"], "our stay")
         self.assertEqual(family["days"][1]["items"][0]["category"], "our stay")
+
+    def test_long_stay_names_are_redacted_before_truncation(self):
+        long_name = "Casa Exemplo Lisboa Riverside Boutique Apartments and Rooftop Suites"
+        data = fixture()
+        data["days"][0]["stay"]["name"] = long_name
+        data["days"][2]["transports"][0]["carrier"] = long_name
+        data["days"][1]["places"][0]["category"] = long_name
+        data["days"][1]["places"].append({"name": long_name + " rooftop bar", "category": "Bar"})
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 0, err)
+        text = json.dumps(family, ensure_ascii=False).lower()
+        self.assertNotIn("exemplo", text)
+        self.assertNotIn("riverside", text)
+
+    def test_lowercase_source_flight_numbers_are_blocked_when_excluded(self):
+        data = fixture()
+        data["days"][1]["title"] = "Arrival on ex 1235"
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 2)
+        self.assertIn('"flight-number"', err)
+        code, family, err = self.build("--include-flight-numbers", data=data)
+        self.assertEqual(code, 0, err)
+        page = Path(tempfile.mkdtemp()) / "edited.html"
+        try:
+            page.write_text("<p>Arrival on ex 1234</p><p>Za 10 apr</p>", encoding="utf-8")
+            src = write_input(page.parent, fixture())
+            self.assertEqual(run("scan", page)[0], 0)
+            code, out, _ = run("scan", page, "--input", src)
+            self.assertEqual(code, 2)
+            self.assertEqual([f["rule"] for f in json.loads(out)["findings"]], ["flight-number"])
+            self.assertEqual(run("scan", page, "--input", src, "--allow-flight-numbers")[0], 0)
+        finally:
+            shutil.rmtree(page.parent)
 
     def test_leak_in_an_allowed_field_blocks_the_output(self):
         data = fixture()

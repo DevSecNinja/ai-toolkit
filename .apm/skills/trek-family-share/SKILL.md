@@ -122,7 +122,9 @@ at a time.
   coordinates, flight numbers (unless included) and words such as
   "confirmation" or "password". Values under reference-like keys in the input
   (`confirmation`, `booking_reference`, `pnr`, `ticket` and so on) are also
-  blocked wherever they reappear, even when they're letters only.
+  blocked wherever they reappear, even when they're letters only. While flight
+  numbers are excluded, the input's own flight numbers are blocked in any case
+  (`kl 1234` as well as `KL1234`).
 - **3:** no browser was found for the PDF, or printing failed. The HTML is
   still fine and can be printed from a browser.
 
