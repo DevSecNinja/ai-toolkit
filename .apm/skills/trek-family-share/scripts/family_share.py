@@ -116,7 +116,8 @@ STREET = _rx(
     r"\b(via|viale|piazza|corso|street|st\.|road|rd\.|avenue|ave\.|lane|drive|calle|carrer|avenida|"
     r"rua|rue|boulevard|blvd\.?|straat|str\.|weg|laan|plein|gracht|kade|singel|dijk|strasse|"
     r"straße|gasse|platz)\b[^\n;]{0,30}?\b\d{1,4}[a-zA-Z]?\b"
-    r"|\b\d{1,4}[a-zA-Z]?\s+[A-Z][\w'-]+\s+(street|st|road|rd|avenue|ave|lane|drive|dr|boulevard)\b"
+    r"|\b\d{1,4}[a-zA-Z]?\s+(?:[A-Z][\w\x27.-]*\s+){1,4}(street|st|road|rd|avenue|ave|lane|ln|drive|dr|"
+    r"boulevard|blvd|court|ct|place|pl|way|terrace|crescent|square|sq|parkway|pkwy|highway|hwy)\b"
     r"|\b\w+(straat|gracht|weg|laan|plein|kade|singel|dijk|strasse|straße|gasse|platz)\s+\d{1,4}[a-zA-Z]?\b",
     re.IGNORECASE,
 )
@@ -191,7 +192,7 @@ class _VisibleText(HTMLParser):
     """Collect what a reader can see or follow: text, labels and link or resource targets.
 
     Text inside one block element is joined without separators, so inline markup such as
-    ``QX<b>7Y2Z</b>`` can't split a value; blocks and attribute values are kept apart.
+    QX<b>7Y2Z</b> cannot split a value; blocks and attribute values are kept apart.
     """
 
     BLOCK_TAGS = {

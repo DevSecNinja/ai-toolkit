@@ -63,6 +63,8 @@ class ScannerTests(unittest.TestCase):
             "Via Isarco, 5/7": "address",
             "Keizersgracht 123": "address",
             "Hauptstraße 5": "address",
+            "Stay at 123 North Main Street": "address",
+            "10 Downing St": "address",
             "postcode 1012 AB": "postcode",
             "see https://example.org": "url",
             "at 38.722252": "coordinates",
