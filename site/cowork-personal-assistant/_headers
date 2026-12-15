@@ -1,0 +1,16 @@
+# Cloudflare Pages response headers for https://cowork-skills.ravensberg.org.
+# https://developers.cloudflare.com/pages/configuration/headers/
+#
+# The page is one self-contained HTML file: inline CSS, one inline script, no
+# external resources. script-src pins that script by its SHA-256 hash, so any
+# change to the <script> in index.html needs a new hash here;
+# tests/test_site_headers.py fails until they match. Inline style attributes
+# need style-src 'unsafe-inline'. The page uses the clipboard (copy buttons) and
+# fullscreen (Present), so Permissions-Policy allows those for itself only.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-AnCG2fzTRq7Fyda8I9W/pvKDUxo/RBqZjJ8KQB4VVKU='; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), clipboard-write=(self), fullscreen=(self)

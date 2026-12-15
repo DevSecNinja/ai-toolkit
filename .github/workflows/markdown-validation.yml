@@ -26,6 +26,7 @@ on:
       - 'release-please-config.json'
       - '.release-please-manifest.json'
       - '.github/workflows/markdown-validation.yml'
+      - 'site/**'
   pull_request:
     paths:
       - '.apm/prompts/**/*.prompt.md'
@@ -48,6 +49,7 @@ on:
       - 'release-please-config.json'
       - '.release-please-manifest.json'
       - '.github/workflows/markdown-validation.yml'
+      - 'site/**'
 
 permissions:
   contents: read
@@ -123,6 +125,9 @@ jobs:
 
       - name: Test SkillSpector gate and report
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_skillspector*.py' -v
+
+      - name: Check each site/ page's CSP allows its inline scripts
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_site_headers.py' -v
 
   consumer-install:
     name: Check Consumer Install
