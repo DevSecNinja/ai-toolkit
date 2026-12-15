@@ -13,9 +13,9 @@ An organized, reusable toolkit of AI primitives to supercharge your AI coding ha
 
 ## 🌐 Pages
 
-Static pages in [`site/`](site/) are published on GitHub Pages. They aren't part of the APM package.
+Static pages in [`site/`](site/) are published on Cloudflare Pages, each on its own hostname. They aren't part of the APM package. See [site hosting](docs/site-hosting.md).
 
-- **[My Personal Assistant in Copilot Cowork](https://devsecninja.github.io/ai-toolkit/cowork-personal-assistant/)**: a Personal Assistant project in Copilot Cowork (project context, skills, automations) and the prompts to build your own. It's a one-page site that also works as slides: press <kbd>P</kbd> to present. AI-generated. Source: [`site/cowork-personal-assistant/`](site/cowork-personal-assistant/).
+- **[My Personal Assistant in Copilot Cowork](https://cowork-skills.ravensberg.org)**: a Personal Assistant project in Copilot Cowork (project context, skills, automations) and the prompts to build your own. It's a one-page site that also works as slides: press <kbd>P</kbd> to present. AI-generated. Source: [`site/cowork-personal-assistant/`](site/cowork-personal-assistant/).
 
 ## 🤝 Bundled agents & self-consumption
 

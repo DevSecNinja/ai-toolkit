@@ -1,13 +1,20 @@
 ---
 name: Pages
 
-# Publishes the static pages under site/ to GitHub Pages through the central
-# reusable workflow in DevSecNinja/.github, e.g.
-# site/cowork-personal-assistant/index.html is served at
-# https://devsecninja.github.io/ai-toolkit/cowork-personal-assistant/.
-# Only site/ is uploaded, so nothing else in the repo becomes public on Pages.
-# The pages are self-contained HTML: no install, test or build step. Pages must
-# be set to deploy from GitHub Actions (build_type: workflow) in the repo settings.
+# Publishes the static pages under site/ through the central reusable Pages
+# workflow in DevSecNinja/.github. Each page is a self-contained HTML folder:
+# no install, test or build step.
+#
+# - cowork-skills: Cloudflare Pages project for site/cowork-personal-assistant/,
+#   served at the root of https://cowork-skills.ravensberg.org. Same-repository
+#   PRs get a preview on <branch>.cowork-skills.pages.dev with a PR comment.
+#   Only that folder is uploaded, so nothing else in the repo becomes public.
+# - github-pages: the previous home, https://devsecninja.github.io/ai-toolkit/
+#   (uploads site/). It stays up until the custom domain is confirmed; see
+#   docs/site-hosting.md for the cutover and rollback.
+#
+# A future site/<page>/ gets its own job below with its own Cloudflare project
+# and hostname, so pages never share a domain root.
 
 on:
   push:
@@ -16,18 +23,70 @@ on:
     paths:
       - "site/**"
       - ".github/workflows/pages.yml"
+  pull_request:
+    # `closed` lets the central workflow delete the PR's preview deployments.
+    # No `edited`: title/body edits never change the site.
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - closed
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions: {}
 
-# Never cancel a running Pages deploy; a newer push queues behind it.
+# One run per PR or branch. A newer push to a PR cancels its running run,
+# except the `closed` run that cleans up previews. Deploys on main are never
+# cancelled; a newer push queues behind them.
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
 
 jobs:
-  pages:
-    uses: DevSecNinja/.github/.github/workflows/pages.yml@56abff363111ceb649936346e3c971ccfad39e70 # v6.0.0
+  cowork-skills:
+    name: Cloudflare Pages (cowork-skills)
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
+    # GitHub validates every permission the reusable workflow's jobs declare at
+    # startup, so the GitHub Pages grants are needed though that job never runs.
+    permissions:
+      contents: read
+      deployments: write # Record the Cloudflare production and preview deployments.
+      id-token: write # GitHub Pages only; skipped here (github-pages: false).
+      issues: write # Create or update the preview link comment.
+      pages: write # GitHub Pages only; skipped here (github-pages: false).
+      pull-requests: write # Create or update the preview link comment.
+    with:
+      # renovate: datasource=npm depName=wrangler
+      wrangler-version: "4.173.1"
+      # The folder itself is the site root, so / serves the page.
+      artifact-path: site/cowork-personal-assistant
+      # No Node.js: clear the default `npm ci`.
+      install-command: ""
+      github-pages: false
+      cloudflare-project-name: cowork-skills
+      # Production inputs only outside PRs: the central workflow fails a run
+      # that enables them without the Cloudflare secrets, and fork PRs (and PRs
+      # opened before the secrets exist) have none. Previews just skip then.
+      cloudflare-production: ${{ github.event_name != 'pull_request' }}
+      cloudflare-custom-domain: ${{ github.event_name != 'pull_request' && 'cowork-skills.ravensberg.org' || '' }}
+      # Creates the proxied CNAME to cowork-skills.pages.dev when it's absent;
+      # never changes or replaces an existing record (central ADR 0009).
+      cloudflare-manage-dns: ${{ github.event_name != 'pull_request' }}
+      cloudflare-dns-zone: ${{ github.event_name != 'pull_request' && 'ravensberg.org' || '' }}
+      cloudflare-dns-proxied: true
+      cloudflare-preview: true
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  github-pages:
+    name: GitHub Pages (legacy URL)
+    # Only deploys from main; skip the no-op PR runs.
+    if: ${{ github.event_name != 'pull_request' }}
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
     # GitHub validates every permission the reusable workflow's jobs declare at
     # startup, so the Cloudflare-only grants are needed though those jobs never run.
     permissions:

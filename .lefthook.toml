@@ -52,6 +52,10 @@ run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests 
 [pre-commit.commands.skillspector-gate]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_skillspector*.py'"
 
+# Each site/ page's Cloudflare _headers CSP must hash its current inline scripts.
+[pre-commit.commands.site-headers]
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_site_headers.py'"
+
 # Regenerate INDEX.md / README index from the staged tree and stage only the
 # result, so the committed index never drifts from the primitives (the common
 # contributor miss). CI fails a PR with a stale index instead of pushing a
