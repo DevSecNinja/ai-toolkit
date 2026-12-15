@@ -14,9 +14,8 @@
     "github>DevSecNinja/.github//.renovate/semanticCommits.json5",
   ],
   // The org customManagers preset (above) tracks `#vX.Y.Z` tag pins. The
-  // external primitives in apm.yml (github/awesome-copilot agents,
-  // cloudflare/security-audit-skill) are pinned to a commit SHA on the upstream
-  // default branch (no release tags), so they need their own manager: track
+  // external agents and skills in apm.yml are pinned to a commit SHA on the
+  // upstream default branch, so they need their own manager: track
   // main's HEAD as a digest. Any `owner/repo/<subpath>#<40-hex SHA>` entry is
   // picked up; a new dependency on a non-`main` default branch needs its own
   // manager. A merged bump triggers apm-materialize.yml, which regenerates
