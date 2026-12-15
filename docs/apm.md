@@ -78,11 +78,19 @@ in. To opt in separately, copy the corresponding SHA-pinned entries from
   directory, available since v4.1.0, contains the same `SKILL.md` as the root
   without the plugin metadata that caused a second, hash-named deployment in
   [#249](https://github.com/DevSecNinja/ai-toolkit/pull/249). Replace any old
-  `.apm/skills/humanizer` pin rather than installing both. Keep the
-  [writing-style instruction](../.apm/instructions/writing-style.instructions.md)
-  with it: the upstream skill is unmodified. The instruction keeps reviews
-  read-only, requires verified support for additions and preserves facts,
-  caveats and uncertainty even where upstream examples suggest otherwise.
+  `.apm/skills/humanizer` pin rather than installing both.
+
+**Keep the [writing-style instruction](../.apm/instructions/writing-style.instructions.md)
+with Humanizer.** The full toolkit and lean fleet include it. If you select
+individual skills elsewhere, also pin
+`DevSecNinja/ai-toolkit/.apm/instructions/writing-style.instructions.md` at
+the same toolkit revision. A standalone upstream skill lacks our safeguards.
+For Copilot, `.github/instructions/writing-style.instructions.md` applies to
+`**`. Its prose-editing rules take precedence over upstream File mode and
+examples: reviews stay read-only even for a named file, additions require
+verified support, factual omissions need the user's decision, and safety
+caveats and uncertainty stay visible. A local frontmatter override would not
+deliver these rules to consumers.
 
 Review Humanizer bumps against the actual scan. [SkillSpector 2.13.4 reported
 partial inspection](https://github.com/DevSecNinja/ai-toolkit/actions/runs/49570825473)
