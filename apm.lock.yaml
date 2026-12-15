@@ -1,12 +1,12 @@
 lockfile_version: '1'
-generated_at: '2026-12-15T14:37:51.244668+00:00'
+generated_at: '2026-12-15T15:11:14.425743+00:00'
 apm_version: 0.36.1
 dependencies:
 - repo_url: blader/humanizer
   name: humanizer
   host: github.com
-  resolved_commit: a7d8ee075f06e624024beac0d4485b179a5e16ab
-  resolved_ref: a7d8ee075f06e624024beac0d4485b179a5e16ab
+  resolved_commit: 5b35b0f0d205cdfc36fc3f07930ca5ed1751a2e3
+  resolved_ref: 5b35b0f0d205cdfc36fc3f07930ca5ed1751a2e3
   version: unknown
   virtual_path: skills/humanizer
   is_virtual: true
@@ -17,8 +17,8 @@ dependencies:
   - .agents/skills/humanizer/SKILL.md
   deployed_file_hashes:
     .agents/skills/humanizer/LICENSE: sha256:4ac4810254ab36d45419141aeb8e69bf50652cfafe5b2dab947d06d44e5cbf96
-    .agents/skills/humanizer/SKILL.md: sha256:27056f29f711f28d4f397cb2d8df448f96fac1fa52d1cf90da4feee17690ff62
-  content_hash: sha256:9274e2825cbb198d41b595e14c763c65a524d87e3c98177a3d09b3eb44d57bd0
+    .agents/skills/humanizer/SKILL.md: sha256:9638a1607165bcd7728ad06a8472ba338fae2d1216142b6afec59fa8c9bf2481
+  content_hash: sha256:c364a4bbe6035b6c67403e4f547818026c5593a5bb1ef05776636b60acadeee9
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -553,7 +553,7 @@ deployments:
   owners:
   - blader/humanizer/skills/humanizer
   active_owner: blader/humanizer/skills/humanizer
-  content_hash: sha256:27056f29f711f28d4f397cb2d8df448f96fac1fa52d1cf90da4feee17690ff62
+  content_hash: sha256:9638a1607165bcd7728ad06a8472ba338fae2d1216142b6afec59fa8c9bf2481
 - kind: project-relative
   target: copilot
   value: .agents/skills/inbox-triage-pass

@@ -39,7 +39,7 @@ dependencies:
     - >-
       mattpocock/skills/skills/productivity/grilling#4cf254eb8ad1036500595515332f8b3030c25cce
     - >-
-      blader/humanizer/skills/humanizer#a7d8ee075f06e624024beac0d4485b179a5e16ab
+      blader/humanizer/skills/humanizer#5b35b0f0d205cdfc36fc3f07930ca5ed1751a2e3
   mcp:
     - io.github.github/github-mcp-server
     - name: microsoft-learn

@@ -75,14 +75,18 @@ in. To opt in separately, copy the corresponding SHA-pinned entries from
   commit. Both retain `agents/openai.yaml` inside their own skill directory.
 - **Prose editing:** `/humanizer` uses `skills/humanizer` from
   [`blader/humanizer`](https://github.com/blader/humanizer). This dedicated
-  directory in v5 contains the same `SKILL.md` as the root, without the plugin
-  metadata that caused a second, hash-named deployment in
+  directory, available since v4.1.0, contains the same `SKILL.md` as the root
+  without the plugin metadata that caused a second, hash-named deployment in
   [#249](https://github.com/DevSecNinja/ai-toolkit/pull/249). Replace any old
   `.apm/skills/humanizer` pin rather than installing both. Keep the
   [writing-style instruction](../.apm/instructions/writing-style.instructions.md)
   with it: the upstream skill is unmodified. The instruction keeps reviews
   read-only, requires verified support for additions and preserves facts,
   caveats and uncertainty even where upstream examples suggest otherwise.
+
+Review Humanizer bumps against the actual scan. [SkillSpector 2.13.4 reported
+partial inspection](https://github.com/DevSecNinja/ai-toolkit/actions/runs/49570825473)
+for v5.0.0 (`obfuscated_instruction_text`), so the initial APM pin uses v4.1.0.
 
 APM 0.36.1 deploys one folder per skill in [`.agents/skills/`](../.agents/skills/).
 The [consumer check](../tests/check-consumer-install.sh) checks for duplicate
