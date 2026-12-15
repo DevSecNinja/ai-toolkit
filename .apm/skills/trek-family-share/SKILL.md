@@ -130,18 +130,32 @@ at a time.
 or drop the item with `--exclude-place`.
 
 - Use `--allow-token` only for a token the owner has reviewed and confirmed
-  isn't private, such as a place name that looks like a code.
+  isn't private, such as a place name that looks like a code. It never waives
+  a booking reference from the input.
 - Never allow a real booking code, price or phone number.
 
 ## 5. Check and hand over
 
-1. Run `scan` on every file you hand over, including any file you edited:
-   `python3 "$HELPER" scan "$SESSION_DIR/family/family.html"`. It reads the
-   visible text plus link and resource attributes of HTML, every non-structural
-   property of a calendar file, and every string and number of a JSON file.
-2. Open the HTML in a browser preview when one is available and check the map
+1. Run `scan` on every HTML, ICS and JSON file you hand over, including any file
+   you edited. Pass the original input so its booking references are checked
+   too, and the same exceptions the build used: `--allow-flight-numbers` only
+   when the owner asked for flight numbers, and every reviewed `--allow-token`.
+
+   ```sh
+   python3 "$HELPER" scan "$SESSION_DIR/family/family.html" \
+     --input "$SESSION_DIR/input.json"
+   ```
+
+   `scan` reads the visible text plus link and resource attributes of HTML,
+   every non-structural property of a calendar file, and every string and
+   number of a JSON file. It doesn't read PDFs.
+2. **PDFs:** the helper scans the HTML just before printing it, and only then
+   prints. It doesn't scan the PDF itself. If you edited the HTML, print it
+   again with `pdf … --input "$SESSION_DIR/input.json"`. Before handing the
+   PDF over, open it and check every page yourself.
+3. Open the HTML in a browser preview when one is available and check the map
    and the days.
-3. Give the owner the file paths. Say which options were used, and remind them
+4. Give the owner the file paths. Say which options were used, and remind them
    the file is a snapshot: rebuild it if the plan changes.
 
 ## Trek's own options

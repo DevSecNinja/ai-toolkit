@@ -109,7 +109,10 @@ are never read.
 - `days[].date`, `title`, `places`: `get_trip_summary` days and their
   assignments (place name, category, position).
 - `days[].stay`: `list_accommodations`, the place's position, with the city
-  taken from its address. Set it on every night between check-in and check-out.
+  taken from its address, and the stay's `name`. The name is never shown; the
+  helper uses it to drop the hotel from places and redact it from titles. Set
+  it on every night between check-in and check-out, and leave the street
+  address out.
 - `days[].transports`: `list_reservations` with `kinds: ["transport"]`: type,
   endpoints, departure and arrival times. Look up airport positions with
   `get_airport` if needed.

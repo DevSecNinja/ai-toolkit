@@ -105,12 +105,12 @@ KEYWORDS = _rx(
 EMAIL = _rx(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 PHONE = _rx(r"(?<![\w])\+?\d[\d ()./-]{6,}\d(?![\w])")
 CURRENCY = _rx(
-    r"([€$£¥₹]\s?\d)|(\d[\d.,]*\s?(eur|euro|euros|usd|gbp|chf|jpy|dkk|sek|nok|aud|cad)\b)|"
+    r"([€$£¥₹]\s?\d)|(\d[\d.,]*\s?[€$£¥₹])|(\d[\d.,]*\s?(eur|euro|euros|usd|gbp|chf|jpy|dkk|sek|nok|aud|cad)\b)|"
     r"\b(eur|usd|gbp|chf|jpy)\s?\d",
     re.IGNORECASE,
 )
 CODE = _rx(r"\b(?=[A-Z0-9]{5,12}\b)(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,12}\b", re.IGNORECASE)
-FLIGHT_NUMBER = _rx(r"\b(?:[A-Z]{2}|[A-Z]\d|\d[A-Z])\s?\d{2,4}[A-Z]?\b")
+FLIGHT_NUMBER = _rx(r"\b(?:[A-Z]{2}|[A-Z]\d|\d[A-Z])\s?\d{1,4}[A-Z]?\b")
 SEAT = _rx(r"\b(seat|stoel|zitplaats)\s*\d{1,2}\s?[A-K]\b", re.IGNORECASE)
 STREET = _rx(
     r"\b(via|viale|piazza|corso|street|st\.|road|rd\.|avenue|ave\.|lane|drive|calle|carrer|avenida|"
@@ -128,7 +128,7 @@ PRECISE_COORD = _rx(r"-?\d{1,3}\.\d{3,}")
 
 def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
                private_values=()) -> list[dict]:
-    """Return every suspicious match in text as {"rule", "match"}.
+    """Return every suspicious match in text as a dict with a rule and a match.
 
     private_values are booking references read from the input (see private_values_of); they
     are matched as whole words in any case, which also catches purely alphabetic references.
@@ -138,7 +138,8 @@ def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
 
     def add(rule: str, match: str) -> None:
         match = match.strip()
-        if match.upper().replace(" ", "") in allowed:
+        # Known booking references are never waived by --allow-token or included flight numbers.
+        if rule != "booking-reference" and match.upper().replace(" ", "") in allowed:
             return
         item = {"rule": rule, "match": match}
         if item not in hits:
@@ -398,7 +399,8 @@ def sanitize(raw: dict, opts: argparse.Namespace) -> dict:
         if isinstance(d, dict) and isinstance(d.get("stay"), dict)
         and (n := clean(d["stay"].get("name"), 200)) and len(n) >= 3
     }, key=len, reverse=True)
-    lodging_rx = [re.compile(r"\s+".join(map(re.escape, n.split())), re.IGNORECASE) for n in lodging]
+    lodging_rx = [re.compile(r"(?<!\w)" + r"\s+".join(map(re.escape, n.split())) + r"(?!\w)", re.IGNORECASE)
+                  for n in lodging]
 
     def redact(text: str | None, max_len: int) -> str | None:
         """Replace the name of any stay on the trip, so titles never reveal where the owner sleeps."""
@@ -443,10 +445,18 @@ def sanitize(raw: dict, opts: argparse.Namespace) -> dict:
             add_point(clean(stay.get("city"), 40), coord(stay.get("lat"), stay.get("lng")), "stay")
 
         items: list[dict] = []
-        for t in day.get("transports") or []:
+        transports = day.get("transports")
+        if transports is not None and not isinstance(transports, list):
+            raise InputError(f"days[{index}].transports must be a list")
+        for t_index, t in enumerate(transports or []):
             if not isinstance(t, dict):
                 continue
-            mode = t.get("type") if t.get("type") in MODES else "transport_other"
+            where = f"days[{index}].transports[{t_index}]"
+            for side in ("from", "to"):
+                if t.get(side) is not None and not isinstance(t[side], dict):
+                    raise InputError(f"{where}.{side} must be an object or null")
+            kind = t.get("type")
+            mode = kind if isinstance(kind, str) and kind in MODES else "transport_other"
             origin, dest = city_label(t.get("from")), city_label(t.get("to"))
             if not origin and not dest:
                 continue
@@ -456,6 +466,10 @@ def sanitize(raw: dict, opts: argparse.Namespace) -> dict:
                 "arrive_date": None, "depart_utc": opt_utc(t.get("depart_utc")),
                 "arrive_utc": opt_utc(t.get("arrive_utc")), "carrier": None, "number": None,
             }
+            if item["depart_utc"] and item["arrive_utc"] and item["arrive_utc"] <= item["depart_utc"]:
+                print(f"Warning: {where} arrives before it departs in UTC; left out of the calendar file.",
+                      file=sys.stderr)
+                item["depart_utc"] = item["arrive_utc"] = None
             if t.get("arrive_date"):
                 arrive = iso_date(t["arrive_date"], f"days[{index}].transports.arrive_date")
                 item["arrive_date"] = arrive if arrive != day_date else None
@@ -468,14 +482,17 @@ def sanitize(raw: dict, opts: argparse.Namespace) -> dict:
             items.append(item)
             ends = [t.get("from"), t.get("to")]
             spots = [coord(e.get("lat"), e.get("lng")) if isinstance(e, dict) else None for e in ends]
-            for label, spot in zip((clean((e or {}).get("city"), 40) for e in ends), spots):
+            for label, spot in zip((clean(e.get("city"), 40) if isinstance(e, dict) else None for e in ends), spots):
                 add_point(label, spot, "transport")
             if spots[0] and spots[1] and spots[0] != spots[1]:
                 legs.append({"mode": mode, "from": list(spots[0]), "to": list(spots[1])})
 
+        places = day.get("places")
+        if places is not None and not isinstance(places, list):
+            raise InputError(f"days[{index}].places must be a list")
         if not opts.no_places:
             kept = 0
-            for p in day.get("places") or []:
+            for p in places or []:
                 if not isinstance(p, dict) or kept >= opts.max_places_per_day:
                     continue
                 name = clean(p.get("name"), 60)
@@ -560,7 +577,9 @@ def map_view(family: dict, width: int = 800):
             coords += _great_circle(leg["from"], leg["to"], 16)
     if not coords:
         return None
-    lats, lngs = [c[0] for c in coords], [c[1] for c in coords]
+    # Polar points fall outside the drawn latitude range; clamp them so the bounds stay ordered.
+    lats = [max(-80.0, min(80.0, c[0])) for c in coords]
+    lngs = [c[1] for c in coords]
     if max(lngs) - min(lngs) > 180:
         south, north, west, east = -58.0, 78.0, -180.0, 180.0
     else:
@@ -710,7 +729,7 @@ def transport_line(item: dict, t: dict, with_date: str | None = None) -> str:
 
 
 def stays_summary(days: list[dict], t: dict) -> list[tuple[str, str]]:
-    """(city, "26–31 Aug 2026, 5 nights") per run of consecutive nights in one place."""
+    """City and date span, such as 26–31 Aug 2026, 5 nights, per run of consecutive nights in one place."""
     runs: list[list] = []
     for day in days:
         city = day["staying_in"]
@@ -949,22 +968,32 @@ def safe_ics(family: dict, out: Path, extra_tokens) -> int:
     return EXIT_OK
 
 
-def safe_pdf(html_path: Path, pdf_path: Path, browser_arg: str | None, tokens, allow_flights: bool) -> int:
-    hits = find_leaks(html_visible_text(html_path.read_text(encoding="utf-8")), tokens, allow_flights)
+def safe_pdf(html_path: Path, pdf_path: Path, browser_arg: str | None, tokens, allow_flights: bool,
+             private=()) -> int:
+    hits = find_leaks(html_visible_text(html_path.read_text(encoding="utf-8")), tokens, allow_flights, private)
     if hits:
         return report_leaks(html_path.name, hits)
     browser = find_browser(browser_arg)
     if not browser:
         print("No Edge or Chrome found; pass --browser PATH, or open the HTML and print it to PDF.", file=sys.stderr)
         return EXIT_TOOL
+    # Print to a fresh file next to the target and replace the target only when it holds a new PDF.
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=f".{pdf_path.stem}-", suffix=".pdf", dir=pdf_path.parent)
+    os.close(fd)
+    fresh = Path(name)
+    fresh.unlink()
     try:
-        print_pdf(html_path, pdf_path, browser)
+        print_pdf(html_path, fresh, browser)
+        if not fresh.is_file() or fresh.read_bytes()[:5] != b"%PDF-":
+            print("PDF printing produced no PDF.", file=sys.stderr)
+            return EXIT_TOOL
+        os.replace(fresh, pdf_path)
     except (subprocess.SubprocessError, OSError) as exc:
         print(f"PDF printing failed: {exc}", file=sys.stderr)
         return EXIT_TOOL
-    if not pdf_path.is_file() or not pdf_path.read_bytes()[:5] == b"%PDF-":
-        print("PDF printing produced no PDF.", file=sys.stderr)
-        return EXIT_TOOL
+    finally:
+        fresh.unlink(missing_ok=True)
     print(f"Wrote {pdf_path}", file=sys.stderr)
     return EXIT_OK
 
@@ -977,12 +1006,21 @@ def cmd_ics(args) -> int:
     return safe_ics(load_family(args.family), args.output, args.allow_token)
 
 
+def private_from(path: Path | None) -> list[str]:
+    """Booking references of the original local input, for checking edited files."""
+    return private_values_of(load_json(path)) if path else []
+
+
 def cmd_scan(args) -> int:
+    if args.file.suffix.lower() == ".pdf":
+        raise InputError("scan reads HTML, ICS, JSON and text files; scan the HTML the PDF was printed from "
+                         "and open the PDF itself to check it")
     try:
         content = args.file.read_text(encoding="utf-8")
     except (FileNotFoundError, UnicodeDecodeError) as exc:
         raise InputError(f"cannot read {args.file}: {exc}") from exc
-    hits = find_leaks(text_for_scan(args.file, content), args.allow_token or [], args.allow_flight_numbers)
+    hits = find_leaks(text_for_scan(args.file, content), args.allow_token or [], args.allow_flight_numbers,
+                      private_from(args.input))
     print(json.dumps({"file": str(args.file), "clean": not hits, "findings": hits}, ensure_ascii=False, indent=2))
     return EXIT_LEAK if hits else EXIT_OK
 
@@ -990,7 +1028,8 @@ def cmd_scan(args) -> int:
 def cmd_pdf(args) -> int:
     if not args.html.is_file():
         raise InputError(f"{args.html} does not exist")
-    return safe_pdf(args.html, args.output, args.browser, args.allow_token or [], args.allow_flight_numbers)
+    return safe_pdf(args.html, args.output, args.browser, args.allow_token or [], args.allow_flight_numbers,
+                    private_from(args.input))
 
 
 def cmd_build(args) -> int:
@@ -1017,7 +1056,7 @@ def cmd_build(args) -> int:
         print(f"Wrote {out / name}", file=sys.stderr)
     if args.pdf:
         return safe_pdf(out / "family.html", out / "family.pdf", args.browser,
-                        rules["allow_tokens"], rules["allow_flight_numbers"])
+                        rules["allow_tokens"], rules["allow_flight_numbers"], private)
     return EXIT_OK
 
 
@@ -1070,6 +1109,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("scan", help="check an HTML, ICS, JSON or text file for private details")
     p.add_argument("file", type=Path)
+    p.add_argument("--input", type=Path, help="the original input.json, to also block its booking references")
     p.add_argument("--allow-flight-numbers", action="store_true")
     p.add_argument("--allow-token", action="append", metavar="TOKEN")
     p.set_defaults(func=cmd_scan)
@@ -1077,6 +1117,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("pdf", help="print a scanned HTML file to PDF with headless Edge or Chrome")
     p.add_argument("html", type=Path)
     p.add_argument("-o", "--output", type=Path, required=True)
+    p.add_argument("--input", type=Path, help="the original input.json, to also block its booking references")
     p.add_argument("--browser", help="path to msedge, chrome or chromium")
     p.add_argument("--allow-flight-numbers", action="store_true")
     p.add_argument("--allow-token", action="append", metavar="TOKEN")

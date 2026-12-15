@@ -59,8 +59,10 @@ calendar file.
 - It reads the trip once through Trek MCP, or from a `trek-export` snapshot.
 - Its standard-library helper keeps only an allow-list of fields and coarsens
   positions to about 10 km.
-- It scans every output for booking codes, prices, contact details and
-  addresses, and writes nothing when it finds one.
+- It scans the JSON, HTML and calendar file for booking codes, prices, contact
+  details and addresses, and writes nothing when it finds one. For a PDF it
+  scans the HTML just before printing; the PDF itself isn't scanned, so check
+  it before sending.
 - The map uses bundled, public-domain Natural Earth outlines, so the page makes
   no network requests.
 

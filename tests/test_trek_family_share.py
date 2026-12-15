@@ -93,6 +93,17 @@ class ScannerTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIn("postcode", self.rules(text))
 
+    def test_trailing_currency_signs_and_single_digit_flights(self):
+        self.assertIn("currency", self.rules("Dinner 189 €"))
+        self.assertIn("currency", self.rules("Dinner 45,50€"))
+        self.assertIn("flight-number", self.rules("Flight EX 7 to Lisbon"))
+        self.assertEqual(fs.find_leaks("Flight EX 7 to Lisbon", allow_flight_numbers=True), [])
+
+    def test_known_references_cannot_be_waived(self):
+        hits = fs.find_leaks("Arrival EX 1234", allow_tokens=["EX 1234"], allow_flight_numbers=True,
+                             private_values=["EX1234"])
+        self.assertEqual([h["rule"] for h in hits], ["booking-reference"])
+
     def test_known_booking_references_are_caught_even_when_alphabetic(self):
         hits = fs.find_leaks("Arrival abc-def today", private_values=["ABCDEF"])
         self.assertEqual([h["rule"] for h in hits], ["booking-reference"])
@@ -199,28 +210,66 @@ class SanitizeTests(unittest.TestCase):
         last = [i["name"] for i in family["days"][4]["items"] if i["kind"] == "place"]
         self.assertEqual(last, ["Lisboa"])
 
+    def test_short_stay_names_match_whole_words_only(self):
+        data = fixture()
+        data["days"][1]["stay"]["name"] = "Inn"
+        data["days"][1]["title"] = "Dinner at the Inn"
+        data["days"][1]["places"] = [{"name": "Dinner Cruise", "category": "Food"},
+                                     {"name": "Inn rooftop bar", "category": "Bar"}]
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(family["days"][1]["title"], "Dinner at the our stay")
+        self.assertEqual([i["name"] for i in family["days"][1]["items"]], ["Dinner Cruise"])
+
     def test_leak_in_an_allowed_field_blocks_the_output(self):
         data = fixture()
-        data["days"][1]["places"][0]["name"] = "Pick up tickets, code QX7Y2Z"
+        data["days"][1]["places"][0]["name"] = "Pick up tickets, code ZX9Q7W"
         code, family, err = self.build(data=data)
         self.assertEqual(code, 2)
         self.assertIsNone(family)
         self.assertIn("booking-code", err)
-        code, family, err = self.build("--allow-token", "QX7Y2Z", data=data)
+        code, family, err = self.build("--allow-token", "ZX9Q7W", data=data)
         self.assertEqual(code, 0, err)
+        # A reference that is in the input can't be waived.
+        data["days"][1]["places"][0]["name"] = "Pick up tickets, code QX7Y2Z"
+        code, family, err = self.build("--allow-token", "QX7Y2Z", data=data)
+        self.assertEqual(code, 2)
+        self.assertIn("booking-reference", err)
 
     def test_invalid_input_is_an_input_error(self):
+        bad_from = fixture()
+        bad_from["days"][0]["transports"][0]["from"] = "Amsterdam"
+        bad_lists = fixture()
+        bad_lists["days"][1]["places"] = {"name": "Torre"}
         bad = [
             {"schema": "something-else"},
             dict(fixture(), trip={"title": "x", "start_date": "2027-04-10", "end_date": "2027-04-01"}),
             dict(fixture(), days=[{"date": "2027-05-01"}]),
             dict(fixture(), days=[{"date": "2027-04-10"}, {"date": "2027-04-10"}]),
+            bad_from,
+            bad_lists,
+            dict(fixture(), days=[{"date": "2027-04-10", "transports": 5}]),
         ]
         for data in bad:
             with self.subTest(data=str(data)[:60]):
                 code, family, err = self.build(data=data)
                 self.assertEqual(code, 1)
                 self.assertIn("Input error", err)
+
+    def test_odd_but_valid_shapes_do_not_crash(self):
+        data = fixture()
+        data["days"][0]["transports"][0]["type"] = ["flight"]
+        data["days"][0]["transports"][0]["from"] = None
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 0, err)
+        item = family["days"][0]["items"][0]
+        self.assertEqual((item["mode"], item["from"], item["to"]), ("transport_other", None, "Lisbon (LIS)"))
+
+    def test_polar_points_keep_a_valid_map(self):
+        family = {"points": [{"label": "North", "lat": 89.9, "lng": 10.0, "kind": "stay"}], "legs": []}
+        view = fs.map_view(family)
+        self.assertGreater(view["north"], view["south"])
+        self.assertGreater(view["height"], 0)
 
 
 class RenderTests(unittest.TestCase):
@@ -297,16 +346,45 @@ class RenderTests(unittest.TestCase):
                 self.assertEqual(folded.replace("\r\n ", ""), line)
 
     def test_build_writes_nothing_when_a_later_output_is_blocked(self):
+        leaky_calendar = "BEGIN:VCALENDAR\r\nSUMMARY:Seat 14A\r\nEND:VCALENDAR\r\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            src = write_input(tmp, fixture())
+            out = Path(tmp) / "out"
+            with patch.object(fs, "render_ics", return_value=leaky_calendar):
+                code, _, err = run("build", src, "--out-dir", out, "--ics", "--today", TODAY)
+            self.assertEqual(code, 2, err)
+            self.assertIn('"blocked": "family.ics"', err)
+            self.assertFalse(out.exists() and any(out.iterdir()))
+
+    def test_unordered_utc_times_are_left_out_of_the_calendar(self):
         data = fixture()
-        for day in data["days"]:
-            if day.get("stay"):
-                day["stay"]["city"], day["stay"]["country"] = "Street", None
+        flight = data["days"][0]["transports"][0]
+        flight["depart_utc"], flight["arrive_utc"] = "2027-04-10T12:00:00+02:00", "2027-04-10T09:00:00Z"
         with tempfile.TemporaryDirectory() as tmp:
             src = write_input(tmp, data)
             out = Path(tmp) / "out"
             code, _, err = run("build", src, "--out-dir", out, "--ics", "--today", TODAY)
-            self.assertEqual(code, 2, err)
-            self.assertFalse(out.exists() and any(out.iterdir()))
+            self.assertEqual(code, 0, err)
+            self.assertIn("arrives before it departs", err)
+            ics = (out / "family.ics").read_text(encoding="utf-8")
+            self.assertEqual(ics.count("BEGIN:VEVENT"), 2)
+            self.assertNotIn("20270410T100000Z", ics)
+
+    def test_scan_uses_the_original_input_and_refuses_pdfs(self):
+        data = fixture()
+        data["days"][0]["stay"]["confirmation"] = "ABCDEF"
+        src = write_input(self.dir, data)
+        page = self.dir / "edited.html"
+        page.write_text("<p>Arrival ABCDEF</p>", encoding="utf-8")
+        self.assertEqual(run("scan", page)[0], 0)
+        code, out, _ = run("scan", page, "--input", src, "--allow-token", "ABCDEF")
+        self.assertEqual(code, 2)
+        self.assertEqual([f["rule"] for f in json.loads(out)["findings"]], ["booking-reference"])
+        pdf = self.dir / "family.pdf"
+        pdf.write_bytes(b"%PDF-1.7\n\xff\xfe")
+        code, _, err = run("scan", pdf)
+        self.assertEqual(code, 1)
+        self.assertIn("scan the HTML", err)
 
     def test_scan_cli_reports_findings_as_json(self):
         leak = self.dir / "note.txt"
@@ -332,15 +410,32 @@ class PdfTests(unittest.TestCase):
                 self.assertNotIn("shell", kwargs)
                 self.assertEqual(cmd[0], str(browser))
                 self.assertIn("--headless=new", cmd)
-                self.assertTrue(any(a.startswith("--print-to-pdf=") for a in cmd))
+                target = next(a.split("=", 1)[1] for a in cmd if a.startswith("--print-to-pdf="))
+                self.assertNotEqual(Path(target), pdf.resolve())
                 self.assertTrue(cmd[-1].startswith("file:"))
-                pdf.write_bytes(b"%PDF-1.7\n")
+                Path(target).write_bytes(b"%PDF-1.7\n")
                 return subprocess.CompletedProcess(cmd, 0)
 
             with patch.object(fs.subprocess, "run", side_effect=fake_run) as mocked:
                 code, _, err = run("pdf", html, "-o", pdf, "--browser", browser)
             self.assertEqual(code, 0, err)
             mocked.assert_called_once()
+            self.assertEqual(pdf.read_bytes(), b"%PDF-1.7\n")
+            self.assertEqual(sorted(p.name for p in tmp.iterdir()), ["family.html", "family.pdf", "msedge.exe"])
+
+    def test_a_print_that_writes_nothing_keeps_the_old_pdf_and_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            html = tmp / "family.html"
+            html.write_text("<p>Lisbon</p>", encoding="utf-8")
+            browser = tmp / "msedge.exe"
+            browser.write_text("", encoding="utf-8")
+            pdf = tmp / "family.pdf"
+            pdf.write_bytes(b"%PDF-old\n")
+            with patch.object(fs.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)):
+                code, _, err = run("pdf", html, "-o", pdf, "--browser", browser)
+            self.assertEqual(code, 3, err)
+            self.assertEqual(pdf.read_bytes(), b"%PDF-old\n")
 
     def test_build_prints_the_pdf_after_rendering(self):
         with tempfile.TemporaryDirectory() as tmp:
