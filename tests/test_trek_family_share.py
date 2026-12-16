@@ -144,8 +144,8 @@ class ScannerTests(unittest.TestCase):
                 self.assertIn("phone-or-long-number", self.rules(text))
         self.assertNotIn("phone-or-long-number", self.rules("Sat 10.04.2027 at 07:05, day 22 of 30"))
         self.assertEqual(fs.phones_of({"stay": {"phone": "+45 22 12 34 56", "hotel": "Casa 1234567"}}),
-                         ["4522123456"])
-        hits = fs.find_leaks("Meet at 2212-3456", source_phones=["4522123456"])
+                         ["123456"])
+        hits = fs.find_leaks("Meet at 2212-3456", source_phones=["123456"])
         self.assertEqual([h["rule"] for h in hits], ["phone-or-long-number"])
 
     def test_css_attr_text_and_spaced_flight_numbers_are_scanned(self):
@@ -155,6 +155,39 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(fs.find_leaks(fs.html_visible_text('<p id="ABCDEF">x</p>'), private_values=["ABCDEF"]), [])
         hits = fs.find_leaks("Arrival on ex   1234", source_flights=["EX1234"])
         self.assertEqual([h["rule"] for h in hits], ["flight-number"])
+
+    def test_short_national_phones_extensions_and_uk_postcodes(self):
+        self.assertEqual(fs.phone_tails("+354 555 1234"), {"5551234"})
+        self.assertEqual(fs.phone_tails("+3545551234"), {"5551234"})
+        self.assertEqual(fs.phone_tails("+31 20 123 4567 ext. 89"), {"1234567"})
+        tails = fs.phones_of({"p": {"phone": "+354 555 1234"}, "q": {"tel": "+31 20 123 4567 x 89"}})
+        for text in ("Dinner, then 555 1234", "Ask for 020 123 4567"):
+            with self.subTest(text=text):
+                self.assertIn("phone-or-long-number", self.rules(text, source_phones=tails))
+        for text in ("Meet near W1A 1AA", "Walk to SW1A 2AA", "EC1A 1BB"):
+            with self.subTest(text=text):
+                self.assertIn("postcode", self.rules(text))
+        self.assertEqual(fs.find_leaks("Flight AMS to LHR, day 2 of 5"), [])
+
+    def test_known_values_are_checked_in_hidden_markup_and_calendar_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = write_input(tmp, fixture())
+            cases = {
+                "page.html": '<p id="QX7Y2Z">Lisbon</p><!-- Window 14A -->',
+                "trip.ics": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:QX7Y2Z\r\nSUMMARY:Lisbon\r\n"
+                            "END:VEVENT\r\nEND:VCALENDAR\r\n",
+                "family.json": json.dumps({"QX7Y2Z": "Lisbon"}),
+            }
+            for name, content in cases.items():
+                with self.subTest(file=name):
+                    path = Path(tmp) / name
+                    path.write_text(content, encoding="utf-8")
+                    self.assertEqual(run("scan", path)[0], 0)
+                    code, out, _ = run("scan", path, "--input", src)
+                    self.assertEqual(code, 2)
+                    self.assertIn("booking-reference", {f["rule"] for f in json.loads(out)["findings"]}, out)
+            code, out, _ = run("scan", Path(tmp) / "page.html", "--input", src)
+            self.assertIn("seat", {f["rule"] for f in json.loads(out)["findings"]}, out)
 
     def test_scan_checks_values_under_structural_json_keys(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -298,6 +331,14 @@ class SanitizeTests(unittest.TestCase):
         text = json.dumps(family, ensure_ascii=False).lower()
         self.assertNotIn("exemplo", text)
         self.assertNotIn("riverside", text)
+
+    def test_source_seat_values_block_the_build_without_a_seat_word(self):
+        data = fixture()
+        data["days"][0]["title"] = "Window 14A, then Lisbon"
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 2, err)
+        self.assertIsNone(family)
+        self.assertIn('"seat"', err)
 
     def test_short_stay_names_are_still_hidden(self):
         data = fixture()

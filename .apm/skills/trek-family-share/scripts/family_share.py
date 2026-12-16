@@ -23,7 +23,7 @@ from __future__ import annotations
 import argparse
 from datetime import date, datetime, timedelta, timezone
 import hashlib
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 import json
 import math
@@ -133,6 +133,8 @@ PHONE_CONTEXT = _rx(
 PHONE_PAIRS = _rx(r"(?<![\w.:/-])\d{2}([ .-])\d{2}\1\d{2}\1\d{2}(?![\w]|[.:/-]\d)")
 NUMBER_RUN = _rx(r"(?<![\w])\+?\d[\d ()./-]{4,}\d(?![\w])")
 POSTCODE = _rx(r"\b\d{4} ?[A-Z]{2}\b|\b\d{4}-\d{3}\b|\b\d{5}\b")
+# UK postcodes such as W1A 1AA or SW1A 2AA; uppercase only, so ordinary words never match.
+UK_POSTCODE = _rx(r"\b(?:[A-Z]{1,2}\d[A-Z\d]?|GIR) ?\d[A-Z]{2}\b")
 # Joins separately extracted texts; no rule crosses it, so neighbouring values never combine into a match.
 PART_SEP = "\n|\n"
 URL = _rx(r"\b(https?://|www\.)|\b(mailto|tel|sms|callto):", re.IGNORECASE)
@@ -140,14 +142,18 @@ PRECISE_COORD = _rx(r"-?\d{1,3}\.\d{3,}")
 
 
 def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
-               private_values=(), source_flights=(), source_phones=()) -> list[dict]:
+               private_values=(), source_flights=(), source_phones=(), source_seats=(),
+               source_postcodes=(), full_text: str | None = None) -> list[dict]:
     """Return every suspicious match in text as a dict with a rule and a match.
 
     private_values are booking references read from the input (see private_values_of); they
     are matched as whole words in any case, which also catches purely alphabetic references.
     source_flights are the flight numbers of the input; while flight numbers are excluded they
-    are matched in any case, so a lowercase copy in a title is caught too. source_phones are the
-    digits of phone-like input values; any number run that contains their last eight digits is caught.
+    are matched in any case, so a lowercase copy in a title is caught too. source_seats and
+    source_postcodes are the seat and postcode values of the input. source_phones are national
+    digit tails of phone-like input values (see phone_tails); any number run containing one is caught.
+    full_text is the complete decoded file (markup, hidden attributes and metadata included);
+    known input values are looked for there too, while the heuristics only read text.
     """
     allowed = {t.upper().replace(" ", "") for t in allow_tokens if t}
     hits: list[dict] = []
@@ -163,7 +169,8 @@ def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
 
     for rule, pattern in (
         ("keyword", KEYWORDS), ("email", EMAIL), ("currency", CURRENCY), ("seat", SEAT),
-        ("address", STREET), ("postcode", POSTCODE), ("url", URL), ("coordinates", PRECISE_COORD),
+        ("address", STREET), ("postcode", POSTCODE), ("postcode", UK_POSTCODE), ("url", URL),
+        ("coordinates", PRECISE_COORD),
     ):
         for m in pattern.finditer(text):
             add(rule, m.group(0))
@@ -175,7 +182,7 @@ def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
             add("phone-or-long-number", m.group(1))
     for m in PHONE_PAIRS.finditer(text):
         add("phone-or-long-number", m.group(0))
-    tails = {p[-8:] for p in source_phones if len(p) >= 6}
+    tails = {p for p in source_phones if len(p) >= 6}
     for m in NUMBER_RUN.finditer(text) if tails else ():
         digits = re.sub(r"\D", "", m.group(0))
         if any(tail in digits for tail in tails):
@@ -185,12 +192,14 @@ def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
     if not allow_flight_numbers:
         for m in FLIGHT_NUMBER.finditer(text):
             add("flight-number", m.group(0))
-        for value in source_flights:
-            for m in re.finditer(_loose(value), text, re.IGNORECASE):
-                add("flight-number", m.group(0))
-    for value in private_values:
-        for m in re.finditer(_loose(value), text, re.IGNORECASE):
-            add("booking-reference", m.group(0))
+    known = [("booking-reference", v) for v in private_values]
+    known += [("seat", v) for v in source_seats] + [("postcode", v) for v in source_postcodes]
+    if not allow_flight_numbers:
+        known += [("flight-number", v) for v in source_flights]
+    haystack = text if full_text is None else text + PART_SEP + full_text
+    for rule, value in known:
+        for m in re.finditer(_loose(value), haystack, re.IGNORECASE):
+            add(rule, m.group(0))
     return hits
 
 
@@ -213,11 +222,32 @@ def flight_numbers_of(raw) -> list[str]:
 
 
 PHONE_KEY = re.compile(r"phone|telefoon|mobiel|mobile|whatsapp|(^|_)(tel|fax|gsm)($|_)", re.IGNORECASE)
+PHONE_EXTENSION = re.compile(r"\b(?:ext|extension|toestel|tst|x)\b\.?|#", re.IGNORECASE)
 
 
-def phones_of(raw) -> list[str]:
-    """Digits of values under phone-like keys anywhere in the input."""
-    found: set[str] = set()
+def phone_tails(value: str) -> set[str]:
+    """Digit tails of a phone number that also cover its shorter national forms.
+
+    Extensions are cut off first. The shortest tail is the last digits group or groups that hold at
+    least six digits, or the last seven digits when the number has no grouping.
+    """
+    base = PHONE_EXTENSION.split(value, 1)[0]
+    digits = re.sub(r"\D", "", base)
+    if len(digits) < 6:
+        return set()
+    tails = {digits[-7:]}
+    groups = re.findall(r"\d+", base)
+    for i in range(len(groups) - 1, -1, -1):
+        tail = "".join(groups[i:])
+        if len(tail) >= 6:
+            tails.add(tail)
+            break
+    return {min(tails, key=len)}
+
+
+def _values_under(raw, key_rx: re.Pattern) -> list[str]:
+    """String or number values under keys that match key_rx, anywhere in the input."""
+    found: list[str] = []
 
     def walk(node, key=None):
         if isinstance(node, dict):
@@ -226,19 +256,37 @@ def phones_of(raw) -> list[str]:
         elif isinstance(node, list):
             for v in node:
                 walk(v, key)
-        elif key and PHONE_KEY.search(str(key)) and isinstance(node, (str, int)) and not isinstance(node, bool):
-            digits = re.sub(r"\D", "", str(node))
-            if len(digits) >= 6:
-                found.add(digits)
+        elif key and key_rx.search(str(key)) and isinstance(node, (str, int)) and not isinstance(node, bool):
+            found.append(str(node))
 
     walk(raw)
+    return found
+
+
+def phones_of(raw) -> list[str]:
+    """National digit tails of values under phone-like keys anywhere in the input."""
+    return sorted({t for value in _values_under(raw, PHONE_KEY) for t in phone_tails(value)})
+
+
+SEAT_KEY = re.compile(r"seat|stoel|zitplaats", re.IGNORECASE)
+POSTCODE_KEY = re.compile(r"post_?code|postal|zip", re.IGNORECASE)
+
+
+def _short_values(raw, key_rx: re.Pattern) -> list[str]:
+    """Values under key_rx keys (spaces and hyphens removed) that hold at least one digit."""
+    found = set()
+    for value in _values_under(raw, key_rx):
+        value = re.sub(r"[\s-]", "", value).upper()
+        if 2 <= len(value) <= 40 and any(ch.isdigit() for ch in value):
+            found.add(value)
     return sorted(found)
 
 
 def input_checks(raw) -> dict:
     """Values from the original input that must never reach a shared file."""
     return {"private_values": private_values_of(raw), "source_flights": flight_numbers_of(raw),
-            "source_phones": phones_of(raw)}
+            "source_phones": phones_of(raw), "source_seats": _short_values(raw, SEAT_KEY),
+            "source_postcodes": _short_values(raw, POSTCODE_KEY)}
 
 
 PRIVATE_KEY = re.compile(r"confirm|reference|booking|pnr|locator|ticket|voucher|record", re.IGNORECASE)
@@ -415,6 +463,35 @@ def json_text(value, key: str | None = None) -> str:
     if isinstance(value, (int, float)):
         return repr(value)
     return value if isinstance(value, str) else ""
+
+
+def ics_full_text(ics: str) -> str:
+    """Every unfolded calendar line, structural properties included, with text escapes decoded."""
+    unfolded = re.sub(r"\r?\n[ \t]", "", ics)
+    return unfolded.replace("\\n", "\n").replace("\\,", ",").replace("\\;", ";")
+
+
+def full_text_for(kind: str, content) -> str:
+    """The complete decoded content of an HTML, ICS or JSON output, for known-value checks."""
+    if kind == "html":
+        return unescape(content)
+    if kind == "ics":
+        return ics_full_text(content)
+    return json.dumps(content, ensure_ascii=False)
+
+
+def full_for_scan(path: Path, content: str) -> str:
+    suffix = path.suffix.lower()
+    if suffix in (".html", ".htm"):
+        return full_text_for("html", content)
+    if suffix == ".ics":
+        return full_text_for("ics", content)
+    if suffix == ".json":
+        try:
+            return full_text_for("json", json.loads(content))
+        except json.JSONDecodeError:
+            return content
+    return content
 
 
 def text_for_scan(path: Path, content: str) -> str:
@@ -1062,7 +1139,8 @@ def do_sanitize(args) -> tuple[int, dict | None, dict]:
     raw = load_json(args.input)
     family = sanitize(raw, args)
     checks = input_checks(raw)
-    hits = find_leaks(json_text(family), family["allow_tokens"], family["allow_flight_numbers"], **checks)
+    hits = find_leaks(json_text(family), family["allow_tokens"], family["allow_flight_numbers"], **checks,
+                      full_text=full_text_for("json", family))
     if hits:
         return report_leaks("family.json", hits), None, checks
     return EXIT_OK, family, checks
@@ -1078,7 +1156,7 @@ def cmd_sanitize(args) -> int:
 
 def safe_render(family: dict, out: Path, page_per_day: bool, extra_tokens) -> int:
     html = render_html(family, page_per_day)
-    hits = find_leaks(html_visible_text(html), **policy(family, extra_tokens))
+    hits = find_leaks(html_visible_text(html), **policy(family, extra_tokens), full_text=full_text_for("html", html))
     if hits:
         return report_leaks(out.name, hits)
     write_text(out, html)
@@ -1088,7 +1166,7 @@ def safe_render(family: dict, out: Path, page_per_day: bool, extra_tokens) -> in
 
 def safe_ics(family: dict, out: Path, extra_tokens) -> int:
     ics = render_ics(family)
-    hits = find_leaks(ics_text(ics), **policy(family, extra_tokens))
+    hits = find_leaks(ics_text(ics), **policy(family, extra_tokens), full_text=full_text_for("ics", ics))
     if hits:
         return report_leaks(out.name, hits)
     write_text(out, ics, newline="")
@@ -1098,8 +1176,9 @@ def safe_ics(family: dict, out: Path, extra_tokens) -> int:
 
 def safe_pdf(html_path: Path, pdf_path: Path, browser_arg: str | None, tokens, allow_flights: bool,
              checks=None) -> int:
-    hits = find_leaks(html_visible_text(html_path.read_text(encoding="utf-8")), tokens, allow_flights,
-                      **(checks or {}))
+    page = html_path.read_text(encoding="utf-8")
+    hits = find_leaks(html_visible_text(page), tokens, allow_flights, **(checks or {}),
+                      full_text=full_text_for("html", page))
     if hits:
         return report_leaks(html_path.name, hits)
     browser = find_browser(browser_arg)
@@ -1156,7 +1235,7 @@ def cmd_scan(args) -> int:
     except (FileNotFoundError, UnicodeDecodeError) as exc:
         raise InputError(f"cannot read {args.file}: {exc}") from exc
     hits = find_leaks(text_for_scan(args.file, content), args.allow_token or [], args.allow_flight_numbers,
-                      **checks_from(args.input))
+                      **checks_from(args.input), full_text=full_for_scan(args.file, content))
     print(json.dumps({"file": str(args.file), "clean": not hits, "findings": hits}, ensure_ascii=False, indent=2))
     return EXIT_LEAK if hits else EXIT_OK
 
@@ -1176,13 +1255,13 @@ def cmd_build(args) -> int:
     rules = policy(family)
     outputs = {"family.json": (json.dumps(family, ensure_ascii=False, indent=2) + "\n", "\n")}
     html = render_html(family, args.page_per_day)
-    hits = find_leaks(html_visible_text(html), **rules, **checks)
+    hits = find_leaks(html_visible_text(html), **rules, **checks, full_text=full_text_for("html", html))
     if hits:
         return report_leaks("family.html", hits)
     outputs["family.html"] = (html, "\n")
     if args.ics:
         ics = render_ics(family)
-        hits = find_leaks(ics_text(ics), **rules, **checks)
+        hits = find_leaks(ics_text(ics), **rules, **checks, full_text=full_text_for("ics", ics))
         if hits:
             return report_leaks("family.ics", hits)
         outputs["family.ics"] = (ics, "")
