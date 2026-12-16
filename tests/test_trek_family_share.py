@@ -157,9 +157,9 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual([h["rule"] for h in hits], ["flight-number"])
 
     def test_short_national_phones_extensions_and_uk_postcodes(self):
-        self.assertEqual(fs.phone_tails("+354 555 1234"), {"5551234"})
-        self.assertEqual(fs.phone_tails("+3545551234"), {"5551234"})
-        self.assertEqual(fs.phone_tails("+31 20 123 4567 ext. 89"), {"1234567"})
+        self.assertEqual(fs.phone_tails("+354 555 1234"), {"551234"})
+        self.assertEqual(fs.phone_tails("+3545551234"), {"551234"})
+        self.assertEqual(fs.phone_tails("+31 20 123 4567 ext. 89"), {"234567"})
         tails = fs.phones_of({"p": {"phone": "+354 555 1234"}, "q": {"tel": "+31 20 123 4567 x 89"}})
         for text in ("Dinner, then 555 1234", "Ask for 020 123 4567"):
             with self.subTest(text=text):
@@ -168,6 +168,33 @@ class ScannerTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIn("postcode", self.rules(text))
         self.assertEqual(fs.find_leaks("Flight AMS to LHR, day 2 of 5"), [])
+
+    def test_all_iso_currency_codes_compact_extensions_and_six_digit_national_numbers(self):
+        for text in ("Dinner NZD 250", "Taxi AED 80", "Tea 35 CNY", "Hotel 1.200,50 MXN"):
+            with self.subTest(text=text):
+                self.assertIn("currency", self.rules(text))
+        for text in ("Madrid (MAD) to Lisbon (LIS)", "Top 10 sights", "all 3 days"):
+            with self.subTest(text=text):
+                self.assertNotIn("currency", self.rules(text))
+        for value in ("+354 555 1234 x89", "+354 555 1234ext89", "+354 555 1234 #89"):
+            with self.subTest(value=value):
+                self.assertEqual(fs.phone_tails(value), {"551234"})
+        self.assertEqual(fs.phone_tails("+298212345"), {"212345"})
+        tails = fs.phones_of({"a": {"phone": "+354 555 1234 x89"}, "b": {"phone": "+298212345"}})
+        for text in ("Dinner, then 555 1234", "Ring Jon on 212 345"):
+            with self.subTest(text=text):
+                self.assertIn("phone-or-long-number", self.rules(text, source_phones=tails))
+
+    def test_iso_currency_and_known_phone_in_titles_block_the_build(self):
+        for title, rule in (("Dinner NZD 250", "currency"), ("Then 362 0034", "phone-or-long-number")):
+            with self.subTest(title=title):
+                data = fixture()
+                data["days"][1]["title"] = title
+                with tempfile.TemporaryDirectory() as tmp:
+                    src = write_input(tmp, data)
+                    code, _, err = run("build", src, "--out-dir", Path(tmp) / "out", "--today", TODAY)
+                self.assertEqual(code, 2, err)
+                self.assertIn(f'"{rule}"', err)
 
     def test_reservation_and_loyalty_keys_css_strings_and_json_keys_are_known_values(self):
         values = fs.private_values_of({"t": {"reservation_code": "ABCDEF", "loyalty_id": "12345678",

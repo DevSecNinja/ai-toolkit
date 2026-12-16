@@ -109,6 +109,19 @@ CURRENCY = _rx(
     r"\b(eur|euro|euros|usd|gbp|chf|jpy|dkk|sek|nok|aud|cad)\s?\d",
     re.IGNORECASE,
 )
+# Every active ISO 4217 code plus common aliases; uppercase only, so ordinary words never match.
+ISO_CURRENCIES = (
+    "AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN "
+    "BZD CAD CDF CHF CLP CNY COP CRC CUC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL "
+    "GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW "
+    "KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN "
+    "NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK "
+    "SGD SHP SLE SLL SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU "
+    "UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG ZWL RMB NTD"
+).split()
+ISO_CURRENCY = _rx(
+    r"\b(?:" + "|".join(ISO_CURRENCIES) + r")\s?\d|\d[\d.,]*\s?(?:" + "|".join(ISO_CURRENCIES) + r")\b"
+)
 CODE = _rx(r"\b(?=[A-Z0-9]{5,12}\b)(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,12}\b", re.IGNORECASE)
 FLIGHT_NUMBER = _rx(r"\b(?:[A-Z]{2}|[A-Z]\d|\d[A-Z])\s?\d{1,4}[A-Z]?\b")
 SEAT = _rx(r"\b(seat|seats|stoel|zitplaats|plaats)\s*\d{1,3}\s?[A-K]?\b", re.IGNORECASE)
@@ -168,7 +181,8 @@ def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
             hits.append(item)
 
     for rule, pattern in (
-        ("keyword", KEYWORDS), ("email", EMAIL), ("currency", CURRENCY), ("seat", SEAT),
+        ("keyword", KEYWORDS), ("email", EMAIL), ("currency", CURRENCY), ("currency", ISO_CURRENCY),
+        ("seat", SEAT),
         ("address", STREET), ("postcode", POSTCODE), ("postcode", UK_POSTCODE), ("url", URL),
         ("coordinates", PRECISE_COORD),
     ):
@@ -222,27 +236,20 @@ def flight_numbers_of(raw) -> list[str]:
 
 
 PHONE_KEY = re.compile(r"phone|telefoon|mobiel|mobile|whatsapp|(^|_)(tel|fax|gsm)($|_)", re.IGNORECASE)
-PHONE_EXTENSION = re.compile(r"\b(?:ext|extension|toestel|tst|x)\b\.?|#", re.IGNORECASE)
+PHONE_EXTENSION = re.compile(r"(?<![A-Za-z])(?:extension|ext|toestel|tst|x)(?![A-Za-z])\.?|#", re.IGNORECASE)
 
 
 def phone_tails(value: str) -> set[str]:
-    """Digit tails of a phone number that also cover its shorter national forms.
+    """The national digit tail of a phone number, which also covers its shorter national forms.
 
-    Extensions are cut off first. The shortest tail is the last digits group or groups that hold at
-    least six digits, or the last seven digits when the number has no grouping.
+    Extensions (also compact ones such as x89) are cut off first. The tail is the last six digits,
+    independent of grouping, so even six-digit national numbers are covered.
     """
     base = PHONE_EXTENSION.split(value, 1)[0]
     digits = re.sub(r"\D", "", base)
     if len(digits) < 6:
         return set()
-    tails = {digits[-7:]}
-    groups = re.findall(r"\d+", base)
-    for i in range(len(groups) - 1, -1, -1):
-        tail = "".join(groups[i:])
-        if len(tail) >= 6:
-            tails.add(tail)
-            break
-    return {min(tails, key=len)}
+    return {digits[-6:]}
 
 
 def _values_under(raw, key_rx: re.Pattern) -> list[str]:
