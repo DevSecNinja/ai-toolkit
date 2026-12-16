@@ -169,6 +169,23 @@ class ScannerTests(unittest.TestCase):
                 self.assertIn("postcode", self.rules(text))
         self.assertEqual(fs.find_leaks("Flight AMS to LHR, day 2 of 5"), [])
 
+    def test_reservation_and_loyalty_keys_css_strings_and_json_keys_are_known_values(self):
+        values = fs.private_values_of({"t": {"reservation_code": "ABCDEF", "loyalty_id": "12345678",
+                                             "member_number": "FB 99 88", "members": ["Ana"]}})
+        self.assertEqual(values, ["12345678", "ABCDEF", "FB9988"])
+        for html in ("<style>p::after { content: \x27ABC\x27 \x27DEF\x27 }</style><p>x</p>",
+                     "<style>p::after { content: \x22\\41 BCDEF\x22 }</style><p>x</p>"):
+            with self.subTest(html=html):
+                hits = fs.find_leaks(fs.html_visible_text(html), private_values=["ABCDEF"])
+                self.assertEqual([h["rule"] for h in hits], ["booking-reference"])
+        with tempfile.TemporaryDirectory() as tmp:
+            src = write_input(tmp, fixture())
+            path = Path(tmp) / "family.json"
+            path.write_text(json.dumps({"QX7Y\n2Z": "Lisbon"}), encoding="utf-8")
+            code, out, _ = run("scan", path, "--input", src)
+            self.assertEqual(code, 2, out)
+            self.assertIn("booking-reference", {f["rule"] for f in json.loads(out)["findings"]})
+
     def test_known_values_are_checked_in_hidden_markup_and_calendar_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = write_input(tmp, fixture())
@@ -331,6 +348,20 @@ class SanitizeTests(unittest.TestCase):
         text = json.dumps(family, ensure_ascii=False).lower()
         self.assertNotIn("exemplo", text)
         self.assertNotIn("riverside", text)
+
+    def test_short_numeric_seats_do_not_block_dates_or_styles(self):
+        data = fixture()
+        data["days"][0]["transports"][0]["seat"] = "12"
+        data["days"][2]["transports"][0]["seat"] = "45"
+        self.assertEqual(fs.input_checks(data)["source_seats"], [])
+        with tempfile.TemporaryDirectory() as tmp:
+            src = write_input(tmp, data)
+            code, _, err = run("build", src, "--out-dir", Path(tmp) / "out", "--ics", "--today", TODAY)
+            self.assertEqual(code, 0, err)
+        data["days"][0]["title"] = "Seat 12, then Lisbon"
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 2, err)
+        self.assertIn('"seat"', err)
 
     def test_source_seat_values_block_the_build_without_a_seat_word(self):
         data = fixture()

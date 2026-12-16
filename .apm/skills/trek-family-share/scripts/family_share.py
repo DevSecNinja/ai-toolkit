@@ -273,10 +273,16 @@ POSTCODE_KEY = re.compile(r"post_?code|postal|zip", re.IGNORECASE)
 
 
 def _short_values(raw, key_rx: re.Pattern) -> list[str]:
-    """Values under key_rx keys (spaces and hyphens removed) that hold at least one digit."""
+    """Values under key_rx keys (spaces and hyphens removed) that hold at least one digit.
+
+    Bare numbers of up to three digits are left out: they cannot be told apart from day numbers,
+    dates and generated geometry, and the seat rule still catches them after a seat word.
+    """
     found = set()
     for value in _values_under(raw, key_rx):
         value = re.sub(r"[\s-]", "", value).upper()
+        if value.isdigit() and len(value) <= 3:
+            continue
         if 2 <= len(value) <= 40 and any(ch.isdigit() for ch in value):
             found.add(value)
     return sorted(found)
@@ -289,7 +295,11 @@ def input_checks(raw) -> dict:
             "source_postcodes": _short_values(raw, POSTCODE_KEY)}
 
 
-PRIVATE_KEY = re.compile(r"confirm|reference|booking|pnr|locator|ticket|voucher|record", re.IGNORECASE)
+PRIVATE_KEY = re.compile(
+    r"confirm|reference|booking|pnr|locator|ticket|voucher|record|reservation|loyalty|frequent|flyer|"
+    r"passport|membership|member_?(id|number|no|nr|code)",
+    re.IGNORECASE,
+)
 
 
 def private_values_of(raw) -> list[str]:
@@ -314,11 +324,34 @@ def private_values_of(raw) -> list[str]:
 
 CSS_CONTENT = re.compile(r"content\s*:\s*([^;}]+)", re.IGNORECASE)
 CSS_ATTR = re.compile(r"attr\s*\(", re.IGNORECASE)
+CSS_STRING = re.compile(r"\x22((?:[^\x22\\]|\\.)*)\x22|\x27((?:[^\x27\\]|\\.)*)\x27", re.DOTALL)
+CSS_ESCAPE = re.compile(r"\\([0-9a-fA-F]{1,6})[ \t\n\r\f]?|\\(.)", re.DOTALL)
+
+
+def _css_unescape(text: str) -> str:
+    def repl(m):
+        if m.group(1):
+            code = int(m.group(1), 16)
+            return chr(code) if 0 < code <= 0x10FFFF else "\ufffd"
+        return "" if m.group(2) == "\n" else m.group(2)
+    return CSS_ESCAPE.sub(repl, text)
 
 
 def css_generated_text(css: str) -> list[str]:
-    """Values of CSS content declarations, which a browser shows and prints like page text."""
-    return [m.group(1).strip() for m in CSS_CONTENT.finditer(css)]
+    """Values of CSS content declarations, which a browser shows and prints like page text.
+
+    Each value is returned as written and as displayed: string literals decoded and joined, so a
+    value split over adjacent strings or hidden behind escapes is scanned whole.
+    """
+    out = []
+    for m in CSS_CONTENT.finditer(css):
+        value = m.group(1).strip()
+        shown = "".join(_css_unescape(s.group(1) if s.group(1) is not None else s.group(2))
+                        for s in CSS_STRING.finditer(value))
+        out.append(value)
+        if shown and shown != value:
+            out.append(shown)
+    return out
 
 
 class _VisibleText(HTMLParser):
@@ -471,13 +504,24 @@ def ics_full_text(ics: str) -> str:
     return unfolded.replace("\\n", "\n").replace("\\,", ",").replace("\\;", ";")
 
 
+def json_all_text(value) -> str:
+    """Every decoded key and scalar of a JSON document, each kept apart, for known-value checks."""
+    if isinstance(value, dict):
+        return PART_SEP.join(p for k, v in value.items() for p in (str(k), json_all_text(v)) if p)
+    if isinstance(value, list):
+        return PART_SEP.join(p for v in value if (p := json_all_text(v)))
+    if value is None or isinstance(value, bool):
+        return ""
+    return str(value)
+
+
 def full_text_for(kind: str, content) -> str:
     """The complete decoded content of an HTML, ICS or JSON output, for known-value checks."""
     if kind == "html":
         return unescape(content)
     if kind == "ics":
         return ics_full_text(content)
-    return json.dumps(content, ensure_ascii=False)
+    return json_all_text(content)
 
 
 def full_for_scan(path: Path, content: str) -> str:

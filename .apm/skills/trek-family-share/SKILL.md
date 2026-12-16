@@ -121,13 +121,15 @@ at a time.
   numbers, emails, seats, street addresses, postcodes, links, precise
   coordinates, flight numbers (unless included) and words such as
   "confirmation" or "password". Values under reference-like keys in the input
-  (`confirmation`, `booking_reference`, `pnr`, `ticket` and so on) are also
+  (`confirmation`, `booking_reference`, `reservation_code`, `pnr`, `ticket`,
+  loyalty and member numbers and so on) are also
   blocked wherever they reappear, even when they're letters only. While flight
   numbers are excluded, the input's own flight numbers are blocked in any case
   (`kl 1234` as well as `KL1234`). Phone numbers under phone-like keys in the
   input are blocked in any format, including their shorter national form, and
   so are short national numbers after a word such as "call" or "tel". Seat and
-  postcode values from the input are blocked too. With the input known, its
+  postcode values from the input are blocked too (bare seat numbers of up to
+  three digits only after a seat word, as they look like dates). With the input known, its
   references, seats, postcodes and flight numbers are also looked for in the
   whole file, including hidden markup and calendar metadata.
 - **3:** no browser was found for the PDF, or printing failed. The HTML is
