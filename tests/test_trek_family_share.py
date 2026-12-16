@@ -132,6 +132,46 @@ class ScannerTests(unittest.TestCase):
         self.assertIn("booking-code", self.rules(text))
         self.assertNotIn("QX7Y2ZLisbon", text)
 
+    def test_number_first_addresses_and_short_phone_numbers(self):
+        for text in ("Lunch at 10 rue de Rivoli", "12 Avenue Foch", "3 calle Mayor", "7 rua da Prata"):
+            with self.subTest(text=text):
+                self.assertIn("address", self.rules(text))
+        for text in ("4 place settings", "Day 2 via Porto", "2 avenues"):
+            with self.subTest(text=text):
+                self.assertNotIn("address", self.rules(text))
+        for text in ("Call 22 12 34 56", "tel. 2212 3456", "Bel op 612 345 67", "Ring 22.12.34.56"):
+            with self.subTest(text=text):
+                self.assertIn("phone-or-long-number", self.rules(text))
+        self.assertNotIn("phone-or-long-number", self.rules("Sat 10.04.2027 at 07:05, day 22 of 30"))
+        self.assertEqual(fs.phones_of({"stay": {"phone": "+45 22 12 34 56", "hotel": "Casa 1234567"}}),
+                         ["4522123456"])
+        hits = fs.find_leaks("Meet at 2212-3456", source_phones=["4522123456"])
+        self.assertEqual([h["rule"] for h in hits], ["phone-or-long-number"])
+
+    def test_css_attr_text_and_spaced_flight_numbers_are_scanned(self):
+        html = '<style>p::after { content: attr(id) }</style><p id="ABCDEF">x</p>'
+        hits = fs.find_leaks(fs.html_visible_text(html), private_values=["ABCDEF"])
+        self.assertEqual([h["rule"] for h in hits], ["booking-reference"])
+        self.assertEqual(fs.find_leaks(fs.html_visible_text('<p id="ABCDEF">x</p>'), private_values=["ABCDEF"]), [])
+        hits = fs.find_leaks("Arrival on ex   1234", source_flights=["EX1234"])
+        self.assertEqual([h["rule"] for h in hits], ["flight-number"])
+
+    def test_scan_checks_values_under_structural_json_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = write_input(tmp, fixture())
+            path = Path(tmp) / "family.json"
+            path.write_text(json.dumps({
+                "schema": fs.FAMILY_SCHEMA, "date": "2027-04-10", "kind": "QX7Y2Z",
+                "mode": {"note": "Seat 14A"}, "lang": ["Keizersgracht 123"],
+            }), encoding="utf-8")
+            code, out, _ = run("scan", path, "--input", src)
+            self.assertEqual(code, 2)
+            rules = {f["rule"] for f in json.loads(out)["findings"]}
+            self.assertTrue({"booking-reference", "seat", "address"} <= rules, out)
+            path.write_text(json.dumps({"schema": fs.FAMILY_SCHEMA, "date": "2027-04-10", "kind": "stay",
+                                        "mode": "flight", "depart_utc": "2027-04-10T05:05:00Z"}), encoding="utf-8")
+            self.assertEqual(run("scan", path, "--input", src)[0], 0)
+
     def test_scan_reads_links_contacts_and_numbers_in_every_format(self):
         cases = {
             "page.html": '<p>Hi</p><a href="mailto:person@example.org">Contact</a><img src="https://x.test/c?id=1">',
@@ -258,6 +298,29 @@ class SanitizeTests(unittest.TestCase):
         text = json.dumps(family, ensure_ascii=False).lower()
         self.assertNotIn("exemplo", text)
         self.assertNotIn("riverside", text)
+
+    def test_short_stay_names_are_still_hidden(self):
+        data = fixture()
+        for day in data["days"]:
+            if isinstance(day.get("stay"), dict):
+                day["stay"]["name"] = "Lo"
+        data["days"][1]["title"] = "Dinner at Lo"
+        data["days"][1]["places"].append({"name": "Lo rooftop bar", "category": "Bar"})
+        code, family, err = self.build(data=data)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(family["days"][1]["title"], "Dinner at our stay")
+        names = [i.get("name") for d in family["days"] for i in d["items"]]
+        self.assertNotIn("Lo rooftop bar", names)
+
+    def test_number_first_addresses_and_short_phone_numbers_in_titles_block_the_build(self):
+        for title, rule in (("Lunch at 10 rue de Rivoli", "address"), ("Call 22 12 34 56", "phone-or-long-number")):
+            with self.subTest(title=title):
+                data = fixture()
+                data["days"][1]["title"] = title
+                code, family, err = self.build(data=data)
+                self.assertEqual(code, 2, err)
+                self.assertIsNone(family)
+                self.assertIn(f'"{rule}"', err)
 
     def test_lowercase_source_flight_numbers_are_blocked_when_excluded(self):
         data = fixture()

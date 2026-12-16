@@ -124,7 +124,9 @@ at a time.
   (`confirmation`, `booking_reference`, `pnr`, `ticket` and so on) are also
   blocked wherever they reappear, even when they're letters only. While flight
   numbers are excluded, the input's own flight numbers are blocked in any case
-  (`kl 1234` as well as `KL1234`).
+  (`kl 1234` as well as `KL1234`). Phone numbers under phone-like keys in the
+  input are blocked in any format, and so are short national numbers after a
+  word such as "call" or "tel".
 - **3:** no browser was found for the PDF, or printing failed. The HTML is
   still fine and can be printed from a browser.
 

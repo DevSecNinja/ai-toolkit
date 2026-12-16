@@ -118,9 +118,20 @@ STREET = _rx(
     r"straße|gasse|platz)\b[^\n;]{0,30}?\b\d{1,4}[a-zA-Z]?\b"
     r"|\b\d{1,4}[a-zA-Z]?\s+(?:[A-Z][\w\x27.-]*\s+){1,4}(street|st|road|rd|avenue|ave|lane|ln|drive|dr|"
     r"boulevard|blvd|court|ct|place|pl|way|terrace|crescent|square|sq|parkway|pkwy|highway|hwy)\b"
-    r"|\b\w+(straat|gracht|weg|laan|plein|kade|singel|dijk|strasse|straße|gasse|platz)\s+\d{1,4}[a-zA-Z]?\b",
+    r"|\b\w+(straat|gracht|weg|laan|plein|kade|singel|dijk|strasse|straße|gasse|platz)\s+\d{1,4}[a-zA-Z]?\b"
+    r"|\b\d{1,4}[a-zA-Z]?,?\s+(?:rue|avenue|av\.|boulevard|bd|all[ée]e|chemin|place|quai|impasse|calle|avenida|"
+    r"rua|carrer|travessa|largo|pra[çc]a|plaza|paseo)\s+(?:(?:de|del|della|des|du|da|do|dos|das|di|la|le|les|"
+    r"el|saint|sainte|san|santa|sant|st|ste)\b|d\x27|(?-i:[A-ZÀ-Ý]))",
     re.IGNORECASE,
 )
+# Shorter national phone numbers: after a phone word, or written as four pairs of digits.
+PHONE_CONTEXT = _rx(
+    r"\b(?:phone|telephone|tel|t[ée]l[ée]phone|telefoon|tel[ée]fono|call|bel|bellen|ring|whatsapp|mobile|"
+    r"mobiel|cell|gsm|fax|sms)\b[.:]?\s*(?:(?:on|at|op|naar|nr\.?|number|nummer)\s+)?(\+?\d[\d ()./-]{4,}\d)",
+    re.IGNORECASE,
+)
+PHONE_PAIRS = _rx(r"(?<![\w.:/-])\d{2}([ .-])\d{2}\1\d{2}\1\d{2}(?![\w]|[.:/-]\d)")
+NUMBER_RUN = _rx(r"(?<![\w])\+?\d[\d ()./-]{4,}\d(?![\w])")
 POSTCODE = _rx(r"\b\d{4} ?[A-Z]{2}\b|\b\d{4}-\d{3}\b|\b\d{5}\b")
 # Joins separately extracted texts; no rule crosses it, so neighbouring values never combine into a match.
 PART_SEP = "\n|\n"
@@ -129,13 +140,14 @@ PRECISE_COORD = _rx(r"-?\d{1,3}\.\d{3,}")
 
 
 def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
-               private_values=(), source_flights=()) -> list[dict]:
+               private_values=(), source_flights=(), source_phones=()) -> list[dict]:
     """Return every suspicious match in text as a dict with a rule and a match.
 
     private_values are booking references read from the input (see private_values_of); they
     are matched as whole words in any case, which also catches purely alphabetic references.
     source_flights are the flight numbers of the input; while flight numbers are excluded they
-    are matched in any case, so a lowercase copy in a title is caught too.
+    are matched in any case, so a lowercase copy in a title is caught too. source_phones are the
+    digits of phone-like input values; any number run that contains their last eight digits is caught.
     """
     allowed = {t.upper().replace(" ", "") for t in allow_tokens if t}
     hits: list[dict] = []
@@ -158,6 +170,16 @@ def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
     for m in PHONE.finditer(text):
         if sum(ch.isdigit() for ch in m.group(0)) >= 9:
             add("phone-or-long-number", m.group(0))
+    for m in PHONE_CONTEXT.finditer(text):
+        if sum(ch.isdigit() for ch in m.group(1)) >= 6:
+            add("phone-or-long-number", m.group(1))
+    for m in PHONE_PAIRS.finditer(text):
+        add("phone-or-long-number", m.group(0))
+    tails = {p[-8:] for p in source_phones if len(p) >= 6}
+    for m in NUMBER_RUN.finditer(text) if tails else ():
+        digits = re.sub(r"\D", "", m.group(0))
+        if any(tail in digits for tail in tails):
+            add("phone-or-long-number", m.group(0))
     for m in CODE.finditer(text):
         add("booking-code", m.group(0))
     if not allow_flight_numbers:
@@ -173,8 +195,8 @@ def find_leaks(text: str, allow_tokens=(), allow_flight_numbers: bool = False,
 
 
 def _loose(value: str) -> str:
-    """Whole-word pattern for a value that tolerates a space or hyphen between its characters."""
-    return r"(?<![A-Za-z0-9])" + r"[\s-]?".join(map(re.escape, value)) + r"(?![A-Za-z0-9])"
+    """Whole-word pattern for a value that tolerates spaces or hyphens between its characters."""
+    return r"(?<![A-Za-z0-9])" + r"[\s-]*".join(map(re.escape, value)) + r"(?![A-Za-z0-9])"
 
 
 def flight_numbers_of(raw) -> list[str]:
@@ -190,9 +212,33 @@ def flight_numbers_of(raw) -> list[str]:
     return sorted(found)
 
 
+PHONE_KEY = re.compile(r"phone|telefoon|mobiel|mobile|whatsapp|(^|_)(tel|fax|gsm)($|_)", re.IGNORECASE)
+
+
+def phones_of(raw) -> list[str]:
+    """Digits of values under phone-like keys anywhere in the input."""
+    found: set[str] = set()
+
+    def walk(node, key=None):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, k)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, key)
+        elif key and PHONE_KEY.search(str(key)) and isinstance(node, (str, int)) and not isinstance(node, bool):
+            digits = re.sub(r"\D", "", str(node))
+            if len(digits) >= 6:
+                found.add(digits)
+
+    walk(raw)
+    return sorted(found)
+
+
 def input_checks(raw) -> dict:
     """Values from the original input that must never reach a shared file."""
-    return {"private_values": private_values_of(raw), "source_flights": flight_numbers_of(raw)}
+    return {"private_values": private_values_of(raw), "source_flights": flight_numbers_of(raw),
+            "source_phones": phones_of(raw)}
 
 
 PRIVATE_KEY = re.compile(r"confirm|reference|booking|pnr|locator|ticket|voucher|record", re.IGNORECASE)
@@ -219,6 +265,7 @@ def private_values_of(raw) -> list[str]:
 
 
 CSS_CONTENT = re.compile(r"content\s*:\s*([^;}]+)", re.IGNORECASE)
+CSS_ATTR = re.compile(r"attr\s*\(", re.IGNORECASE)
 
 
 def css_generated_text(css: str) -> list[str]:
@@ -247,9 +294,18 @@ class _VisibleText(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
+        # Skipped attribute values; scanned too when CSS shows attribute text through attr().
+        self.hidden: list[str] = []
+        self.uses_attr = False
         self._block: list[str] = []
         self._skip = 0
         self._style = 0
+
+    def css(self, css: str) -> None:
+        values = css_generated_text(css)
+        self.parts.extend(values)
+        if any(CSS_ATTR.search(v) for v in values):
+            self.uses_attr = True
 
     def flush(self) -> None:
         if self._block:
@@ -267,10 +323,11 @@ class _VisibleText(HTMLParser):
         for name, value in attrs:
             name = name.lower()
             if name == "style" and value:
-                self.parts.extend(css_generated_text(value))
-            if not value or name in self.SKIP_ATTRS or name.startswith("xmlns"):
+                self.css(value)
+            if not value:
                 continue
-            if name == "content" and is_csp:
+            if name in self.SKIP_ATTRS or name.startswith("xmlns") or (name == "content" and is_csp):
+                self.hidden.append(value)
                 continue
             self.parts.append(value)
 
@@ -284,7 +341,7 @@ class _VisibleText(HTMLParser):
 
     def handle_data(self, data):
         if self._style:
-            self.parts.extend(css_generated_text(data))
+            self.css(data)
         elif not self._skip:
             self._block.append(data)
 
@@ -294,7 +351,8 @@ def html_visible_text(html: str) -> str:
     parser.feed(html)
     parser.close()
     parser.flush()
-    return PART_SEP.join(p for p in parser.parts if p.strip())
+    parts = parser.parts + (parser.hidden if parser.uses_attr else [])
+    return PART_SEP.join(p for p in parts if p.strip())
 
 
 # Structural calendar properties whose values are generated by the helper itself.
@@ -317,15 +375,36 @@ def ics_text(ics: str) -> str:
     return PART_SEP.join(out)
 
 
-NON_TEXT_KEYS = {
-    "schema", "lang", "date", "start_date", "end_date", "arrive_date", "depart_time", "arrive_time",
-    "depart_utc", "arrive_utc", "generated_on", "mode", "kind", "allow_flight_numbers",
+def _is_iso_date(value) -> bool:
+    try:
+        return isinstance(value, str) and date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+# Helper-generated fields: their value is skipped only when it has the expected structural form.
+STRUCTURAL_CHECKS = {
+    "schema": lambda v: v in (INPUT_SCHEMA, FAMILY_SCHEMA),
+    "lang": lambda v: isinstance(v, str) and v in TEXT,
+    "date": _is_iso_date, "start_date": _is_iso_date, "end_date": _is_iso_date,
+    "arrive_date": _is_iso_date, "generated_on": _is_iso_date,
+    "depart_time": lambda v: isinstance(v, str) and opt_time(v) == v,
+    "arrive_time": lambda v: isinstance(v, str) and opt_time(v) == v,
+    "depart_utc": lambda v: isinstance(v, str) and opt_utc(v) == v,
+    "arrive_utc": lambda v: isinstance(v, str) and opt_utc(v) == v,
+    "mode": lambda v: isinstance(v, str) and v in MODES,
+    "kind": lambda v: v in ("transport", "place", "stay"),
+    "allow_flight_numbers": lambda v: isinstance(v, bool),
 }
 
 
 def json_text(value, key: str | None = None) -> str:
-    """Strings and numbers (coordinates included) of a JSON document, minus helper-generated fields."""
-    if key in NON_TEXT_KEYS:
+    """Strings and numbers (coordinates included) of a JSON document, minus valid helper-generated fields.
+
+    A structural key with an unexpected value (text, objects or lists) is scanned like any other field.
+    """
+    check = STRUCTURAL_CHECKS.get(key)
+    if check and check(value):
         return ""
     if isinstance(value, dict):
         return PART_SEP.join(t for k, v in value.items() if (t := json_text(v, k)))
@@ -444,7 +523,7 @@ def sanitize(raw: dict, opts: argparse.Namespace) -> dict:
     lodging = sorted({
         n for d in days_in
         if isinstance(d, dict) and isinstance(d.get("stay"), dict)
-        and (n := clean(d["stay"].get("name"), 200)) and len(n) >= 3
+        and (n := clean(d["stay"].get("name"), 200))
     }, key=len, reverse=True)
     lodging_rx = [re.compile(r"(?<!\w)" + r"\s+".join(map(re.escape, n.split())) + r"(?!\w)", re.IGNORECASE)
                   for n in lodging]
@@ -1064,7 +1143,7 @@ def cmd_ics(args) -> int:
 
 
 def checks_from(path: Path | None) -> dict:
-    """Booking references and flight numbers of the original local input, for checking edited files."""
+    """Booking references, flight and phone numbers of the original local input, for checking edited files."""
     return input_checks(load_json(path)) if path else {}
 
 
