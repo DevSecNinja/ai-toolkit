@@ -14,7 +14,7 @@ Windsurf — as native, parameterized commands.
 `.apm/` is the **single source of truth**. Primitives are authored directly
 there in native APM format — there is no second "browsable" tree to keep in
 sync. The human-facing [`INDEX.md`](../INDEX.md) and the README index are
-_generated from_ `.apm/`.
+generated from `.apm/` and the reviewable snapshots of external dependencies.
 
 The toolkit ships **prompt primitives**
 ([`*.prompt.md`](https://microsoft.github.io/apm/producer/author-primitives/prompts/))
@@ -58,48 +58,49 @@ when the user asks. See its [report and issue guide](../.apm/skills/renovate-fea
 | `.apm/instructions/*.instructions.md` | The instruction primitives — long-lived behavior rules (**source of truth**). |
 | `.apm/agents/*.agent.md`              | The agent primitives — invocable specialist personas (**source of truth**).   |
 | `.apm/skills/<name>/SKILL.md`         | The skill primitives — model-invoked procedures (**source of truth**).        |
-| `scripts/generate-index.sh`           | Generates `INDEX.md` + README index **from** `.apm/`.                         |
+| `scripts/generate-index.sh`           | Generates `INDEX.md` + README index from `.apm/` and external snapshots.      |
 | `INDEX.md` / README index             | Generated, human-browsable catalog.                                           |
 
-### Humanizer
+### Opt-in skills
 
-[`blader/humanizer`](https://github.com/blader/humanizer) is vendored in
-[`.apm/skills/humanizer/`](../.apm/skills/humanizer/) from commit
-`b48c832f0f809c1b5658edbb838c2521b72f2413` (`v4.0.0`).
-Only the upstream `SKILL.md` and MIT `LICENSE` are included. `SKILL.md` is
-unmodified except for one added `## Local safeguards (ai-toolkit)` section
-after its title.
-The copyright notice and license travel with the skill.
+The full toolkit includes these dependencies. The lean fleet install selects
+individual `.apm/` paths instead of the whole package, so it doesn't pull them
+in. To opt in separately, copy the corresponding SHA-pinned entries from
+[`apm.yml`](../apm.yml) into your `dependencies.apm` list and run
+`apm install --target copilot`. Use skill directories, not plugin roots.
 
-Upstream keeps `SKILL.md` at the repository root, not in a dedicated skill
-subfolder. APM 0.35.0 cannot install it as a single-file primitive, and the
-root plugin metadata produces duplicate skill deployments. Vendoring avoids
-those duplicates and excludes upstream workflows, plugin files and scripts.
-The `.apm/` source is included in the existing SkillSpector scan.
-Its upstream formatting is preserved through a narrowly scoped dprint exclusion.
+- **Plan interviews:** `/grill-me` delegates to `grilling`. Install both
+  `skills/productivity/grill-me` and `skills/productivity/grilling` from
+  [`mattpocock/skills`](https://github.com/mattpocock/skills) at the same
+  commit. Both retain `agents/openai.yaml` inside their own skill directory.
+- **Prose editing:** `/humanizer` uses `skills/humanizer` from
+  [`blader/humanizer`](https://github.com/blader/humanizer). This dedicated
+  directory, available since v4.1.0, contains the same `SKILL.md` as the root
+  without the plugin metadata that caused a second, hash-named deployment in
+  [#249](https://github.com/DevSecNinja/ai-toolkit/pull/249). Replace any old
+  `.apm/skills/humanizer` pin rather than installing both.
 
-Use it to edit AI-sounding prose after drafting a blog post, aiming to retain
-the author's voice and frontmatter. Review the result for accuracy: upstream
-patterns and examples can omit details or suggest unsupported specifics.
-The skill's local safeguards section takes precedence over the rest of the
-skill, including File mode and the examples. It requires read-only handling
-of review requests, verified support for factual additions, and a separate
-user decision on factual omissions or corrections. It also preserves
-safety-relevant caveats. The
-[writing-style instruction](../.apm/instructions/writing-style.instructions.md)
-carries general versions of these safeguards without naming the skill, so it
-reads correctly in repos that install the instruction without Humanizer.
-Repository-specific writing instructions, including the preference for
-"recommended practices" over "best practices", still apply.
-Invoke it with `/humanizer` or ask to humanize a post by file path.
+**Keep the [writing-style instruction](../.apm/instructions/writing-style.instructions.md)
+with Humanizer.** The full toolkit and lean fleet include it. If you select
+individual skills elsewhere, also pin
+`DevSecNinja/ai-toolkit/.apm/instructions/writing-style.instructions.md` at
+the same toolkit revision. A standalone upstream skill lacks our safeguards.
+For Copilot, `.github/instructions/writing-style.instructions.md` applies to
+`**`. Its prose-editing rules take precedence over upstream File mode and
+examples: reviews stay read-only even for a named file, additions require
+verified support, factual omissions need the user's decision, and safety
+caveats and uncertainty stay visible. A local frontmatter override would not
+deliver these rules to consumers.
 
-Updates are manual: copy `SKILL.md` and `LICENSE` from a reviewed upstream
-commit, re-insert the `## Local safeguards (ai-toolkit)` section after the
-title, update the SHA above, and regenerate the index. Check that the section's
-step and § references still match the upstream text. Keep upstream text
-changes visible for external-primitives owner review.
-Consumers pinned to an older toolkit release will not receive this skill
-until they update their toolkit version and run `apm install`.
+Review Humanizer bumps against the actual scan. [SkillSpector 2.13.4 reported
+partial inspection](https://github.com/DevSecNinja/ai-toolkit/actions/runs/49570825473)
+for v5.0.0 (`obfuscated_instruction_text`), so the initial APM pin uses v4.1.0.
+
+APM 0.36.1 deploys one folder per skill in [`.agents/skills/`](../.agents/skills/).
+The [consumer check](../tests/check-consumer-install.sh) checks for duplicate
+names, missing licenses and missing companion files. The
+[SkillSpector workflow](../.github/workflows/skillspector.yml) scans each
+committed folder, including the YAML companions, as a separate target.
 
 ### MCP servers
 
@@ -236,11 +237,10 @@ unavailable or denied, halt rather than bypassing it.
 
 ## 🛡️ External primitives: review gate
 
-Every dependency in `apm.yml` is third-party prompt text: the
-`github/awesome-copilot` agents and the
-[`cloudflare/security-audit-skill`](https://github.com/cloudflare/security-audit-skill)
-skill. Every change to them needs the owner's approval, and neither PR in the
-flow below may auto-merge.
+The `dependencies.apm` entries in `apm.yml` are third-party prompt text:
+`github/awesome-copilot` agents, Cloudflare's `security-audit` and the
+[opt-in skills](#opt-in-skills). Every change to them needs the owner's
+approval, and neither PR in the flow below may auto-merge.
 
 1. **Renovate bump.** Renovate's custom manager (see
    [`renovate.json5`](../renovate.json5)) bumps the pinned SHA of any
@@ -282,11 +282,10 @@ also runs `check --base <PR base>` so a PR can't drop a locked file. Drop the
 `prepare` step once apm-cli adopts unchanged committed skills
 ([microsoft/apm#3638](https://github.com/microsoft/apm/pull/3638)).
 
-APM installs only the skill's subpath, so an upstream `LICENSE` at the
-repository root doesn't travel with it. [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)
-carries the copyright and licence text for each external skill. If you commit
-or redistribute an installed external skill folder elsewhere, as consumers of
-this package might, keep that notice with it.
+APM carries the upstream MIT `LICENSE` into each installed skill folder and
+records it under `carried_licenses` in the lock. Keep that license when
+redistributing a skill. See [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)
+for sources and copyright holders.
 
 The labels come from [`.github/labels-base.yaml`](../.github/labels-base.yaml)
 (org-wide, synced from `DevSecNinja/.github` by Config Sync) and

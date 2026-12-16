@@ -34,6 +34,12 @@ dependencies:
       github/awesome-copilot/agents/linkedin-post-writer.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
     - >-
       cloudflare/security-audit-skill/skills/security-audit#c1c8a8c1471069fb0e188eeaff69b8e8db6564a8
+    - >-
+      mattpocock/skills/skills/productivity/grill-me#4cf254eb8ad1036500595515332f8b3030c25cce
+    - >-
+      mattpocock/skills/skills/productivity/grilling#4cf254eb8ad1036500595515332f8b3030c25cce
+    - >-
+      blader/humanizer/skills/humanizer#5b35b0f0d205cdfc36fc3f07930ca5ed1751a2e3
   mcp:
     - io.github.github/github-mcp-server
     - name: microsoft-learn

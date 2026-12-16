@@ -1,6 +1,5 @@
 # Paths config-sync must not overwrite (one per line, relative to the repo root).
 # Blank lines and `#` comments are allowed.
 
-# dprint.json excludes the vendored .apm/skills/humanizer/** skill, which must
-# keep its upstream formatting (#260).
-dprint.json
+# Keep APM's agents/openai.yaml files byte-for-byte identical to upstream.
+.yamlfmt.yaml
