@@ -126,14 +126,20 @@ const PAGES_DIR = join(WORK_DIR, "pages");
 const STATE_FILE = join(WORK_DIR, "state.json");
 const PAGE_DELAY_MS = 4000; // plus up to 2 s of jitter
 const MAX_RETRIES = 4; // for 429 and 5xx, with exponential backoff
-const MAX_PAGES = 5000;
+const MAX_PAGES = 5000; // per run
 
 mkdirSync(PAGES_DIR, { recursive: true });
 const state = existsSync(STATE_FILE)
   ? JSON.parse(readFileSync(STATE_FILE, "utf8"))
-  : { username: USERNAME, cursor: null, pages: 0, emptyPages: 0, done: false };
+  : { username: USERNAME, startedAt: new Date().toISOString(), cursor: null, pages: 0, emptyPages: 0, done: false };
 if (state.username !== USERNAME) {
   throw new Error("This checkpoint belongs to another user name; use a fresh WORK_DIR.");
+}
+if (state.done) {
+  throw new Error(
+    `WORK_DIR holds a finished collection started ${state.startedAt}. Normalize it now, `
+      + "or delete it (or use a fresh WORK_DIR) to collect newer check-ins.",
+  );
 }
 const save = () => writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -152,47 +158,54 @@ async function get(path: string, xhr: boolean) {
       status: res.status,
       url: res.url,
       retryAfter: res.headers.get("Retry-After"),
+      mitigated: res.headers.get("cf-mitigated"),
       body: await res.text(),
     };
   }, { path, xhr });
 }
 
-function stopReason(res: { status: number; url: string; body: string }) {
+const checkinIds = (body: string) =>
+  [...body.matchAll(/<div[^>]*\bdata-checkin-id="(\d+)"/g)].map((m) => Number(m[1]));
+
+function stopReason(res: { status: number; url: string; mitigated: string | null; body: string }, items: number) {
   if (res.status === 401 || res.status === 403) return `HTTP ${res.status}`;
+  if (res.mitigated === "challenge") return "bot challenge";
   if (new URL(res.url).pathname.startsWith("/login")) return "redirected to sign-in";
-  if (/captcha|cf-chl|challenge-platform|Just a moment\.\.\.|automated (access|requests|traffic)|too many requests/i.test(res.body)) {
-    return "bot check or access notice";
-  }
+  // Read page text only when it has no check-ins, so a check-in comment can't trigger a stop.
+  const notice = /captcha|challenge-platform|cf-chl|Just a moment|automated (access|requests|traffic)|too many requests|access denied/i;
+  if (items === 0 && notice.test(res.body)) return "bot check or access notice";
   return null;
 }
 
-while (!state.done && state.pages < MAX_PAGES) {
-  const first = state.cursor === null;
-  const path = first ? `/user/${user}` : `/profile/more_feed/${user}/${state.cursor}?v2=true`;
-
-  let res;
+// Hard stops are checked on every response, before any retry.
+async function fetchChecked(path: string, xhr: boolean) {
   for (let attempt = 0; ; attempt++) {
-    res = await get(path, !first);
-    if (res.status !== 429 && res.status < 500) break;
+    const res = await get(path, xhr);
+    const ids = checkinIds(res.body);
+    const reason = stopReason(res, ids.length);
+    if (reason) {
+      save();
+      throw new Error(`Stopped: ${reason}. Do not retry; tell the owner.`);
+    }
+    if (res.status !== 429 && res.status < 500) return { res, ids };
     if (attempt >= MAX_RETRIES) {
       save();
       throw new Error(`Stopped after ${MAX_RETRIES} retries (HTTP ${res.status}); checkpoint kept.`);
     }
-    const backoff = 30_000 * 2 ** attempt;
-    await sleep(Math.max(Number(res.retryAfter) * 1000 || 0, backoff));
+    await sleep(Math.max(Number(res.retryAfter) * 1000 || 0, 30_000 * 2 ** attempt));
   }
+}
 
-  const reason = stopReason(res);
-  if (reason) {
-    save();
-    throw new Error(`Stopped: ${reason}. Do not retry; tell the owner.`);
-  }
+let fetched = 0;
+while (fetched < MAX_PAGES) {
+  const first = state.cursor === null;
+  const path = first ? `/user/${user}` : `/profile/more_feed/${user}/${state.cursor}?v2=true`;
+  const { res, ids } = await fetchChecked(path, !first);
   if (res.status !== 200) {
     save();
     throw new Error(`Unexpected HTTP ${res.status}; checkpoint kept.`);
   }
 
-  const ids = [...res.body.matchAll(/<div[^>]*\bdata-checkin-id="(\d+)"/g)].map((m) => Number(m[1]));
   if (ids.length === 0) {
     // End of history, or a lost session: more_feed answers signed-out requests with an empty 200.
     state.emptyPages += 1;
@@ -201,9 +214,9 @@ while (!state.done && state.pages < MAX_PAGES) {
       await sleep(PAGE_DELAY_MS * 2);
       continue;
     }
-    const check = await get(`/user/${user}`, false);
-    if (/class="sign_in\b/.test(check.body)) {
-      throw new Error("Signed out; ask the owner to sign in again, then rerun to resume.");
+    const profile = await fetchChecked(`/user/${user}`, false);
+    if (profile.res.status !== 200 || /class="sign_in\b/.test(profile.res.body) || profile.ids.length === 0) {
+      throw new Error("Couldn't confirm you're still signed in; checkpoint kept. Sign in again, then rerun to resume.");
     }
     state.done = true;
     save();
@@ -217,18 +230,25 @@ while (!state.done && state.pages < MAX_PAGES) {
   }
   writeFileSync(join(PAGES_DIR, `${String(state.pages + 1).padStart(5, "0")}.html`), res.body);
   state.pages += 1;
+  fetched += 1;
   state.cursor = next;
   state.emptyPages = 0;
   save();
   console.log(`page ${state.pages}: ${ids.length} items, cursor ${next}`);
   await sleep(PAGE_DELAY_MS + Math.random() * 2000);
 }
+if (!state.done) console.log(`Paused after ${MAX_PAGES} pages; rerun to continue from the checkpoint.`);
 ```
 
 - Print progress (page number, item count, cursor) only, never page content.
 - A thrown `Stopped` error is final for this session: report the reason and the
   checkpoint to the owner. Resume only after they confirm it's fine to continue
-  (for example after signing in again).
+  (for example after signing in again). Hard stops are checked on every
+  response, before any retry, and page text is only searched for notices when
+  the page has no check-ins, so a check-in comment can't stop the run.
+- The script refuses a `WORK_DIR` whose collection already finished, so an old
+  run can't be exported under today's date without new check-ins. Normalize it,
+  or delete it to collect again.
 - When `state.done` is true, normalize the saved pages:
 
   ```sh
@@ -286,12 +306,19 @@ accepts both, and the helper never rewrites an official file (see
 
 ## Errors
 
-| Symptom                                   | Meaning and action                                                                   |
-| ----------------------------------------- | ------------------------------------------------------------------------------------ |
-| No export controls on Drink History       | No Insiders (or a narrow window). Widen the window once, then use the fallback.      |
-| `Stopped: HTTP 401/403`, sign-in redirect | Session lost or access refused. Report; resume only after the owner says so.         |
-| `Stopped: bot check or access notice`     | The site doesn't want this traffic. Stop; don't work around it.                      |
-| Repeated `429`                            | Slow down: keep the checkpoint and try again later with a longer `PAGE_DELAY_MS`.    |
-| Helper exit `2`                           | Wrong input: not the JSON check-in export, or no saved pages.                        |
-| Helper exit `3`                           | Refused: output folder inside a git repo, or the file exists (`--force` to replace). |
-| Many `skipped_unparsed` items             | The feed markup changed; update the reference and the helper before trusting output. |
+- **No export controls on Drink History:** no Insiders (or a narrow window).
+  Widen the window once, then use the fallback.
+- **`Stopped: HTTP 401/403`, `bot challenge` or sign-in redirect:** session
+  lost or access refused. Report; resume only after the owner says so.
+- **`Stopped: bot check or access notice`:** the site doesn't want this
+  traffic. Stop; don't work around it.
+- **Repeated `429`:** slow down. Keep the checkpoint and try again later with a
+  longer `PAGE_DELAY_MS`.
+- **`WORK_DIR holds a finished collection`:** normalize those pages, or delete
+  `WORK_DIR` to collect again.
+- **Helper exit `2`:** wrong input, either not the JSON check-in export or no
+  saved pages.
+- **Helper exit `3`:** refused, because the output folder is inside a git repo
+  or the file exists (`--force` replaces it).
+- **Many `skipped_unparsed` items:** the feed markup changed. Update the
+  reference and the helper before trusting the output.

@@ -102,6 +102,7 @@ class FallbackTests(HelperCase):
         self.assertEqual(bare["total_comments"], 0)
 
         legacy = rows[1000000100]
+        self.assertEqual(legacy["comment"], "First line\nSecond line\nthird line")
         self.assertEqual(legacy["created_at"], "2015-06-01T22:30:00+00:00")
         self.assertIsNone(legacy["brewery_id"])
         self.assertEqual(legacy["brewery_url"], "https://untappd.com/LegacyBrewery")

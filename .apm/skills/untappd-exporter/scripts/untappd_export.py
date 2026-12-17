@@ -134,6 +134,8 @@ class Node:
         return next(self.find_all(tag, cls, attr), None)
 
     def text(self):
+        if self.tag == "br":
+            return "\n"
         return "".join(c.text() if isinstance(c, Node) else c for c in self.children)
 
 
@@ -161,7 +163,8 @@ class TreeBuilder(HTMLParser):
                 return
 
     def handle_data(self, data):
-        self.stack[-1].children.append(data)
+        # Source line breaks render as spaces; only <br> is a real line break.
+        self.stack[-1].children.append(re.sub(r"[\r\n]+", " ", data))
 
 
 def parse_html(html):
@@ -173,6 +176,12 @@ def parse_html(html):
 
 def clean_text(value):
     return re.sub(r"\s+", " ", value or "").strip()
+
+
+def clean_multiline(value):
+    """Collapse whitespace within lines but keep ``<br>`` line breaks."""
+    lines = (re.sub(r"[^\S\n]+", " ", line).strip() for line in (value or "").split("\n"))
+    return "\n".join(lines).strip()
 
 
 def site_path(href):
@@ -242,7 +251,7 @@ def comment_fields(block):
         return fields
     comment = block.find("p", "comment-text")
     if comment is not None:
-        fields["comment"] = clean_text(comment.text())
+        fields["comment"] = clean_multiline(comment.text())
     purchased = block.find("p", "purchased")
     link = purchased.find("a") if purchased is not None else None
     if link is not None:
