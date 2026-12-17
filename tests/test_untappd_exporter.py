@@ -180,6 +180,20 @@ class PrivacyGuardTests(HelperCase):
         self.assertEqual(self.official([LEGACY_ROW])[0].returncode, helper.EXIT_REFUSED)
         self.assertEqual(self.official([LEGACY_ROW], "--force")[0].returncode, 0)
 
+    def test_refuses_symlinked_output_files_even_with_force(self):
+        target = self.tmp / "elsewhere.json"
+        self.out.mkdir()
+        try:
+            (self.out / f"untappd-export-{DAY}.json").symlink_to(target)
+        except OSError as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        for extra in ((), ("--force",)):
+            with self.subTest(extra=extra):
+                result, _ = self.official([LEGACY_ROW], *extra)
+                self.assertEqual(result.returncode, helper.EXIT_REFUSED)
+                self.assertIn("symlink", result.stderr)
+        self.assertFalse(target.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

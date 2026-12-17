@@ -172,7 +172,8 @@ function stopReason(res: { status: number; url: string; mitigated: string | null
   if (res.mitigated === "challenge") return "bot challenge";
   if (new URL(res.url).pathname.startsWith("/login")) return "redirected to sign-in";
   // Read page text only when it has no check-ins, so a check-in comment can't trigger a stop.
-  const notice = /captcha|challenge-platform|cf-chl|Just a moment|automated (access|requests|traffic)|too many requests|access denied/i;
+  // Plain throttling ("Too Many Requests") is not listed: a 429 backs off instead.
+  const notice = /captcha|challenge-platform|cf-chl|Just a moment|automated (access|requests|traffic)|access denied/i;
   if (items === 0 && notice.test(res.body)) return "bot check or access notice";
   return null;
 }
@@ -215,11 +216,12 @@ while (fetched < MAX_PAGES) {
       continue;
     }
     const profile = await fetchChecked(`/user/${user}`, false);
-    if (profile.res.status !== 200 || /class="sign_in\b/.test(profile.res.body) || profile.ids.length === 0) {
+    if (profile.res.status !== 200 || /class="sign_in\b/.test(profile.res.body)) {
       throw new Error("Couldn't confirm you're still signed in; checkpoint kept. Sign in again, then rerun to resume.");
     }
     state.done = true;
     save();
+    if (state.pages === 0) console.log("No check-ins found for this account; there is nothing to export.");
     break;
   }
 
@@ -249,6 +251,8 @@ if (!state.done) console.log(`Paused after ${MAX_PAGES} pages; rerun to continue
 - The script refuses a `WORK_DIR` whose collection already finished, so an old
   run can't be exported under today's date without new check-ins. Normalize it,
   or delete it to collect again.
+- If the script reports that no check-ins were found, stop and tell the owner;
+  there is nothing to export.
 - When `state.done` is true, normalize the saved pages:
 
   ```sh
@@ -318,7 +322,8 @@ accepts both, and the helper never rewrites an official file (see
   `WORK_DIR` to collect again.
 - **Helper exit `2`:** wrong input, either not the JSON check-in export or no
   saved pages.
-- **Helper exit `3`:** refused, because the output folder is inside a git repo
-  or the file exists (`--force` replaces it).
+- **Helper exit `3`:** refused, because the output folder is inside a git repo,
+  an output file is a symlink, or the file exists (`--force` replaces a regular
+  file).
 - **Many `skipped_unparsed` items:** the feed markup changed. Update the
   reference and the helper before trusting the output.

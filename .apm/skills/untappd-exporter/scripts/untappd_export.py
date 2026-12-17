@@ -381,10 +381,11 @@ def resolve_out_dir(out_dir):
 def output_paths(out_dir, day, force):
     export = out_dir / f"untappd-export-{day}.json"
     manifest = out_dir / f"untappd-export-{day}.manifest.json"
-    if not force:
-        for path in (export, manifest):
-            if path.exists():
-                raise RefusedError(f"{path.name} already exists; pass --force to replace it")
+    for path in (export, manifest):
+        if path.is_symlink():
+            raise RefusedError(f"{path.name} is a symlink; remove it so the export can't be redirected")
+        if not force and path.exists():
+            raise RefusedError(f"{path.name} already exists; pass --force to replace it")
     return export, manifest
 
 
