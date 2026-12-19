@@ -51,6 +51,14 @@ skill then reads first-party release notes, maps features to how the repository
 uses each component and reports ranked proposals. It creates feature issues only
 when the user asks. See its [report and issue guide](../.apm/skills/renovate-feature-radar/references/report.md).
 
+The [Dozzle log review skill](../.apm/skills/dozzle-log-review/SKILL.md) reviews
+container logs over a recent window (7 days by default) through a Dozzle MCP
+server, which the consumer configures; this package does not ship one. It
+checks container state, groups errors by signature, searches for high-signal
+patterns, applies a documented suppression baseline and returns one redacted
+Markdown report. It is strictly read-only and creates GitHub issues only when
+asked. A weekly schedule belongs to the caller, not the skill.
+
 | File / directory                      | Role                                                                          |
 | ------------------------------------- | ----------------------------------------------------------------------------- |
 | `apm.yml`                             | The producer manifest — package name, version, MCP servers, and what ships.   |
