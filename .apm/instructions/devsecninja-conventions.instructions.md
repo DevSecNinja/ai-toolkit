@@ -181,6 +181,9 @@ spending limits.
   repo that configures Lefthook, or the repo's documented pre-commit checks in
   one that doesn't. Without authorization, stop before any commit that would
   run unapproved hooks or filters.
+- Pre-commit test hooks run only the tests the staged files affect. Paths they
+  can't map run the full suite, and CI always runs the full suite. See ADR 0016
+  in DevSecNinja/.github (`docs/design-decisions/0016-scoped-pre-commit-tests.md`).
 - LF line endings, enforced via `.gitattributes` (`* text=auto eol=lf`), with
   explicit, documented exceptions for files that must stay CRLF (e.g. `.ics`).
   Always end files with a trailing newline.
