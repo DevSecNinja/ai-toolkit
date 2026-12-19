@@ -61,7 +61,7 @@ jobs:
       pull-requests: write # Create or update the preview link comment.
     with:
       # renovate: datasource=npm depName=wrangler
-      wrangler-version: "4.173.1"
+      wrangler-version: "4.174.0"
       # The folder itself is the site root, so / serves the page.
       artifact-path: site/cowork-personal-assistant
       # No Node.js: clear the default `npm ci`.
