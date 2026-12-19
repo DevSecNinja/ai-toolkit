@@ -35,13 +35,17 @@ business, not this skill's.
 
 ## Tools
 
-| Tool                    | Use                                                                                                                                          |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_hosts`            | Every Docker host connected to Dozzle (`id`, `name`, `available`).                                                                           |
-| `list_containers`       | All containers on all hosts (`id`, `name`, `image`, `state`, `health`, `host` id, `created`). Pass `include_labels: true` only for exposure. |
-| `get_container_logs`    | One container's logs: `container_id`, `host`, `start`/`end` (RFC 3339), `level`, `limit`, `stream`.                                          |
-| `search_container_logs` | Matching entries only: the same window arguments plus `query`. Case-insensitive by default.                                                  |
-| `get_container_stats`   | CPU and memory for the last ~5 minutes plus `memoryLimitBytes`. A snapshot, not a weekly trend.                                              |
+- `list_hosts`: every Docker host connected to Dozzle (`id`, `name`,
+  `available`).
+- `list_containers`: all containers on all hosts (`id`, `name`, `image`,
+  `state`, `health`, `host` id, `created`). Pass `include_labels: true` only
+  for exposure.
+- `get_container_logs`: one container's logs. Arguments: `container_id`,
+  `host`, `start`/`end` (RFC 3339), `level`, `limit`, `stream`.
+- `search_container_logs`: matching entries only. The same window arguments
+  plus `query`; case-insensitive by default.
+- `get_container_stats`: CPU and memory for the last ~5 minutes plus
+  `memoryLimitBytes`. A snapshot, not a weekly trend.
 
 Behavior to rely on:
 
@@ -51,9 +55,12 @@ Behavior to rely on:
   `(showing the newest N of M entries; ...)` when more exist: **M is the count
   for that window**, so a small `limit` is a cheap way to count.
 - The `level` filter drops entries without a detected level
-  (`"level":"unknown"`). Plain-text sources such as Traefik's access log, Squid,
-  nginx-style logs and shell scripts in init or backup jobs need
-  `search_container_logs` instead.
+  (`"level":"unknown"`). A leveled query therefore can't show that a source is
+  unleveled, so detect that from an unfiltered sample first (step 3). Plain-text
+  sources such as Traefik's access log, Squid, nginx-style logs and shell
+  scripts in init or backup jobs need `search_container_logs`.
+- Restarting a container in place keeps its `created` time, so `created` alone
+  can't reveal restart churn.
 - Entries can be `type: "group"` with `message` as an array (multi-line
   grouping). Treat a group as one event.
 - `list_containers` does not expose exit codes or restart counts. Infer them
@@ -77,23 +84,32 @@ Behavior to rely on:
   VPS) are picked up automatically. A host with `available: false` is an
   **Action required** finding, and its containers are unreviewed.
 - **Containers:** call `list_containers` once, without labels. Map `host` ids
-  to host names. In scope: every running container, plus every exited, dead,
-  created or paused container whose `created` time falls in the window or that
-  is a one-shot job. Honor a caller-supplied subset ("only Traefik and the
-  backups") and say what you left out.
+  to host names. The state sweep (step 2) covers **every** container whatever
+  its `created` time, so a long-running service created before the window that
+  stopped during it is still reported. The window applies to log collection
+  only. Honor a caller-supplied subset ("only Traefik and the backups") and say
+  what you left out.
+- **Scheduled jobs:** if the caller supplies an inventory of expected scheduled
+  jobs (for example each `<app>-db-backup` and its cadence), keep it for step 3.
+  Without one, a job whose container is missing from the list entirely can't be
+  detected; say so under coverage gaps.
 
 ## 2. Container state sweep (no log calls yet)
 
 From the single `list_containers` result:
 
-| Observation                                                                                                    | Finding                                                                |
-| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `state` is `restarting` or `dead`                                                                              | Crash loop or dead container: **Action required**.                     |
-| `health` is `unhealthy`                                                                                        | **Action required**.                                                   |
-| `health` is still `starting` long after `created`                                                              | **Needs attention**: the health check never passes.                    |
-| A long-running service (not a one-shot job) is `exited`                                                        | **Action required**: a service is down.                                |
-| A long-running service was `created` in the last hours, or several times in the window, without a known deploy | Possible restart churn: confirm in step 3 by counting startup banners. |
-| Running without `health`                                                                                       | No health check. Not a finding; mention the count once (baseline B7).  |
+- `state` is `restarting` or `dead`: crash loop or dead container,
+  **Action required**.
+- `health` is `unhealthy`: **Action required**.
+- `health` is still `starting` long after `created`: **Needs attention**, the
+  health check never passes.
+- A long-running service (not a one-shot job) is `exited`, whenever it was
+  created: **Action required**, a service is down.
+- A long-running service was `created` in the last hours, or several times in
+  the window, without a known deploy: likely restart churn. Step 3 checks churn
+  for every running service anyway.
+- Running without `health`: no health check. Not a finding; mention the count
+  once (baseline B7).
 
 One-shot jobs (`*-init`, `*-db-upgrade`, `*-flush`, scheduled `*-db-backup`
 runs and the DCCD backup job) are expected to be `exited`. Their exit code is
@@ -102,30 +118,41 @@ not visible, so judge them by their logs in step 3.
 ## 3. Broad log pass, then drill down
 
 Keep calls bounded: `limit` at most 100 per call, and page by time instead of
-raising it. Budget roughly three calls per container plus drill-down; stop and
-report partial coverage rather than exceed it.
+raising it. Budget roughly three calls per leveled container and up to eight for
+an unleveled one, plus drill-down. Stop and report partial coverage rather than
+exceed it.
 
-1. **Leveled errors, every in-scope container:** `get_container_logs` with
-   `level: "error"` (error and fatal), `limit: 50`, and the window's
-   `start`/`end`. Read M from the footer. When M exceeds 50, page backwards one
-   day at a time (the next slice's `end` is the previous slice's `start`) until
-   the signatures are clear, at most 7 slices. Report counts as `>= n` when you
-   stopped early.
-2. **Unleveled sources:** when entries show `level: "unknown"`, or the source
-   is one listed above, use `search_container_logs` with the
-   [high-signal queries](#high-signal-patterns) that fit the container's role,
-   `limit: 20`. Do not run every pattern against every container.
-3. **One-shot jobs:** for each init, upgrade, flush or backup container, read
+1. **Unfiltered sample, every container with logs in the window:**
+   `get_container_logs` without `level`, `limit: 20`, and the window's
+   `start`/`end`. M in the footer is the total volume. Any entry with
+   `level: "unknown"` marks the source as unleveled (wholly or partly); decide
+   the search path from this sample, never from a leveled query.
+2. **Leveled errors:** `get_container_logs` with `level: "error"` (error and
+   fatal), `limit: 50`, over the window. When M exceeds 50, page backwards one
+   day at a time (the next slice's `end` is the previous slice's `start`). When
+   a day slice still exceeds 50, split it in halves (12 h, 6 h, down to 1 h)
+   until each slice is under the limit. When the budget stops the paging, mark
+   that day **incomplete** under coverage gaps and treat its counts as `>= n`.
+3. **Unleveled sources:** for each source marked in step 1, run
+   `search_container_logs` with `limit: 20` for the catch-all queries `error`,
+   `fail`, `denied`, `no space`, `out of memory` and `panic`, then the
+   [high-signal queries](#high-signal-patterns) that fit the container's role.
+   Do not run every role-specific pattern against every container.
+4. **One-shot jobs:** for each init, upgrade, flush or backup container, read
    the last run's tail with `get_container_logs`, `limit: 50`, over the window.
    Look for an explicit success marker (for example `backup complete`, `done`,
    `exiting with 0`) or failure (`error`, `failed`, `exit 1`, a stack trace).
-   A scheduled backup with no run in the window is itself a finding. Report the
-   exit status as "inferred from logs".
-4. **Restart churn:** for containers flagged in step 2, count startup banners
-   with `search_container_logs` (a phrase from the container's first log line,
-   such as `Starting`, `listening on`, `Server started`), `limit: 1`, and read
-   M. More than a few starts per day without a matching deploy is a crash loop.
-5. **Drill down only where steps 1 to 4 found something:** narrow the window
+   A scheduled backup with no run in the window is itself a finding. With a job
+   inventory, every expected job missing from the container list, or without a
+   run in its cadence, is **Action required**. Report the exit status as
+   "inferred from logs".
+5. **Restart churn, every running long-running service:** `search_container_logs`
+   with the query `start`, `limit: 1`, and read M. When M is more than about one
+   per day, confirm with the container's own startup banner (a phrase from its
+   first log line, such as `listening on` or `Server started`). More than a few
+   starts per day without a matching deploy is a crash loop. List any service
+   you could not check as "churn not checked" under coverage gaps.
+6. **Drill down only where steps 1 to 5 found something:** narrow the window
    around first and last seen, fetch context with `limit: 20`, and confirm the
    signature before writing a cause.
 
@@ -142,20 +169,33 @@ A burst of the same signature is one row.
 Search for these where the container's role makes them plausible. Queries are
 case-insensitive substrings.
 
-| Area                  | Where                                 | Queries (examples)                                                                                                                                                                                                                                   |
-| --------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth failures         | Identity provider, forward auth, apps | `invalid credentials`, `authentication failed`, `login failed`, `unauthorized`, `invalid token`                                                                                                                                                      |
-| Traefik access log    | `traefik`                             | `" 401 `, `" 403 `, `" 404 `, `" 429 `, `" 50`. Group by router (`"<name>-rtr@docker"`), status and redacted source class. A 403 burst on a router behind an IP allow list usually means a ClientIP mismatch (trusted proxies or forwarded headers). |
-| TLS / ACME            | `traefik`, any ACME client            | `acme`, `certificate`, `unable to obtain`, `renew`, `x509`, `tls:`                                                                                                                                                                                   |
-| Database connectivity | Apps and their database containers    | `connection refused`, `could not connect`, `too many connections`, `ECONNREFUSED`, `database is locked`, `deadlock`                                                                                                                                  |
-| Memory                | Any                                   | `out of memory`, `OOM`, `Killed`, `signal: killed`, `exit code 137`                                                                                                                                                                                  |
-| Disk                  | Any                                   | `no space left on device`, `disk full`, `ENOSPC`, `read-only file system`                                                                                                                                                                            |
-| Permissions           | Any, init jobs especially             | `permission denied`, `EACCES`, `operation not permitted`                                                                                                                                                                                             |
-| Backups               | `*-db-backup`, the DCCD backup job    | `error`, `failed`, `checksum`, `upload`, plus the job's own success marker to prove a run                                                                                                                                                            |
-| Mail, notifications   | Apps that send mail or push messages  | `smtp`, `mail`, `notification`, `ntfy`, `webhook`, `535 `                                                                                                                                                                                            |
-| Rate limits           | Any pull or API client                | `toomanyrequests`, `rate limit`, `429`                                                                                                                                                                                                               |
-| Egress proxy (Squid)  | Squid and egress containers           | `TCP_DENIED`, `ERR_ACCESS_DENIED`. New destinations matter more than volume.                                                                                                                                                                         |
-| Crashes               | Any                                   | `panic`, `fatal`, `segfault`, `Traceback`, `unhandled`                                                                                                                                                                                               |
+- **Auth failures** (identity provider, forward auth, apps):
+  `invalid credentials`, `authentication failed`, `login failed`,
+  `unauthorized`, `invalid token`.
+- **Traefik access log** (`traefik`): `" 401 `, `" 403 `, `" 404 `, `" 429 `,
+  `" 50`. Group by router (`"<name>-rtr@docker"`), status and redacted source
+  class. A 403 burst on a router behind an IP allow list usually means a
+  ClientIP mismatch (trusted proxies or forwarded headers).
+- **TLS / ACME** (`traefik`, any ACME client): `acme`, `certificate`,
+  `unable to obtain`, `renew`, `x509`, `tls:`.
+- **Database connectivity** (apps and their database containers):
+  `connection refused`, `could not connect`, `too many connections`,
+  `ECONNREFUSED`, `database is locked`, `deadlock`.
+- **Memory** (any): `out of memory`, `OOM`, `Killed`, `signal: killed`,
+  `exit code 137`.
+- **Disk** (any): `no space left on device`, `disk full`, `ENOSPC`,
+  `read-only file system`.
+- **Permissions** (any, init jobs especially): `permission denied`, `EACCES`,
+  `operation not permitted`.
+- **Backups** (`*-db-backup`, the DCCD backup job): `error`, `failed`,
+  `checksum`, `upload`, plus the job's own success marker to prove a run.
+- **Mail, notifications** (apps that send mail or push messages): `smtp`,
+  `mail`, `notification`, `ntfy`, `webhook`, `535 `.
+- **Rate limits** (any pull or API client): `toomanyrequests`, `rate limit`,
+  `429`.
+- **Egress proxy** (Squid and egress containers): `TCP_DENIED`,
+  `ERR_ACCESS_DENIED`. New destinations matter more than volume.
+- **Crashes** (any): `panic`, `fatal`, `segfault`, `Traceback`, `unhandled`.
 
 ### Resource outliers
 
@@ -174,15 +214,16 @@ Drop matches of these known-benign patterns from the findings and count them
 under **Suppressed**. A suppression stops applying past its limit. The owner
 extends this table; a caller can also pass extra suppressions for one run.
 
-| ID | Container        | Pattern                                                                          | Why benign                                                  | Stops applying when                               |
-| -- | ---------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------- |
-| B1 | one-shot jobs    | `state: exited` for `*-init`, `*-db-upgrade`, `*-flush`, scheduled `*-db-backup` | Expected end state.                                         | Its logs show a failure, or no run in the window. |
-| B2 | `traefik`        | Status `499` on upload, sync or streaming routers                                | The client closed a long request (mobile uploads, streams). | More than 50 per day on one router.               |
-| B3 | `traefik`        | `404` for `/favicon.ico`, `/robots.txt`, `/apple-touch-icon*`                    | Browser probes.                                             | A burst from a public source.                     |
-| B4 | forward auth     | `status=302` or `status=303`                                                     | Normal login redirect flow.                                 | Never; these are not errors.                      |
-| B5 | `home-assistant` | Custom integration "has not been tested by Home Assistant"                       | Printed at every start for custom (HACS) integrations.      | Never (warning level).                            |
-| B6 | databases        | Isolated `connection reset by peer` or `unexpected EOF` from clients             | Clients restarting or idle connections dropping.            | More than 10 per day, or paired with app errors.  |
-| B7 | any              | Running container without `health`                                               | The image has no health check.                              | Never.                                            |
+<!-- dprint-ignore -->
+| ID | Container | Pattern | Why benign | Stops applying when |
+| -- | --------- | ------- | ---------- | ------------------- |
+| B1 | one-shot jobs | `state: exited` for `*-init`, `*-db-upgrade`, `*-flush`, scheduled `*-db-backup` | Expected end state. | Its logs show a failure, or no run in the window. |
+| B2 | `traefik` | Status `499` on upload, sync or streaming routers | The client closed a long request (mobile uploads, streams). | More than 50 per day on one router. |
+| B3 | `traefik` | `404` for `/favicon.ico`, `/robots.txt`, `/apple-touch-icon*` | Browser probes. | A burst from a public source. |
+| B4 | forward auth | `status=302` or `status=303` | Normal login redirect flow. | Never; these are not errors. |
+| B5 | `home-assistant` | Custom integration "has not been tested by Home Assistant" | Printed at every start for custom (HACS) integrations. | Never (warning level). |
+| B6 | databases | Isolated `connection reset by peer` or `unexpected EOF` from clients | Clients restarting or idle connections dropping. | More than 10 per day, or paired with app errors. |
+| B7 | any | Running container without `health` | The image has no health check. | Never. |
 
 ## 5. Severity, impact and likelihood
 
@@ -225,7 +266,8 @@ path. Structure:
 
 Hosts: <n reviewed> of <n> (<unavailable hosts>). Containers: <n reviewed>,
 <n running>, <n healthy>, <n exited one-shot>. Coverage gaps: <capped calls,
-skipped containers, pages stopped early>.
+skipped containers, incomplete days, churn not checked, scheduled jobs not
+verifiable without an inventory>.
 
 <Two to four sentences: what matters most and what to do first.>
 
