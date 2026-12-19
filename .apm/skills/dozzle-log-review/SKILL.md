@@ -56,9 +56,9 @@ Behavior to rely on:
   for that window**, so a small `limit` is a cheap way to count.
 - The `level` filter drops entries without a detected level
   (`"level":"unknown"`). A leveled query therefore can't show that a source is
-  unleveled, so detect that from an unfiltered sample first (step 3). Plain-text
-  sources such as Traefik's access log, Squid, nginx-style logs and shell
-  scripts in init or backup jobs need `search_container_logs`.
+  unleveled, so step 3 samples unfiltered and also searches every container.
+  Plain-text sources such as Traefik's access log, Squid, nginx-style logs and
+  shell scripts in init or backup jobs need `search_container_logs`.
 - Restarting a container in place keeps its `created` time, so `created` alone
   can't reveal restart churn.
 - Entries can be `type: "group"` with `message` as an array (multi-line
@@ -90,68 +90,89 @@ Behavior to rely on:
   only. Honor a caller-supplied subset ("only Traefik and the backups") and say
   what you left out.
 - **Scheduled jobs:** if the caller supplies an inventory of expected scheduled
-  jobs (for example each `<app>-db-backup` and its cadence), keep it for step 3.
+  jobs (for example each `<app>-db-backup` and its cadence), use it to classify
+  one-shot jobs (step 2) and to check scheduled runs (step 3).
   Without one, a job whose container is missing from the list entirely can't be
   detected; say so under coverage gaps.
 
 ## 2. Container state sweep (no log calls yet)
 
-From the single `list_containers` result:
+From the single `list_containers` result, first classify each container. A
+**one-shot job** is one the caller's job inventory lists. Without an inventory,
+fall back to the name (`*-init`, `*-db-upgrade`, `*-flush`, `*-db-backup`, the
+DCCD backup job), label it "classified by name" in the report, and confirm in
+step 3.4 that its logs look like a finished run. Everything else is a
+long-running service. Then:
 
 - `state` is `restarting` or `dead`: crash loop or dead container,
   **Action required**.
+- A long-running service is `paused`: **Action required**, it can't serve
+  requests while paused. A paused one-shot job is **Needs attention**.
 - `health` is `unhealthy`: **Action required**.
-- `health` is still `starting` long after `created`: **Needs attention**, the
-  health check never passes.
-- A long-running service (not a one-shot job) is `exited`, whenever it was
-  created: **Action required**, a service is down.
+- `health` is `starting`: measure from the latest startup found in step 3.5, not
+  from `created`, which survives restarts. More than 15 minutes after that
+  startup is **Needs attention** (the health check never passes). With no known
+  startup time, report **Info**, "still starting, duration unknown".
+- A long-running service is `exited`, whenever it was created:
+  **Action required**, a service is down.
 - A long-running service was `created` in the last hours, or several times in
   the window, without a known deploy: likely restart churn. Step 3 checks churn
   for every running service anyway.
 - Running without `health`: no health check. Not a finding; mention the count
   once (baseline B7).
 
-One-shot jobs (`*-init`, `*-db-upgrade`, `*-flush`, scheduled `*-db-backup`
-runs and the DCCD backup job) are expected to be `exited`. Their exit code is
-not visible, so judge them by their logs in step 3.
+One-shot jobs are expected to be `exited` (baseline B1). Their exit code is not
+visible, so step 3.4 judges them by their logs.
 
 ## 3. Broad log pass, then drill down
 
 Keep calls bounded: `limit` at most 100 per call, and page by time instead of
-raising it. Budget roughly three calls per leveled container and up to eight for
-an unleveled one, plus drill-down. Stop and report partial coverage rather than
-exceed it.
+raising it. Budget roughly five calls per leveled container and up to ten for
+an unleveled one, plus paging and drill-down. Stop and report partial coverage
+rather than exceed it.
+
+**Paging rule, for every capped query:** when a reply's M exceeds its `limit`,
+page backwards one day at a time (the next slice's `end` is the previous
+slice's `start`). When a day slice is still capped, split it in halves (12 h,
+6 h, down to 1 h). When the budget stops the paging, mark that container and day
+**incomplete** under coverage gaps and treat its counts as `>= n`.
 
 1. **Unfiltered sample, every container with logs in the window:**
    `get_container_logs` without `level`, `limit: 20`, and the window's
-   `start`/`end`. M in the footer is the total volume. Any entry with
-   `level: "unknown"` marks the source as unleveled (wholly or partly); decide
-   the search path from this sample, never from a leveled query.
+   `start`/`end`. M in the footer is the total volume. Treat the source as
+   unleveled when any sampled entry has `level: "unknown"` or it is a plain-text
+   source listed above. The newest 20 entries can't prove a source is fully
+   leveled, so step 3.3 still searches every container.
 2. **Leveled errors:** `get_container_logs` with `level: "error"` (error and
-   fatal), `limit: 50`, over the window. When M exceeds 50, page backwards one
-   day at a time (the next slice's `end` is the previous slice's `start`). When
-   a day slice still exceeds 50, split it in halves (12 h, 6 h, down to 1 h)
-   until each slice is under the limit. When the budget stops the paging, mark
-   that day **incomplete** under coverage gaps and treat its counts as `>= n`.
-3. **Unleveled sources:** for each source marked in step 1, run
-   `search_container_logs` with `limit: 20` for the catch-all queries `error`,
-   `fail`, `denied`, `no space`, `out of memory` and `panic`, then the
+   fatal), `limit: 50`, over the window, with the paging rule.
+3. **Searches, every container whatever the sample showed:**
+   `search_container_logs`, `limit: 20`, with the paging rule, for the critical
+   catch-alls `no space` and `out of memory` and the
    [high-signal queries](#high-signal-patterns) that fit the container's role.
-   Do not run every role-specific pattern against every container.
-4. **One-shot jobs:** for each init, upgrade, flush or backup container, read
-   the last run's tail with `get_container_logs`, `limit: 50`, over the window.
-   Look for an explicit success marker (for example `backup complete`, `done`,
-   `exiting with 0`) or failure (`error`, `failed`, `exit 1`, a stack trace).
-   A scheduled backup with no run in the window is itself a finding. With a job
-   inventory, every expected job missing from the container list, or without a
-   run in its cadence, is **Action required**. Report the exit status as
-   "inferred from logs".
-5. **Restart churn, every running long-running service:** `search_container_logs`
-   with the query `start`, `limit: 1`, and read M. When M is more than about one
-   per day, confirm with the container's own startup banner (a phrase from its
-   first log line, such as `listening on` or `Server started`). More than a few
-   starts per day without a matching deploy is a crash loop. List any service
-   you could not check as "churn not checked" under coverage gaps.
+   Unleveled sources also get `error`, `fail`, `denied` and `panic`. Do not run
+   every role-specific pattern against every container.
+4. **One-shot jobs:** read the last run's tail with `get_container_logs`,
+   `limit: 50`, `start` = the container's `created` and `end` = now, because the
+   run may predate the window. Report the exit status as "inferred from logs".
+   - A failure (`error`, `failed`, `exit 1`, a stack trace) is
+     **Action required**.
+   - A success marker (for example `backup complete`, `done`,
+     `exiting with 0`) is fine, also for runs before the window.
+   - Neither, for a job classified by name, is **Needs attention**: "exited
+     without a completion marker", possibly a stopped long-running service.
+   - **Scheduled jobs** (backups): with a cadence from the inventory, compare
+     the last run with it. A run that was due but is missing, or an expected
+     job absent from the container list, is **Action required**. Without a
+     cadence, never report a missed run; list the job under coverage gaps as
+     "schedule unverified" with its last run time.
+5. **Restart churn, every running long-running service:** find its startup
+   banner with `search_container_logs`, `limit: 1`, trying `start`, then
+   `listening`, then `ready`, and stop at the first query whose newest match is
+   a startup line. Read M; when the matches include other lines, count the
+   banner's own phrase instead. Keep the newest match time as the latest
+   startup for the `health: starting` check. When no query finds a startup
+   line, list the service as "churn unverified" under coverage gaps. More than
+   a few starts per day without a matching deploy is a crash loop.
 6. **Drill down only where steps 1 to 5 found something:** narrow the window
    around first and last seen, fetch context with `limit: 20`, and confirm the
    signature before writing a cause.
@@ -214,21 +235,21 @@ Drop matches of these known-benign patterns from the findings and count them
 under **Suppressed**. A suppression stops applying past its limit. The owner
 extends this table; a caller can also pass extra suppressions for one run.
 
-| ID | Where            | Pattern                                      | Why benign                        | Stops applying when                       |
-| -- | ---------------- | -------------------------------------------- | --------------------------------- | ----------------------------------------- |
-| B1 | one-shot jobs    | Container is `exited` after its run          | Expected end state.               | Logs show a failure, or no run in window. |
-| B2 | `traefik`        | `499` on upload, sync or streaming routers   | The client closed a long request. | Over 50 per day on one router.            |
-| B3 | `traefik`        | `404` for favicon, robots and touch icons    | Browser probes.                   | A burst from a public source.             |
-| B4 | forward auth     | `status=302` or `status=303`                 | Normal login redirect flow.       | Never; these are not errors.              |
-| B5 | `home-assistant` | "has not been tested by Home Assistant"      | Custom (HACS) integration notice. | Never (warning level).                    |
-| B6 | databases        | `connection reset by peer`, `unexpected EOF` | Clients reconnecting.             | Over 10 per day, or with app errors.      |
-| B7 | any              | Running container without `health`           | The image has no health check.    | Never.                                    |
+| ID | Where            | Pattern                                      | Why benign                        | Stops applying when                   |
+| -- | ---------------- | -------------------------------------------- | --------------------------------- | ------------------------------------- |
+| B1 | one-shot jobs    | Job is `exited` after its run                | Expected end state.               | Failed, unfinished or missed due run. |
+| B2 | `traefik`        | `499` on upload, sync or streaming routers   | The client closed a long request. | Over 50 per day on one router.        |
+| B3 | `traefik`        | `404` for favicon, robots and touch icons    | Browser probes.                   | A burst from a public source.         |
+| B4 | forward auth     | `status=302` or `status=303`                 | Normal login redirect flow.       | Never; these are not errors.          |
+| B5 | `home-assistant` | "has not been tested by Home Assistant"      | Custom (HACS) integration notice. | Never (warning level).                |
+| B6 | databases        | `connection reset by peer`, `unexpected EOF` | Clients reconnecting.             | Over 10 per day, or with app errors.  |
+| B7 | any              | Running container without `health`           | The image has no health check.    | Never.                                |
 
 ## 5. Severity, impact and likelihood
 
 Assign each finding one severity:
 
-- **Action required:** a service is down, dead, crash-looping or unhealthy; a
+- **Action required:** a service is down, paused, dead, crash-looping or unhealthy; a
   backup failed or did not run; certificate renewal fails; disk full; OOM kills;
   persistent database connectivity loss; an auth-failure burst on a publicly
   exposed router; an unavailable host.
@@ -265,8 +286,8 @@ path. Structure:
 
 Hosts: <n reviewed> of <n> (<unavailable hosts>). Containers: <n reviewed>,
 <n running>, <n healthy>, <n exited one-shot>. Coverage gaps: <capped calls,
-skipped containers, incomplete days, churn not checked, scheduled jobs not
-verifiable without an inventory>.
+skipped containers, incomplete days, churn unverified, schedules unverified,
+missing jobs not detectable without an inventory, jobs classified by name>.
 
 <Two to four sentences: what matters most and what to do first.>
 
