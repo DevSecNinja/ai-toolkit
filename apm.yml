@@ -7,31 +7,31 @@ author: DevSecNinja
 dependencies:
   apm:
     - >-
-      github/awesome-copilot/agents/devops-expert.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/devops-expert.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/github-actions-expert.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/github-actions-expert.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/sast-sca-security-analyzer.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/sast-sca-security-analyzer.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/se-security-reviewer.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/se-security-reviewer.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/project-architecture-planner.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/project-architecture-planner.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/adr-generator.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/adr-generator.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/software-engineer-agent-v1.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/software-engineer-agent-v1.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/task-planner.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/task-planner.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/prompt-builder.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/prompt-builder.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/se-technical-writer.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/se-technical-writer.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/accessibility.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/accessibility.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/se-ux-ui-designer.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/se-ux-ui-designer.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
-      github/awesome-copilot/agents/linkedin-post-writer.agent.md#3e36d367091a1e67b77974cade6f1aa48bc77a81
+      github/awesome-copilot/agents/linkedin-post-writer.agent.md#ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b
     - >-
       cloudflare/security-audit-skill/skills/security-audit#c1c8a8c1471069fb0e188eeaff69b8e8db6564a8
   mcp:
