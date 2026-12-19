@@ -141,6 +141,18 @@ class FallbackTests(HelperCase):
         self.assertEqual(self.fallback(username="../x").returncode, helper.EXIT_INVALID)
         self.assertFalse(self.out.exists())
 
+    def test_writes_nothing_when_a_checkin_lacks_its_brewery(self):
+        pages = self.tmp / "pages"
+        pages.mkdir()
+        page = (FIXTURES / "0001-profile.html").read_text(encoding="utf-8")
+        page = page.replace('by <a href="/w/test-brewery/222">Test Brewery</a>', "")
+        self.assertNotIn("Test Stout</a> by", page)
+        (pages / "0001.html").write_text(page, encoding="utf-8")
+        result = self.fallback(pages=pages)
+        self.assertEqual(result.returncode, helper.EXIT_INVALID)
+        self.assertIn("lacks a valid brewery_name", result.stderr)
+        self.assertFalse(self.out.exists())
+
 
 class OfficialTests(HelperCase):
     def test_copies_the_export_byte_for_byte_and_writes_the_manifest(self):
@@ -163,6 +175,22 @@ class OfficialTests(HelperCase):
                 result, _ = self.official(None, raw=raw)
                 self.assertEqual(result.returncode, helper.EXIT_INVALID)
         self.assertFalse(self.out.exists())
+
+    def test_rejects_rows_the_loader_would_reject(self):
+        cases = {
+            "beer_name": dict(LEGACY_ROW, beer_name=None),
+            "brewery_name": dict(LEGACY_ROW, brewery_name="  "),
+            "created_at": dict(LEGACY_ROW, created_at="not a date"),
+            "checkin_id": dict(LEGACY_ROW, checkin_id="abc"),
+        }
+        for field, row in cases.items():
+            with self.subTest(field=field):
+                result, _ = self.official([LEGACY_ROW, row])
+                self.assertEqual(result.returncode, helper.EXIT_INVALID)
+                self.assertIn(f"check-in #1 lacks a valid {field}", result.stderr)
+        self.assertFalse(self.out.exists())
+        string_id = dict(LEGACY_ROW, checkin_id="900", beer_ibu=None, photo_url="")
+        self.assertEqual(self.official([string_id])[0].returncode, 0)
 
 
 class PrivacyGuardTests(HelperCase):

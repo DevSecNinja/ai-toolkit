@@ -414,6 +414,29 @@ def write_manifest(path, export_path, mode, records, extra=None):
     return manifest
 
 
+def contract_problem(rows):
+    """Describe the first row the warehouse loader would reject, or return None.
+
+    The loader keys rows by ``checkin_id`` and requires ``beer_name``,
+    ``brewery_name`` and a parseable ``created_at``; other fields stay optional.
+    Only the row number and field names are reported, never values.
+    """
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            return f"check-in #{index} is not an object"
+        checkin_id = row.get("checkin_id")
+        valid_id = (isinstance(checkin_id, int) and not isinstance(checkin_id, bool)) or (
+            isinstance(checkin_id, str) and checkin_id.strip().isdigit()
+        )
+        missing = [] if valid_id else ["checkin_id"]
+        missing += [f for f in ("beer_name", "brewery_name") if not (isinstance(row.get(f), str) and row[f].strip())]
+        if created_sort_key(row.get("created_at")) is None:
+            missing.append("created_at")
+        if missing:
+            return f"check-in #{index} lacks a valid {', '.join(missing)}"
+    return None
+
+
 def load_official(path):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
@@ -421,9 +444,9 @@ def load_official(path):
         raise InvalidInputError(f"cannot read the official export as JSON: {error}") from error
     if not isinstance(data, list):
         raise InvalidInputError("the official export must be a JSON array of check-ins")
-    for index, row in enumerate(data):
-        if not isinstance(row, dict) or "checkin_id" not in row or "created_at" not in row:
-            raise InvalidInputError(f"check-in #{index} lacks checkin_id/created_at; is this the check-in export?")
+    problem = contract_problem(data)
+    if problem:
+        raise InvalidInputError(f"{problem}; is this the check-in export?")
     return data
 
 
@@ -471,6 +494,9 @@ def build_fallback(args):
             else:
                 records[record["checkin_id"]] = record
     rows = sorted(records.values(), key=lambda r: r["checkin_id"], reverse=True)
+    problem = contract_problem(rows)
+    if problem:
+        raise InvalidInputError(f"{problem} (newest first); the feed markup may have changed, nothing was written")
     export, manifest_path = output_paths(resolve_out_dir(args.out_dir), args.date, args.force)
     export.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     manifest = write_manifest(
@@ -487,7 +513,6 @@ def build_fallback(args):
         "oldest_created_at": manifest["oldest_created_at"],
         "pages": len(files),
         **counts,
-        "missing_created_at": sum(1 for r in rows if r["created_at"] is None),
         "export": str(export),
         "manifest": str(manifest_path),
     }

@@ -101,10 +101,12 @@ export controls offering **JSON** and **CSV**.
      --out-dir "$EXPORT_DIR"
    ```
 
-   The helper checks it is an array of check-ins with `checkin_id` and
-   `created_at`, copies it **byte for byte** and writes the manifest. Exit `2`
-   means the file isn't the check-in export (for example the CSV); exit `3`
-   means it refused the folder or an existing file (`--force` replaces it).
+   The helper checks that every check-in has what the warehouse loader
+   requires (`checkin_id`, `beer_name`, `brewery_name` and a valid
+   `created_at`), copies the file **byte for byte** and writes the manifest.
+   Exit `2` means the file isn't a usable check-in export (for example the
+   CSV); exit `3` means it refused the folder or an existing file (`--force`
+   replaces it).
 
 Then go to step 5.
 
@@ -151,7 +153,9 @@ const client = await connect("http://127.0.0.1:9222");
 const page = await client.page("untappd");
 const user = encodeURIComponent(USERNAME);
 
-async function get(path: string, xhr: boolean) {
+type Fetched = { status: number; url: string; retryAfter: string | null; mitigated: string | null; body: string };
+
+async function get(path: string, xhr: boolean): Promise<Fetched> {
   return page.evaluate(async ({ path, xhr }) => {
     const res = await fetch(path, {
       credentials: "same-origin",
@@ -189,10 +193,10 @@ function checkStop(res: { status: number; url: string; mitigated: string | null;
   }
 }
 
-// Hard stops are checked on every response, before any retry.
-async function fetchChecked(path: string, xhr: boolean) {
+// Hard stops are checked on every response, before any retry; 429 and 5xx back off.
+async function loadChecked(load: () => Promise<Fetched>) {
   for (let attempt = 0; ; attempt++) {
-    const res = await get(path, xhr);
+    const res = await load();
     const ids = checkinIds(res.body);
     checkStop(res, ids.length);
     if (res.status !== 429 && res.status < 500) return { res, ids };
@@ -206,26 +210,23 @@ async function fetchChecked(path: string, xhr: boolean) {
 
 // The profile page is opened like a normal visit: fetching its HTML from a
 // script gets a Cloudflare challenge (HTTP 403).
-async function openChecked(path: string) {
+async function open(path: string): Promise<Fetched> {
   const nav = await page.goto(new URL(path, "https://untappd.com").href, { waitUntil: "domcontentloaded" });
   const headers = nav?.headers() ?? {};
-  const res = {
+  return {
     status: nav?.status() ?? 0,
     url: page.url(),
     retryAfter: headers["retry-after"] ?? null,
     mitigated: headers["cf-mitigated"] ?? null,
     body: (await nav?.text()) ?? "",
   };
-  const ids = checkinIds(res.body);
-  checkStop(res, ids.length);
-  return { res, ids };
 }
 
 let fetched = 0;
 while (fetched < MAX_PAGES) {
   const first = state.cursor === null;
   const path = first ? `/user/${user}` : `/profile/more_feed/${user}/${state.cursor}?v2=true`;
-  const { res, ids } = first ? await openChecked(path) : await fetchChecked(path, true);
+  const { res, ids } = await loadChecked(first ? () => open(path) : () => get(path, true));
   if (res.status !== 200) {
     save();
     throw new Error(`Unexpected HTTP ${res.status}; checkpoint kept.`);
@@ -239,7 +240,7 @@ while (fetched < MAX_PAGES) {
       await sleep(PAGE_DELAY_MS * 2);
       continue;
     }
-    const profile = await openChecked(`/user/${user}`);
+    const profile = await loadChecked(() => open(`/user/${user}`));
     if (profile.res.status !== 200 || /class="sign_in\b/.test(profile.res.body)) {
       throw new Error("Couldn't confirm you're still signed in; checkpoint kept. Sign in again, then rerun to resume.");
     }
@@ -305,8 +306,10 @@ file.
    `newest_created_at`, `oldest_created_at` and the two file paths. Ask the
    owner whether the count and date range match their profile; in fallback mode
    a too-recent oldest date means the feed stopped early.
-2. The owner drops both files into the warehouse loader's inbox (the
-   `untappd` source). Ask them for the inbox location; don't guess hosts or
+2. The owner drops **only the export file** (`untappd-export-<date>.json`) into
+   the warehouse loader's inbox (the `untappd` source). The loader reads every
+   `*.json` in the inbox as a check-in array, so the manifest must stay in the
+   private folder. Ask them for the inbox location; don't guess hosts or
    shares, and copy only to a path they give you on their own network.
 3. After a successful fallback, offer to delete `WORK_DIR` (raw pages and
    checkpoint hold the same private data). Keep it only if the owner wants to
@@ -316,7 +319,7 @@ file.
 
 ```text
 untappd-export-2026-12-17.json           # official file, or the normalized fallback
-untappd-export-2026-12-17.manifest.json  # summary for the loader
+untappd-export-2026-12-17.manifest.json  # summary; stays in the private folder, not the inbox
 ```
 
 ```json
@@ -350,7 +353,9 @@ accepts both, and the helper never rewrites an official file (see
 - **`WORK_DIR holds a finished collection`:** normalize those pages, or delete
   `WORK_DIR` to collect again.
 - **Helper exit `2`:** wrong input, either not the JSON check-in export or no
-  saved pages.
+  saved pages, or a check-in the loader would reject (no `checkin_id`,
+  `beer_name`, `brewery_name` or valid `created_at`). The message names the
+  row number and field only. Nothing is written.
 - **Helper exit `3`:** refused, because the output folder is inside a git repo,
   an output file is a symlink, or the file exists (`--force` replaces a regular
   file).
