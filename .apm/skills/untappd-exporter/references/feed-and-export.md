@@ -1,9 +1,11 @@
 # Untappd export and profile feed reference
 
 What the skill relies on, where it came from and how sure we are. "Verified"
-means checked against the live site **without signing in** on 2026-12-17;
-"Unverified" means it needs a signed-in session to confirm. Update this file
-when a signed-in run shows something different.
+means checked against the live site without signing in on 2026-12-17;
+"Verified signed in" means checked in the owner's own signed-in session during
+the end-to-end test on 2026-12-19 (an account without Insiders, 154
+check-ins). "Unverified" still needs confirmation. Update this file when a
+signed-in run shows something different.
 
 ## Official export (Untappd Insiders)
 
@@ -16,8 +18,10 @@ when a signed-in run shows something different.
   Source: help center.
 - Export controls are hidden on small (mobile-width) viewports. Third-party
   guide; unverified.
-- Drink History lives at `/user/<name>/beers`. Unverified (it was the Beer
-  History URL); use the avatar menu if it moved.
+- Drink History lives at `/user/<name>/beers`. Verified signed in: the page
+  loads. On an account without Insiders it shows no export controls and no
+  upsell, only the site menu's "Insiders" link, so a missing control is the
+  signal to use the fallback. The controls themselves are unverified.
 - Rate limits, email delay, link expiry, zip or plain JSON: **not
   documented**. Request once and wait.
 - JSON shape: one top-level array of flat check-in objects with the 31 keys
@@ -48,10 +52,11 @@ The skill copies the official file unchanged; it never rewrites it.
 ## Fallback: the profile feed
 
 When you scroll your own profile, the site loads older check-ins in pages of
-about 15 to 25 items. Two requests cover the whole history:
+about 15 to 25 items (15 on the profile page, 25 per "Show More" page in the
+signed-in test). Two requests cover the whole history:
 
 ```text
-# Page 1: your profile page (full HTML)
+# Page 1: your profile page (full HTML), opened as a normal navigation
 GET /user/<name>
 
 # Next pages: the "Show More" fragment (HTML), cursor = the lowest
@@ -62,21 +67,28 @@ X-Requested-With: XMLHttpRequest
 
 - Verified: `/user/<name>` serves public profiles anonymously (HTTP 200);
   private ones show a notice.
+- Verified signed in: navigating to `/user/<name>` returns 200, but a script
+  `fetch()` of the same profile HTML gets a Cloudflare managed challenge (HTTP
+  403, `cf-mitigated: challenge`, "Just a moment..."). The skill opens page 1,
+  and the end-of-history sign-in check, as navigations for this reason.
 - Verified: `more_feed` answers an anonymous request with an **empty 200**, so
   an empty page can also mean "signed out".
-- Unverified: `more_feed` returns the next page for a signed-in owner and
-  expects `X-Requested-With`. Documented by an open-source scraper
-  (`untappd-scraper-xl`).
-- Verified on a public beer page: the check-in item markup below (the same
-  template is used on beer, venue and profile feeds).
-- Unverified: profile feed items carry the owner's `a.user` link like other
-  feeds. The helper skips items without it and reports the count.
+- Verified signed in: clicking "Show More" sends exactly the `more_feed`
+  request above (`GET`, `X-Requested-With: XMLHttpRequest`, `Accept: */*`),
+  and an in-page `fetch` of it returns 200 with the next items. After the last
+  item it returns an empty 200.
+- Verified on a public beer page, and signed in on the owner's profile: the
+  check-in item markup below (the same template is used on beer, venue and
+  profile feeds).
+- Verified signed in: profile feed items carry the owner's `a.user` link (154
+  of 154).
 - Verified: anonymous pages show a `sign_in` link in the header; the skill uses
   it to detect a lost session.
 - Verified: `robots.txt` blocks `/user/*` only for Googlebot and sets no crawl
   delay. Keep the skill's delays anyway.
-- Unverified: how far back the feed goes without Insiders. Compare the oldest
-  date with the owner's first check-in.
+- Verified signed in: without Insiders the feed reaches the first check-in.
+  The export count matched the profile's Total (154) and the distinct `bid`
+  count matched Unique (139).
 
 ### Item markup and field mapping
 
@@ -88,7 +100,10 @@ Each check-in is a `div.item[data-checkin-id]` (`id="checkin_<id>"`).
 - `beer_name`, `bid`: `p.text a[href^="/b/"]` text and the trailing id in
   `/b/<slug>/<bid>`.
 - `brewery_name`, `brewery_id`: `p.text a[href^="/w/"]` text and the id in
-  `/w/<slug>/<id>`. Older markup may link `/<slug>` (id `null`).
+  `/w/<slug>/<id>`. Breweries with a vanity URL link `/<slug>` instead, with
+  no id anywhere in the item (125 of 154 in the signed-in test). For those,
+  `brewery_id` is `null` and `brewery_url` keeps the vanity link, so
+  consumers should fall back to `brewery_name` and `brewery_url`.
 - `venue_name`: `p.text a[href^="/v/"]` text; `""` when there is no venue.
 - `comment`: `.checkin-comment p.comment-text` text with whitespace collapsed
   and `<br>` kept as a line break; `""` when absent.

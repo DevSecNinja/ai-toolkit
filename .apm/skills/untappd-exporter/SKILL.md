@@ -110,10 +110,13 @@ Then go to step 5.
 
 ## 4. Fallback: page through your own profile feed
 
-The script asks for the same pages the site loads while you scroll your
-profile, saves each page's raw HTML under `WORK_DIR/pages/` and checkpoints the
+The script opens your profile like a normal visit, then asks for the same
+"Show More" pages the site requests when you scroll. It saves each page's raw
+HTML under `WORK_DIR/pages/` and checkpoints the
 cursor (the lowest `checkin_id` so far) in `WORK_DIR/state.json` after every
-page. Rerunning it resumes from the checkpoint.
+page. Rerunning it resumes from the checkpoint. Page 1 must be a navigation:
+fetching the profile HTML from a script gets a Cloudflare challenge (HTTP 403),
+which the script treats as a hard stop.
 
 ```typescript
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -178,16 +181,20 @@ function stopReason(res: { status: number; url: string; mitigated: string | null
   return null;
 }
 
+function checkStop(res: { status: number; url: string; mitigated: string | null; body: string }, items: number) {
+  const reason = stopReason(res, items);
+  if (reason) {
+    save();
+    throw new Error(`Stopped: ${reason}. Do not retry; tell the owner.`);
+  }
+}
+
 // Hard stops are checked on every response, before any retry.
 async function fetchChecked(path: string, xhr: boolean) {
   for (let attempt = 0; ; attempt++) {
     const res = await get(path, xhr);
     const ids = checkinIds(res.body);
-    const reason = stopReason(res, ids.length);
-    if (reason) {
-      save();
-      throw new Error(`Stopped: ${reason}. Do not retry; tell the owner.`);
-    }
+    checkStop(res, ids.length);
     if (res.status !== 429 && res.status < 500) return { res, ids };
     if (attempt >= MAX_RETRIES) {
       save();
@@ -197,11 +204,28 @@ async function fetchChecked(path: string, xhr: boolean) {
   }
 }
 
+// The profile page is opened like a normal visit: fetching its HTML from a
+// script gets a Cloudflare challenge (HTTP 403).
+async function openChecked(path: string) {
+  const nav = await page.goto(new URL(path, "https://untappd.com").href, { waitUntil: "domcontentloaded" });
+  const headers = nav?.headers() ?? {};
+  const res = {
+    status: nav?.status() ?? 0,
+    url: page.url(),
+    retryAfter: headers["retry-after"] ?? null,
+    mitigated: headers["cf-mitigated"] ?? null,
+    body: (await nav?.text()) ?? "",
+  };
+  const ids = checkinIds(res.body);
+  checkStop(res, ids.length);
+  return { res, ids };
+}
+
 let fetched = 0;
 while (fetched < MAX_PAGES) {
   const first = state.cursor === null;
   const path = first ? `/user/${user}` : `/profile/more_feed/${user}/${state.cursor}?v2=true`;
-  const { res, ids } = await fetchChecked(path, !first);
+  const { res, ids } = first ? await openChecked(path) : await fetchChecked(path, true);
   if (res.status !== 200) {
     save();
     throw new Error(`Unexpected HTTP ${res.status}; checkpoint kept.`);
@@ -215,7 +239,7 @@ while (fetched < MAX_PAGES) {
       await sleep(PAGE_DELAY_MS * 2);
       continue;
     }
-    const profile = await fetchChecked(`/user/${user}`, false);
+    const profile = await openChecked(`/user/${user}`);
     if (profile.res.status !== 200 || /class="sign_in\b/.test(profile.res.body)) {
       throw new Error("Couldn't confirm you're still signed in; checkpoint kept. Sign in again, then rerun to resume.");
     }
@@ -253,6 +277,9 @@ if (!state.done) console.log(`Paused after ${MAX_PAGES} pages; rerun to continue
   or delete it to collect again.
 - If the script reports that no check-ins were found, stop and tell the owner;
   there is nothing to export.
+- The script doesn't disconnect from the browser. If your runner keeps it
+  alive after the last page, check that the checkpoint shows `"done": true`,
+  then stop it; nothing is lost.
 - When `state.done` is true, normalize the saved pages:
 
   ```sh
@@ -264,7 +291,9 @@ The helper keeps only items whose author link is `USERNAME`, deduplicates by
 `checkin_id`, sorts newest first and writes every official field: values the
 feed shows are filled, `""` marks a known-empty comment, venue, serving or
 purchase venue, and fields the feed never shows are `null` (listed in the
-manifest's `unavailable_fields`). `created_at` is ISO-8601 UTC and
+manifest's `unavailable_fields`). Breweries with a vanity URL carry no id in
+the feed, so their `brewery_id` is `null` and `brewery_url` keeps the vanity
+link. `created_at` is ISO-8601 UTC and
 `tagged_friends` is an array of user names. Its summary reports `duplicates`,
 `skipped_other_user` and `skipped_unparsed`; if most items were skipped, the
 markup has probably changed, so stop and report rather than shipping a partial
