@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.14.0](https://github.com/DevSecNinja/ai-toolkit/compare/v0.13.1...v0.14.0) (2026-12-19)
+
+
+### Features
+
+* **conventions:** point at the scoped pre-commit tests ADR ([#325](https://github.com/DevSecNinja/ai-toolkit/issues/325)) ([99234c5](https://github.com/DevSecNinja/ai-toolkit/commit/99234c534d85ee40559e38b9d9e1dbd8f027aa6f))
+* **site:** publish the Cowork page on Cloudflare Pages ([#327](https://github.com/DevSecNinja/ai-toolkit/issues/327)) ([907460c](https://github.com/DevSecNinja/ai-toolkit/commit/907460ce2fe28473e59e5619a142ffaacc394911))
+* **skills:** add the dozzle-log-review skill ([#331](https://github.com/DevSecNinja/ai-toolkit/issues/331)) ([d52245e](https://github.com/DevSecNinja/ai-toolkit/commit/d52245e92f6b3f9dbe282a8980fb951b8378a7bb))
+* **skills:** add the renovate-feature-radar skill ([#321](https://github.com/DevSecNinja/ai-toolkit/issues/321)) ([3e1e6c2](https://github.com/DevSecNinja/ai-toolkit/commit/3e1e6c2b9d74da8f58857995d7b9fcb603e1a412))
+
+
+### Bug Fixes
+
+* **instructions:** keep writing-style independent of the humanizer skill ([#316](https://github.com/DevSecNinja/ai-toolkit/issues/316)) ([6b85f1b](https://github.com/DevSecNinja/ai-toolkit/commit/6b85f1bba94d1335b4f07e2a319c74d3889d1b67))
+
 ## [0.13.1](https://github.com/DevSecNinja/ai-toolkit/compare/v0.13.0...v0.13.1) (2026-12-07)
 
 
