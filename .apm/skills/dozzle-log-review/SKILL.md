@@ -214,16 +214,15 @@ Drop matches of these known-benign patterns from the findings and count them
 under **Suppressed**. A suppression stops applying past its limit. The owner
 extends this table; a caller can also pass extra suppressions for one run.
 
-<!-- dprint-ignore -->
-| ID | Container | Pattern | Why benign | Stops applying when |
-| -- | --------- | ------- | ---------- | ------------------- |
-| B1 | one-shot jobs | `state: exited` for `*-init`, `*-db-upgrade`, `*-flush`, scheduled `*-db-backup` | Expected end state. | Its logs show a failure, or no run in the window. |
-| B2 | `traefik` | Status `499` on upload, sync or streaming routers | The client closed a long request (mobile uploads, streams). | More than 50 per day on one router. |
-| B3 | `traefik` | `404` for `/favicon.ico`, `/robots.txt`, `/apple-touch-icon*` | Browser probes. | A burst from a public source. |
-| B4 | forward auth | `status=302` or `status=303` | Normal login redirect flow. | Never; these are not errors. |
-| B5 | `home-assistant` | Custom integration "has not been tested by Home Assistant" | Printed at every start for custom (HACS) integrations. | Never (warning level). |
-| B6 | databases | Isolated `connection reset by peer` or `unexpected EOF` from clients | Clients restarting or idle connections dropping. | More than 10 per day, or paired with app errors. |
-| B7 | any | Running container without `health` | The image has no health check. | Never. |
+| ID | Where            | Pattern                                      | Why benign                        | Stops applying when                       |
+| -- | ---------------- | -------------------------------------------- | --------------------------------- | ----------------------------------------- |
+| B1 | one-shot jobs    | Container is `exited` after its run          | Expected end state.               | Logs show a failure, or no run in window. |
+| B2 | `traefik`        | `499` on upload, sync or streaming routers   | The client closed a long request. | Over 50 per day on one router.            |
+| B3 | `traefik`        | `404` for favicon, robots and touch icons    | Browser probes.                   | A burst from a public source.             |
+| B4 | forward auth     | `status=302` or `status=303`                 | Normal login redirect flow.       | Never; these are not errors.              |
+| B5 | `home-assistant` | "has not been tested by Home Assistant"      | Custom (HACS) integration notice. | Never (warning level).                    |
+| B6 | databases        | `connection reset by peer`, `unexpected EOF` | Clients reconnecting.             | Over 10 per day, or with app errors.      |
+| B7 | any              | Running container without `health`           | The image has no health check.    | Never.                                    |
 
 ## 5. Severity, impact and likelihood
 
