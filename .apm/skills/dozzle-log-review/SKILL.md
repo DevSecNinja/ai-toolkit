@@ -98,11 +98,13 @@ Behavior to rely on:
 ## 2. Container state sweep (no log calls yet)
 
 From the single `list_containers` result, first classify each container. A
-**one-shot job** is one the caller's job inventory lists. Without an inventory,
-fall back to the name (`*-init`, `*-db-upgrade`, `*-flush`, `*-db-backup`, the
-DCCD backup job), label it "classified by name" in the report, and confirm in
-step 3.4 that its logs look like a finished run. Everything else is a
-long-running service. Then:
+**one-shot job** is one the caller's job inventory lists. Any container the
+inventory doesn't list (or every container, without an inventory) falls back to
+the name: `*-init`, `*-db-upgrade`, `*-flush`, `*-db-backup` and the DCCD backup
+job are one-shot, labelled "classified by name" in the report and confirmed by
+their logs in step 3.4. Skip the fallback only when the caller says the
+inventory lists every one-shot job. Everything else is a long-running service.
+Then:
 
 - `state` is `restarting` or `dead`: crash loop or dead container,
   **Action required**.
@@ -127,52 +129,61 @@ visible, so step 3.4 judges them by their logs.
 ## 3. Broad log pass, then drill down
 
 Keep calls bounded: `limit` at most 100 per call, and page by time instead of
-raising it. Budget roughly five calls per leveled container and up to ten for
-an unleveled one, plus paging and drill-down. Stop and report partial coverage
-rather than exceed it.
+raising it. Budget roughly ten calls per container, plus paging and drill-down.
+Stop and report partial coverage rather than exceed it.
 
-**Paging rule, for every capped query:** when a reply's M exceeds its `limit`,
-page backwards one day at a time (the next slice's `end` is the previous
-slice's `start`). When a day slice is still capped, split it in halves (12 h,
-6 h, down to 1 h). When the budget stops the paging, mark that container and day
-**incomplete** under coverage gaps and treat its counts as `>= n`.
+**Paging rule, for queries whose matching entries you must read** (steps 3.2
+and 3.3): when a reply's M exceeds its `limit`, page backwards one day at a
+time (the next slice's `end` is the previous slice's `start`). When a day slice
+is still capped, split it in halves (12 h, 6 h, down to 1 h). Mark the
+container and day **incomplete** under coverage gaps, with counts as `>= n`,
+when a 1-hour slice is still capped or the budget stops the paging. The sample
+(3.1) and count-only calls (3.5) read just the footer and are never paged.
 
 1. **Unfiltered sample, every container with logs in the window:**
    `get_container_logs` without `level`, `limit: 20`, and the window's
-   `start`/`end`. M in the footer is the total volume. Treat the source as
-   unleveled when any sampled entry has `level: "unknown"` or it is a plain-text
-   source listed above. The newest 20 entries can't prove a source is fully
-   leveled, so step 3.3 still searches every container.
+   `start`/`end`. M in the footer is the total volume. Note whether entries are
+   leveled; the newest 20 can't prove a source is fully leveled, so step 3.3
+   searches every container regardless.
 2. **Leveled errors:** `get_container_logs` with `level: "error"` (error and
    fatal), `limit: 50`, over the window, with the paging rule.
 3. **Searches, every container whatever the sample showed:**
-   `search_container_logs`, `limit: 20`, with the paging rule, for the critical
-   catch-alls `no space` and `out of memory` and the
-   [high-signal queries](#high-signal-patterns) that fit the container's role.
-   Unleveled sources also get `error`, `fail`, `denied` and `panic`. Do not run
-   every role-specific pattern against every container.
-4. **One-shot jobs:** read the last run's tail with `get_container_logs`,
+   `search_container_logs`, `limit: 20`, with the paging rule, for the
+   plain-text catch-alls `error`, `fail`, `denied`, `panic`, `no space` and
+   `out of memory`, plus the [high-signal queries](#high-signal-patterns) that
+   fit the container's role. Do not run every role-specific pattern against
+   every container.
+4. **One-shot jobs in state `exited`:** read the tail with `get_container_logs`,
    `limit: 50`, `start` = the container's `created` and `end` = now, because the
-   run may predate the window. Report the exit status as "inferred from logs".
-   - A failure (`error`, `failed`, `exit 1`, a stack trace) is
-     **Action required**.
-   - A success marker (for example `backup complete`, `done`,
-     `exiting with 0`) is fine, also for runs before the window.
-   - Neither, for a job classified by name, is **Needs attention**: "exited
-     without a completion marker", possibly a stopped long-running service.
+   run may predate the window. A reused container keeps `created`, so the tail
+   can span several runs: find the latest run's first line (its startup line or
+   the first entry after the previous run's end marker) and judge only that run.
+   Report earlier failures only when they fall in the window. When the boundary
+   can't be found, report the outcome as "unverified". Report the exit status
+   as "inferred from logs".
+   - A failure in the latest run (`error`, `failed`, `exit 1`, a stack trace)
+     is **Action required**.
+   - A success marker in the latest run (for example `backup complete`,
+     `done`, `exiting with 0`) is fine, also for runs before the window.
+   - Neither: **Needs attention** for a job classified by name ("exited
+     without a completion marker", possibly a stopped long-running service),
+     **Info** "outcome unverified" for an inventory-listed job. Either way B1
+     does not suppress it.
+   - A running one-shot job is still in progress: no outcome finding.
    - **Scheduled jobs** (backups): with a cadence from the inventory, compare
      the last run with it. A run that was due but is missing, or an expected
      job absent from the container list, is **Action required**. Without a
      cadence, never report a missed run; list the job under coverage gaps as
      "schedule unverified" with its last run time.
-5. **Restart churn, every running long-running service:** find its startup
-   banner with `search_container_logs`, `limit: 1`, trying `start`, then
-   `listening`, then `ready`, and stop at the first query whose newest match is
-   a startup line. Read M; when the matches include other lines, count the
-   banner's own phrase instead. Keep the newest match time as the latest
-   startup for the `health: starting` check. When no query finds a startup
-   line, list the service as "churn unverified" under coverage gaps. More than
-   a few starts per day without a matching deploy is a crash loop.
+5. **Restart churn, every running long-running service:** run
+   `search_container_logs`, `limit: 1`, for each of `start`, `listening` and
+   `ready`. Of the matches that are startup lines, take the newest timestamp as
+   the latest startup for the `health: starting` check. Count churn with the
+   phrase of one banner that appears at every start: read M, and when that
+   phrase also matches other lines, count a more specific part of the banner
+   instead. When no query finds a startup line, list the service as "churn
+   unverified" under coverage gaps. More than a few starts per day without a
+   matching deploy is a crash loop.
 6. **Drill down only where steps 1 to 5 found something:** narrow the window
    around first and last seen, fetch context with `limit: 20`, and confirm the
    signature before writing a cause.
