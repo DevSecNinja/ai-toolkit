@@ -27,6 +27,16 @@ under [`.apm/agents/`](../.apm/agents/), and **skill primitives**
 under [`.apm/skills/<name>/`](../.apm/skills/). The structure is built to grow
 further into `.apm/hooks/` — just add the folder and author the primitive.
 
+The [Untappd exporter skill](../.apm/skills/untappd-exporter/SKILL.md) exports the
+owner's own check-ins in the official Untappd export format for the warehouse
+loader. The owner signs in in the automation browser; the agent never handles
+credentials. It uses the Insiders export when the account has it, otherwise it
+pages politely through the owner's own profile feed with a resumable checkpoint.
+Its standard-library helper validates the official file or normalizes the saved
+feed pages, writes a manifest and refuses to write inside a git work tree. See
+its [export and feed reference](../.apm/skills/untappd-exporter/references/feed-and-export.md)
+for endpoints and what is verified.
+
 The [Renovate triage and merge skill](../.apm/skills/renovate-triage-and-merge/SKILL.md)
 includes a Python standard-library helper and relative `references/` documentation
 inside its skill folder, discovered by `includes: auto`. Preserve the complete

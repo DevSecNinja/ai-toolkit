@@ -8,3 +8,5 @@
 ^https://cowork-skills\.ravensberg\.org
 # The Cloudflare dashboard answers link checkers with 403; it needs a login.
 ^https://dash\.cloudflare\.com/profile/api-tokens$
+# Untappd's Zendesk help center answers link checkers with 403; it loads in a browser.
+^https://help\.untappd\.com/

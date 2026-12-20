@@ -355,6 +355,34 @@
       "reason": "Links to the repository-root THIRD_PARTY_NOTICES.md, which lives outside the skill directory by design."
     },
     {
+      "path": ".apm/skills/untappd-exporter/SKILL.md",
+      "reason_code": "static_parse_limit",
+      "analyzers": [
+        "static_patterns_tool_misuse"
+      ],
+      "reason": "Agent-reviewed, owner approval pending: A JavaScript template literal builds the same-origin feed path from the owner's user name and cursor; it is fetched in the page, not run as a command."
+    },
+    {
+      "path": ".apm/skills/untappd-exporter/SKILL.md",
+      "reason_code": "reference_missing",
+      "reason": "Agent-reviewed, owner approval pending: WORK_DIR/state.json is the checkpoint the fallback script writes to the owner's private folder at runtime, not a bundled file."
+    },
+    {
+      "path": ".apm/skills/untappd-exporter/SKILL.md",
+      "reason_code": "reference_missing",
+      "reason": "Agent-reviewed, owner approval pending: \"state.json\" in the browser script is the same runtime checkpoint file name, joined to WORK_DIR; not a bundled file."
+    },
+    {
+      "path": ".apm/skills/untappd-exporter/SKILL.md",
+      "reason_code": "reference_missing",
+      "reason": "Agent-reviewed, owner approval pending: state.done is a property of the runtime checkpoint object, not a file path."
+    },
+    {
+      "path": ".apm/skills/untappd-exporter/SKILL.md",
+      "reason_code": "reference_missing",
+      "reason": "Agent-reviewed, owner approval pending: untappd-export-<date>.json in the manifest example is the export the helper writes outside the repository at runtime; not a bundled file."
+    },
+    {
       "path": ".github/agents/sast-sca-security-analyzer.agent.md",
       "reason_code": "static_parse_limit",
       "analyzers": [

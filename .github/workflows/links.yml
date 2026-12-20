@@ -41,3 +41,8 @@ jobs:
       lychee-version: "0.24.2"
       # Root-relative links (/docs/apm.md) resolve from the repo root, as on GitHub.
       root-dir: .
+      # The untappd-exporter fixtures are synthetic copies of Untappd feed
+      # pages; their site-relative links and fake photo URLs aren't meant to
+      # resolve.
+      exclude-paths: |-
+        ^tests/fixtures/untappd-exporter/
