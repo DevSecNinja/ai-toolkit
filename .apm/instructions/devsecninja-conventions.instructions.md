@@ -21,6 +21,10 @@ API-only commits use the GitHub-signed path under "Signed commits".
 
 ## Pull requests
 
+- When you create a temporary fork under `DevSecNinja` solely for upstream PRs,
+  add the `unmanaged` topic immediately through the authorized process.
+  If you can't, ask the owner to tag the fork. Leave deletion to the owner
+  after the PRs merge.
 - PR titles MUST follow [Conventional Commits](https://www.conventionalcommits.org):
   `type(scope): description`. PRs are **squash-merged**, so the PR title becomes
   the commit on `main` and feeds release-please's changelog and version bump —
