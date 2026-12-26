@@ -20,6 +20,6 @@
     ".agents/**"
   ],
   "plugins": [
-    "https://plugins.dprint.dev/markdown-0.30.1.wasm"
+    "https://plugins.dprint.dev/markdown-0.31.1.wasm"
   ]
 }
