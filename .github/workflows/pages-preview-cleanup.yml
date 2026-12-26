@@ -41,7 +41,7 @@ jobs:
     with:
       # Keep in step with pages.yml.
       # renovate: datasource=npm depName=wrangler
-      wrangler-version: "4.173.1"
+      wrangler-version: "4.177.0"
       artifact-path: site/cowork-personal-assistant
       install-command: ""
       github-pages: false
