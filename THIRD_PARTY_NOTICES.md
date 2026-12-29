@@ -5,18 +5,28 @@ redistributed under its own license, which is retained alongside the bundled
 files. This file is a convenience index — the authoritative license text travels
 with each bundled component.
 
+## grill-me and grilling skills
+
+- **Source:** [mattpocock/skills](https://github.com/mattpocock/skills) (`skills/productivity/grill-me/` and `skills/productivity/grilling/`, pinned in [`apm.yml`](apm.yml))
+- **Copyright:** © 2026 Matt Pocock
+- **License:** MIT
+- **Bundled at:** [`.agents/skills/grill-me/`](.agents/skills/grill-me/) and [`.agents/skills/grilling/`](.agents/skills/grilling/)
+- **License text:** [grill-me](.agents/skills/grill-me/LICENSE) and [grilling](.agents/skills/grilling/LICENSE)
+
+APM installs both skills unmodified, including their `agents/openai.yaml` files.
+The `grill-me` entry point delegates to `grilling`.
+
 ## humanizer skill
 
-- **Source:** [blader/humanizer](https://github.com/blader/humanizer/tree/b48c832f0f809c1b5658edbb838c2521b72f2413) (`v4.0.0`, commit `b48c832f0f809c1b5658edbb838c2521b72f2413`)
+- **Source:** [blader/humanizer](https://github.com/blader/humanizer) (`skills/humanizer/`, pinned in [`apm.yml`](apm.yml))
 - **Copyright:** © 2025 Siqi Chen
 - **License:** MIT
-- **Bundled at:** [`.apm/skills/humanizer/`](.apm/skills/humanizer/)
-- **License text:** [`.apm/skills/humanizer/LICENSE`](.apm/skills/humanizer/LICENSE)
+- **Bundled at:** [`.agents/skills/humanizer/`](.agents/skills/humanizer/)
+- **License text:** [`.agents/skills/humanizer/LICENSE`](.agents/skills/humanizer/LICENSE)
 
-The `humanizer` skill includes only the upstream `SKILL.md` and `LICENSE`.
-`SKILL.md` has one added `## Local safeguards (ai-toolkit)` section after its
-title. That section holds toolkit-specific editing safeguards; the rest of
-`SKILL.md` and the `LICENSE` are unmodified.
+APM installs the unmodified skill subdirectory and carries the upstream license.
+The toolkit's [editing safeguards](.apm/instructions/writing-style.instructions.md)
+are a separate instruction.
 
 ## obsidian skill
 
@@ -49,31 +59,7 @@ preferences) that you'd need to adapt for your own use."
 - **Copyright:** © 2025-2026 Cloudflare, Inc.
 - **License:** MIT
 - **Bundled at:** [`.agents/skills/security-audit/`](.agents/skills/security-audit/)
-- **License text:** reproduced below, because the upstream `LICENSE` sits at the repository root and is not part of the installed skill folder.
+- **License text:** [`.agents/skills/security-audit/LICENSE`](.agents/skills/security-audit/LICENSE)
 
 The `security-audit` skill is an APM dependency, not authored here: `apm install`
 materializes it unmodified, and the committed copy is the reviewable snapshot.
-
-```text
-MIT License
-
-Copyright (c) 2025-2026 Cloudflare, Inc.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```

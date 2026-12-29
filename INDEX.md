@@ -33,7 +33,6 @@
 - **[Focus Time Blocker](/.apm/skills/focus-time-blocker/SKILL.md)** - Blocks focus time on my calendar based on my preferences
 - **[Ha Blueprint Updates](/.apm/skills/ha-blueprint-updates/SKILL.md)** - Check Home Assistant automation blueprint updates (e.g. ones Spook or Repairs flag as outdated). Reports whether each upgrade is safe for the automations using it, and which new features the update brings with UI and YAML steps to apply them. Use when the user asks about blueprint updates, upgrading blueprints, or what's new in their blueprints.
 - **[Ha Release Review](/.apm/skills/ha-release-review/SKILL.md)** - Review current Home Assistant releases against the live setup. Use for /ha-release-review or requests to check Home Assistant releases, new major/monthly versions, upgrade safety, breaking changes, deprecations, worthwhile enhancements, or what a new version means for this setup. Accept an optional target Core version or official release-notes URL.
-- **[Humanizer](/.apm/skills/humanizer/SKILL.md)** - Rewrite AI-sounding text so it reads like the writer without changing what it says. Use when editing or reviewing prose for AI tells: not-X-but-Y contrasts, one-line closers, staged openers, forced triads, dashes everywhere, inflated claims, sales language, stock AI words, bold labels, or filler.
 - **[Inbox Triage Pass](/.apm/skills/inbox-triage-pass/SKILL.md)** - Runs an autonomous inbox triage pass. Empties the Inbox root by classifying each email with ordered rules and moving it into the correct numbered subfolder.
 - **[Meeting Transcript Creation](/.apm/skills/meeting-transcript-creation/SKILL.md)** - Generate an Obsidian-compatible meeting notes markdown file for a Teams meeting that have transcripts, and save them into my OneDrive.
 - **[Morning Briefing](/.apm/skills/morning-briefing/SKILL.md)** - Posts a prioritized morning briefing as an Adaptive Card to a configured Teams channel, then waits for the user to pick actions from a numbered menu. Covers today's calendar, tomorrow's prep needs, email follow-ups, and Teams items awaiting a reply.
@@ -44,6 +43,15 @@
 - **[Sops Secrets](/.apm/skills/sops-secrets/SKILL.md)** - Use when creating, editing, generating, reviewing, or validating SOPS-encrypted secret files (for example secret.sops.env) with an Age key held in 1Password, or when troubleshooting SOPS/Age/`op` access, including on Windows. Enforces advance disclosure before any 1Password access, never prints keys or decrypted values, and prefers non-editor flows over `sops edit`. If the repository ships its own sops-secrets skill or scripts, follow those for repo-specific paths, naming and helpers.
 - **[Tripit Exporter](/.apm/skills/tripit-exporter/SKILL.md)** - Export all TripIt travel data (trips, flights, lodging, activities, cars, rail, cruises and more) to a single JSON file using TripIt's undocumented API v2. Use when the user asks to export, download, or back up their TripIt trips — e.g. "export tripit data", "export my trips from tripit", "download tripit trips", or /tripit-export. Requires a browser-automation plugin and an interactive TripIt login.
 - **[Untappd Exporter](/.apm/skills/untappd-exporter/SKILL.md)** - Export the owner's own Untappd check-in history to a local JSON file in the official Untappd export format, plus a manifest, ready for the warehouse loader. Uses the official Insiders export (Drink History, emailed JSON) when the account has it, otherwise pages politely through the owner's own profile feed and normalizes it to the same field names. Use when the user asks to export, download or back up their Untappd check-ins or beer history, e.g. "export my untappd data", "get my untappd check-ins into the warehouse", or /untappd-export. Requires a browser-automation tool and an interactive Untappd sign-in by the owner.
+
+## 🤝 Bundled Skills
+
+> External skills installed by the full toolkit, not the lean fleet install (see `apm.yml`)
+
+- **[Grill Me](/.agents/skills/grill-me/SKILL.md)** - A relentless interview to sharpen a plan or design.
+- **[Grilling](/.agents/skills/grilling/SKILL.md)** - Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
+- **[Humanizer](/.agents/skills/humanizer/SKILL.md)** - Rewrite AI-sounding text so it reads like the writer without changing what it says. Use when editing or reviewing prose for AI tells: not-X-but-Y contrasts, one-line closers, staged openers, forced triads, dashes everywhere, inflated claims, sales language, stock AI words, bold labels, or filler.
+- **[Security Audit](/.agents/skills/security-audit/SKILL.md)** - Security guidance and vulnerability review for codebases, APIs, services, CLI tools, libraries, and daemons. Use for security questions, focused reviews, vulnerability research, security audits, or pen tests. Run the complete workflow only for explicit codebase audit or pen-test requests, full/comprehensive/end-to-end reviews, or requested report artifacts.
 
 ## 🧑‍✈️ Agents
 
@@ -80,4 +88,4 @@
 
 ---
 
-_This index is automatically generated from the `.apm/` primitives._
+_This index is automatically generated from `.apm/` and the bundled APM snapshots._

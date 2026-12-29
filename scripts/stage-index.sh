@@ -8,7 +8,7 @@
 
 set -euo pipefail
 
-relevant='^(\.apm/|\.github/prompts/|\.github/agents/|INDEX\.md$|README\.md$|scripts/generate-index\.sh$)'
+relevant='^(\.apm/|\.agents/skills/|apm\.lock\.yaml$|\.github/prompts/|\.github/agents/|INDEX\.md$|README\.md$|scripts/generate-index\.sh$)'
 # No `grep -q`: an early exit would SIGPIPE git diff and, with pipefail, skip
 # regeneration even though a relevant path is staged.
 if ! git diff --cached --name-only --no-renames | grep -E "${relevant}" >/dev/null; then

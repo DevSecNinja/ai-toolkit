@@ -182,7 +182,8 @@ stop before committing and request scoped approval. All commits must use
 ## 🛡️ Changes to external primitives
 
 The external agents and skills in `apm.yml` (`github/awesome-copilot`,
-`cloudflare/security-audit-skill`) are reviewed by the owner and never
+`cloudflare/security-audit-skill`, `mattpocock/skills` and `blader/humanizer`)
+are reviewed by the owner and never
 auto-merge. A Renovate SHA bump and the follow-up
 `chore: materialize APM primitives` PR both carry the `external-primitives`
 label; review the `.github/agents/` and `.agents/skills/` diff in the

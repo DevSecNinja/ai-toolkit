@@ -1,7 +1,7 @@
 ---
 name: Generate Index
 
-# INDEX.md and the README index block are generated from .apm/ by
+# INDEX.md and the README index block are generated from .apm/ and APM snapshots by
 # scripts/generate-index.sh (lefthook regenerates them on pre-commit).
 #
 # - Pull requests: read-only check that fails when the index is stale. It never
@@ -17,6 +17,8 @@ on:
       - '.apm/prompts/**'
       - '.apm/instructions/**'
       - '.apm/skills/**'
+      - '.agents/skills/*/SKILL.md'
+      - 'apm.lock.yaml'
       - '.apm/agents/**'
       - '.github/prompts/**/*.md'
       - '.github/agents/**/*.md'
@@ -25,6 +27,8 @@ on:
       - '.apm/prompts/**'
       - '.apm/instructions/**'
       - '.apm/skills/**'
+      - '.agents/skills/*/SKILL.md'
+      - 'apm.lock.yaml'
       - '.apm/agents/**'
       - '.github/prompts/**/*.md'
       - '.github/agents/**/*.md'

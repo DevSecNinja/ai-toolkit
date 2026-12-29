@@ -17,6 +17,9 @@ apm_modules/
 .agents/*
 !.agents/skills/
 .agents/skills/*
+!.agents/skills/grill-me/
+!.agents/skills/grilling/
+!.agents/skills/humanizer/
 !.agents/skills/security-audit/
 .github/instructions/
 .github/hooks/

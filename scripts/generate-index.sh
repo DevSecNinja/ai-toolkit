@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Script to generate INDEX.md from the APM primitives in .apm/.
+# Generate INDEX.md from .apm/ and the reviewable external APM snapshots.
 #
 # .apm/ is the single source of truth. Prompt primitives
 # (.apm/prompts/<category>-<name>.prompt.md) carry `title`, `category` and
@@ -46,6 +46,14 @@ get_field() {
 # Title-case a slug like "home-assistant" -> "Home Assistant".
 titlecase() {
     echo "$1" | sed 's/-/ /g' | awk '{ for (i=1;i<=NF;i++){ $i=toupper(substr($i,1,1)) substr($i,2) } print }'
+}
+
+print_skill() {
+    local skill_dir title description
+    skill_dir=$(dirname "$1")
+    title=$(titlecase "$(basename "${skill_dir}")")
+    description=$(get_field "$1" description)
+    echo "- **[${title}](/$1)** - ${description}"
 }
 
 # Everything below is written to INDEX.md through a single redirect so the
@@ -102,12 +110,26 @@ EOF
         echo "> Model-invoked guides deployed to each harness's skills directory"
         echo ""
         for f in .apm/skills/*/SKILL.md; do
-            skill_dir=$(dirname "${f}")
-            name=$(basename "${skill_dir}")
-            title=$(titlecase "${name}")
-            description=$(get_field "${f}" description)
-            echo "- **[${title}](/${f})** - ${description}"
+            print_skill "${f}"
         done
+        echo ""
+    fi
+
+    # Only dependency deployments, not ignored local copies or personal skills.
+    # The staged snapshot used by stage-index.sh has no Git metadata.
+    printed_header=0
+    for f in .agents/skills/*/SKILL.md; do
+        grep -Fxq "  - ${f}" apm.lock.yaml || continue
+        if [ "${printed_header}" -eq 0 ]; then
+            echo "## 🤝 Bundled Skills"
+            echo ""
+            echo "> External skills installed by the full toolkit, not the lean fleet install (see \`apm.yml\`)"
+            echo ""
+            printed_header=1
+        fi
+        print_skill "${f}"
+    done
+    if [ "${printed_header}" -eq 1 ]; then
         echo ""
     fi
 
@@ -176,7 +198,7 @@ EOF
 
 ---
 
-_This index is automatically generated from the `.apm/` primitives._
+_This index is automatically generated from `.apm/` and the bundled APM snapshots._
 EOF
 } >INDEX.md
 
