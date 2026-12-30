@@ -7,7 +7,8 @@ name: Pages
 #
 # - cowork-skills: Cloudflare Pages project for site/cowork-personal-assistant/,
 #   served at the root of https://cowork-skills.ravensberg.org. Same-repository
-#   PRs get a preview on <branch>.cowork-skills.pages.dev with a PR comment;
+#   PRs that change site/** or this workflow get a preview on
+#   <branch>.cowork-skills.pages.dev with a PR comment;
 #   pages-preview-cleanup.yml deletes it when the PR closes.
 #   Only that folder is uploaded, so nothing else in the repo becomes public.
 # - github-pages: the previous home, https://devsecninja.github.io/ai-toolkit/
@@ -25,18 +26,23 @@ on:
       - "site/**"
       - ".github/workflows/pages.yml"
   pull_request:
-    # No `closed`: pages-preview-cleanup.yml deletes previews without this
-    # path filter. No `edited`: title/body edits never change the site.
+    # No paths filter: "Run tests" is a required check, so it reports on every
+    # PR. Previews deploy only when the PR changes CHANGE_PATHS (job changes).
+    # No `closed`: pages-preview-cleanup.yml deletes previews. No `edited`:
+    # title/body edits never change the site.
     types:
       - opened
       - synchronize
       - reopened
-    paths:
-      - "site/**"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions: {}
+
+env:
+  # Read by scripts/ci-changes.sh; keep in step with the push paths above.
+  CHANGE_PATHS: |-
+    site/**
+    .github/workflows/pages.yml
 
 # One run per PR or branch. A newer push to a PR cancels its running run.
 # Deploys on main are never cancelled; a newer push queues behind them.
@@ -47,8 +53,35 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Check for site changes
+    # PRs only: it decides whether to deploy a preview.
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.changes.outputs.changed }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The PR merge commit and both parents, for scripts/ci-changes.sh.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check for relevant changes
+        id: changes
+        run: bash scripts/ci-changes.sh
+
   cowork-skills:
     name: Cloudflare Pages (cowork-skills)
+    needs:
+      - changes
+    # Runs even when the gate is skipped (outside PRs) or fails, so Run tests
+    # still reports and pushes to main still deploy.
+    if: ${{ !cancelled() }}
     uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
     # GitHub validates every permission the reusable workflow's jobs declare at
     # startup, so the GitHub Pages grants are needed though that job never runs.
@@ -78,7 +111,9 @@ jobs:
       cloudflare-manage-dns: ${{ github.event_name != 'pull_request' }}
       cloudflare-dns-zone: ${{ github.event_name != 'pull_request' && 'ravensberg.org' || '' }}
       cloudflare-dns-proxied: true
-      cloudflare-preview: true
+      # On PRs, a preview only when the diff is known to change CHANGE_PATHS;
+      # unchanged (true) outside PRs.
+      cloudflare-preview: ${{ github.event_name != 'pull_request' || needs.changes.outputs.changed == 'true' }}
     secrets:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

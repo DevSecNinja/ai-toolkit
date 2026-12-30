@@ -12,17 +12,22 @@ on:
       - 'tests/test_hook_scripts.py'
       - 'tests/build-bash32.sh'
       - '.github/workflows/hook-scripts.yml'
+  # No paths filter: Test Hook Scripts is a required check, so it reports on
+  # every PR and skips its work when nothing in CHANGE_PATHS changed.
   pull_request:
-    paths:
-      - '.apm/hooks/**'
-      - 'scripts/git-push-approval/**'
-      - 'scripts/tool-guardian/**'
-      - 'tests/test_hook_scripts.py'
-      - 'tests/build-bash32.sh'
-      - '.github/workflows/hook-scripts.yml'
 
 permissions:
   contents: read
+
+env:
+  # Read by scripts/ci-changes.sh; keep in step with the push paths above.
+  CHANGE_PATHS: |-
+    .apm/hooks/**
+    scripts/git-push-approval/**
+    scripts/tool-guardian/**
+    tests/test_hook_scripts.py
+    tests/build-bash32.sh
+    .github/workflows/hook-scripts.yml
 
 jobs:
   test:
@@ -33,18 +38,27 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The PR merge commit and both parents, for scripts/ci-changes.sh.
+          fetch-depth: 2
           persist-credentials: false
 
+      - name: Check for relevant changes
+        id: changes
+        run: bash scripts/ci-changes.sh
+
       - name: Test hooks with the runner's Bash
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_hook_scripts.py' -v
 
       # Stock macOS runs `#!/bin/bash` hooks under Bash 3.2 (#217).
       - name: Build Bash 3.2
+        if: steps.changes.outputs.relevant == 'true'
         run: |
           hook_bash="$(bash tests/build-bash32.sh "${RUNNER_TEMP}/bash32")"
           echo "HOOK_BASH=${hook_bash}" >> "${GITHUB_ENV}"
 
       - name: Test hooks with Bash 3.2
+        if: steps.changes.outputs.relevant == 'true'
         env:
           EXPECT_BASH_VERSION: "3.2"
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_hook_scripts.py' -v

@@ -2,8 +2,9 @@
 name: Windows Hooks
 
 # Run the lefthook pre-commit suite natively on Windows (Git for Windows sh, no
-# WSL) so a Windows-only hook regression fails the PR (#229). Path-filtered to
-# what the hooks execute, to keep runner minutes low.
+# WSL) so a Windows-only hook regression fails the PR (#229). Limited to what
+# the hooks execute, to keep runner minutes low: a push path filter on main, and
+# on PRs a scripts/ci-changes.sh gate that skips mise and the hooks.
 
 on:
   push:
@@ -17,18 +18,23 @@ on:
       - 'tests/**'
       - '.apm/skills/*/scripts/**'
       - '.github/workflows/windows-hooks.yml'
+  # No paths filter: this job is a required check, so it reports on every PR
+  # and skips mise and the hooks when nothing in CHANGE_PATHS changed.
   pull_request:
-    paths:
-      - '.lefthook.toml'
-      - '.mise.toml'
-      - '.python-version'
-      - 'scripts/**'
-      - 'tests/**'
-      - '.apm/skills/*/scripts/**'
-      - '.github/workflows/windows-hooks.yml'
 
 permissions:
   contents: read
+
+env:
+  # Read by scripts/ci-changes.sh; keep in step with the push paths above.
+  CHANGE_PATHS: |-
+    .lefthook.toml
+    .mise.toml
+    .python-version
+    scripts/**
+    tests/**
+    .apm/skills/*/scripts/**
+    .github/workflows/windows-hooks.yml
 
 jobs:
   pre-commit:
@@ -44,17 +50,26 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The PR merge commit and both parents, for scripts/ci-changes.sh.
+          fetch-depth: 2
           persist-credentials: false
+
+      - name: Check for relevant changes
+        id: changes
+        shell: bash
+        run: bash scripts/ci-changes.sh
 
       # Python comes from .python-version via .mise.toml, as for contributors, and
       # scripts/py.sh picks mise's Python first (#246); test_py_launcher.py fails
       # if this step stops installing it.
       - name: Install lefthook and Python
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        if: steps.changes.outputs.relevant == 'true'
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           # renovate: datasource=github-releases depName=jdx/mise
           version: "2026.11.11"
           install_args: lefthook python
 
       - name: Run pre-commit hooks
+        if: steps.changes.outputs.relevant == 'true'
         run: '& (mise which lefthook) run pre-commit --all-files'

@@ -2,10 +2,10 @@
 name: Pages preview cleanup
 
 # Deletes a closed PR's Cloudflare Pages previews for the cowork-skills project
-# (see pages.yml). It's a separate workflow because pages.yml filters its
-# pull_request trigger by path, and that filter also applies to `closed`: a PR
-# that deployed a preview and then reverted every site change would never be
-# cleaned up. With no path filter here, every closed PR reaches the central
+# (see pages.yml). It's a separate workflow because pages.yml deploys previews
+# only while a PR changes the site, so a PR that deployed a preview and then
+# reverted every site change would never be cleaned up from there.
+# With no path filter here, every closed PR reaches the central
 # close-preview job, which only deletes deployments of that PR's branch (none
 # for most PRs). Fork, Renovate and Dependabot PRs are skipped centrally.
 # Until the first deploy creates the Cloudflare project, the central cleanup

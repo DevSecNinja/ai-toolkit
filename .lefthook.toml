@@ -63,6 +63,10 @@ run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests 
 [pre-commit.commands.skillspector-gate]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_skillspector*.py'"
 
+# Required CI jobs skip unrelated PRs but never skip when the diff is unknown.
+[pre-commit.commands.ci-changes]
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_ci_changes.py'"
+
 # Each site/ page's Cloudflare _headers CSP must hash its current inline scripts.
 [pre-commit.commands.site-headers]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_site_headers.py'"
