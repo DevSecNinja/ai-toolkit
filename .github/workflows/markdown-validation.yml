@@ -14,6 +14,8 @@ on:
       - '.github/prompts/**/*.md'
       - 'tests/**'
       - 'scripts/generate-index.sh'
+      - 'scripts/check-index.sh'
+      - 'scripts/stage-index.sh'
       - 'scripts/py.sh'
       - '.python-version'
       - '.mise.toml'
@@ -48,6 +50,8 @@ env:
     .github/prompts/**/*.md
     tests/**
     scripts/generate-index.sh
+    scripts/check-index.sh
+    scripts/stage-index.sh
     scripts/py.sh
     .python-version
     .mise.toml
