@@ -7,10 +7,15 @@ on:
       - main
     paths:
       - '.apm/prompts/**/*.prompt.md'
+      - '.apm/instructions/**'
+      - '.apm/agents/**'
+      - '.apm/hooks/**'
       - '.apm/skills/**'
       - '.github/prompts/**/*.md'
       - 'tests/**'
       - 'scripts/generate-index.sh'
+      - 'scripts/check-index.sh'
+      - 'scripts/stage-index.sh'
       - 'scripts/py.sh'
       - '.python-version'
       - '.mise.toml'
@@ -27,32 +32,42 @@ on:
       - '.release-please-manifest.json'
       - '.github/workflows/markdown-validation.yml'
       - 'site/**'
+  # No paths filter: both jobs are required checks, so they report on every PR
+  # and skip their work when nothing in CHANGE_PATHS changed.
   pull_request:
-    paths:
-      - '.apm/prompts/**/*.prompt.md'
-      - '.apm/skills/**'
-      - '.github/prompts/**/*.md'
-      - 'tests/**'
-      - 'scripts/generate-index.sh'
-      - 'scripts/py.sh'
-      - '.python-version'
-      - '.mise.toml'
-      - '.github/workflows/windows-hooks.yml'
-      - 'scripts/apply-apm-overrides.py'
-      - 'scripts/apm-external-skills.py'
-      - '.agents/skills/**'
-      - 'scripts/scan-skills.py'
-      - 'apm.yml'
-      - 'apm-overrides.json'
-      - '.github/agents/**'
-      - 'apm.lock.yaml'
-      - 'release-please-config.json'
-      - '.release-please-manifest.json'
-      - '.github/workflows/markdown-validation.yml'
-      - 'site/**'
 
 permissions:
   contents: read
+
+env:
+  # Read by scripts/ci-changes.sh; keep in step with the push paths above.
+  CHANGE_PATHS: |-
+    .apm/prompts/**/*.prompt.md
+    .apm/instructions/**
+    .apm/agents/**
+    .apm/hooks/**
+    .apm/skills/**
+    .github/prompts/**/*.md
+    tests/**
+    scripts/generate-index.sh
+    scripts/check-index.sh
+    scripts/stage-index.sh
+    scripts/py.sh
+    .python-version
+    .mise.toml
+    .github/workflows/windows-hooks.yml
+    scripts/apply-apm-overrides.py
+    scripts/apm-external-skills.py
+    .agents/skills/**
+    scripts/scan-skills.py
+    apm.yml
+    apm-overrides.json
+    .github/agents/**
+    apm.lock.yaml
+    release-please-config.json
+    .release-please-manifest.json
+    .github/workflows/markdown-validation.yml
+    site/**
 
 jobs:
   validate-structure:
@@ -63,60 +78,83 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The PR merge commit and both parents, for scripts/ci-changes.sh.
+          fetch-depth: 2
           persist-credentials: false
+
+      - name: Check for relevant changes
+        id: changes
+        run: bash scripts/ci-changes.sh
+
+      # Not gated: if the gate wrongly skipped its own changes, its tests must still run.
+      - name: Test the CI change gate
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_ci_changes.py' -v
 
       # Test with the Python the hooks use (#246), not ubuntu-latest's python3.
       - name: Set up Python
+        if: steps.changes.outputs.relevant == 'true'
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version-file: .python-version
 
       - name: Run validation script
+        if: steps.changes.outputs.relevant == 'true'
         run: |-
           bash tests/validate-prompts.sh
 
       - name: Test the hooks' Python launcher
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_py_launcher.py' -v
 
       - name: Test Renovate helper with offline fixtures
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_renovate_prs.py' -v
 
       - name: Install PyYAML for the blueprint helper tests
+        if: steps.changes.outputs.relevant == 'true'
         env:
           # renovate: datasource=pypi depName=pyyaml
           pyyaml_version: "6.0.4"
         run: python3 -m pip install "pyyaml==${pyyaml_version}"
 
       - name: Test Home Assistant skill helpers offline
+        if: steps.changes.outputs.relevant == 'true'
         # Fail instead of skipping the blueprint tests if PyYAML is missing.
         env:
           HA_SKILLS_REQUIRE_YAML: "1"
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_ha_skills.py' -v
 
       - name: Check the sops-secrets skill stays free of real secrets
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_sops_secrets_skill.py' -v
 
       - name: Test the Renovate feature radar helper offline
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_renovate_feature_radar.py' -v
 
       - name: Test the Untappd exporter helper offline
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_untappd_exporter.py' -v
 
       - name: Check release-please can bump apm.yml
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_release_please_config.py' -v
 
       - name: Check apm.yml does not depend on itself
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_apm_manifest.py' -v
 
       - name: Check vendored primitives keep their local overrides
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_apm_overrides.py' -v
 
       - name: Check external primitives match apm.lock.yaml
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_apm_external_skills.py' -v
 
       - name: Check no locked external file is dropped against the PR base
         # HEAD already holds this PR's lock, so compare with the base revision.
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.changes.outputs.relevant == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |-
@@ -124,12 +162,15 @@ jobs:
           python3 scripts/apm-external-skills.py check --base "${BASE_SHA}"
 
       - name: Check test fixtures leave a commit hook's repo alone
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_hook_git_env.py' -v
 
       - name: Test SkillSpector gate and report
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_skillspector*.py' -v
 
       - name: Check each site/ page's CSP allows its inline scripts
+        if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_site_headers.py' -v
 
   consumer-install:
@@ -140,9 +181,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The PR merge commit and both parents, for scripts/ci-changes.sh.
+          fetch-depth: 2
           persist-credentials: false
 
+      - name: Check for relevant changes
+        id: changes
+        run: bash scripts/ci-changes.sh
+
       - name: Install apm CLI
+        if: steps.changes.outputs.relevant == 'true'
         env:
           # Keep in step with apm-materialize.yml and the consumers' pin.
           # renovate: datasource=pypi depName=apm-cli
@@ -152,6 +200,7 @@ jobs:
           echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
 
       - name: Install this commit as a consumer would
+        if: steps.changes.outputs.relevant == 'true'
         env:
           # APM fetches dependencies over the GitHub API, which needs a token.
           GITHUB_TOKEN: ${{ github.token }}

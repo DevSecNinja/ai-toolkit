@@ -104,11 +104,21 @@ bash scripts/generate-index.sh   # regenerate INDEX.md + README index (~1s)
   Pages workflow once per page. `site/cowork-personal-assistant/` is its own
   Cloudflare Pages project (`cowork-skills`), served at the root of
   `https://cowork-skills.ravensberg.org`: production on push to `main` that
-  touches `site/**` or the workflow, previews on same-repository PRs. A second
+  touches `site/**` or the workflow, previews on same-repository PRs that
+  change them. A second
   job keeps the legacy GitHub Pages copy of `site/` until the cutover. Each
   page's `_headers` CSP pins its inline script hash; `test_site_headers.py`
   fails when they drift. See `docs/site-hosting.md`. The pages are
   self-contained HTML with no build step.
+- **Path-gated checks**: jobs that may be required checks (`Validate Prompt
+  Structure`, `Check Consumer Install`, `Test Hook Scripts`, `Pre-commit Hooks
+  (Windows)`, `Check index`) have no `paths` filter on `pull_request`. Each
+  starts on every PR and runs `scripts/ci-changes.sh` first, which diffs the PR
+  against the workflow's `CHANGE_PATHS` and skips the remaining steps when its
+  `relevant` output is false. Add new paths to `CHANGE_PATHS` (and to the
+  `push` filter, if any). Pages works differently: its validation and `Run
+  tests` always run on PRs; a separate `changes` job uses the gate's `changed`
+  output (a confirmed match) only to decide whether to deploy a preview.
 
 ## Adding or modifying a primitive
 
