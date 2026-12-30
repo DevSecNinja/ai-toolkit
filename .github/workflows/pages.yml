@@ -27,7 +27,7 @@ on:
       - ".github/workflows/pages.yml"
   pull_request:
     # No paths filter: "Run tests" is a required check, so it reports on every
-    # PR. Previews deploy only when the PR changes CHANGE_PATHS (see changes).
+    # PR. Previews deploy only when the PR changes CHANGE_PATHS (job changes).
     # No `closed`: pages-preview-cleanup.yml deletes previews. No `edited`:
     # title/body edits never change the site.
     types:
@@ -55,12 +55,14 @@ concurrency:
 jobs:
   changes:
     name: Check for site changes
+    # PRs only: it decides whether to deploy a preview.
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
     outputs:
-      relevant: ${{ steps.changes.outputs.relevant }}
+      changed: ${{ steps.changes.outputs.changed }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,6 +79,9 @@ jobs:
     name: Cloudflare Pages (cowork-skills)
     needs:
       - changes
+    # Runs even when the gate is skipped (outside PRs) or fails, so Run tests
+    # still reports and pushes to main still deploy.
+    if: ${{ !cancelled() }}
     uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
     # GitHub validates every permission the reusable workflow's jobs declare at
     # startup, so the GitHub Pages grants are needed though that job never runs.
@@ -106,9 +111,9 @@ jobs:
       cloudflare-manage-dns: ${{ github.event_name != 'pull_request' }}
       cloudflare-dns-zone: ${{ github.event_name != 'pull_request' && 'ravensberg.org' || '' }}
       cloudflare-dns-proxied: true
-      # Previews only for PRs that change the page. Outside PRs the gate always
-      # reports relevant, so this stays true there as before.
-      cloudflare-preview: ${{ needs.changes.outputs.relevant == 'true' }}
+      # On PRs, a preview only when the diff is known to change CHANGE_PATHS;
+      # unchanged (true) outside PRs.
+      cloudflare-preview: ${{ github.event_name != 'pull_request' || needs.changes.outputs.changed == 'true' }}
     secrets:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

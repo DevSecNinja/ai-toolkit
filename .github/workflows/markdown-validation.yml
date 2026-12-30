@@ -7,6 +7,8 @@ on:
       - main
     paths:
       - '.apm/prompts/**/*.prompt.md'
+      - '.apm/instructions/**'
+      - '.apm/agents/**'
       - '.apm/skills/**'
       - '.github/prompts/**/*.md'
       - 'tests/**'
@@ -38,6 +40,8 @@ env:
   # Read by scripts/ci-changes.sh; keep in step with the push paths above.
   CHANGE_PATHS: |-
     .apm/prompts/**/*.prompt.md
+    .apm/instructions/**
+    .apm/agents/**
     .apm/skills/**
     .github/prompts/**/*.md
     tests/**
@@ -76,6 +80,10 @@ jobs:
         id: changes
         run: bash scripts/ci-changes.sh
 
+      # Not gated: if the gate wrongly skipped its own changes, its tests must still run.
+      - name: Test the CI change gate
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_ci_changes.py' -v
+
       # Test with the Python the hooks use (#246), not ubuntu-latest's python3.
       - name: Set up Python
         if: steps.changes.outputs.relevant == 'true'
@@ -91,10 +99,6 @@ jobs:
       - name: Test the hooks' Python launcher
         if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_py_launcher.py' -v
-
-      - name: Test the CI change gate
-        if: steps.changes.outputs.relevant == 'true'
-        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_ci_changes.py' -v
 
       - name: Test Renovate helper with offline fixtures
         if: steps.changes.outputs.relevant == 'true'

@@ -11,6 +11,10 @@ from posix_shell import posix_shell
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/ci-changes.sh"
+# GITHUB_OUTPUT for: nothing listed changed; a listed path changed; run anyway, match unknown.
+NOTHING = "relevant=false\nchanged=false\n"
+MATCHED = "relevant=true\nchanged=true\n"
+UNKNOWN = "relevant=true\nchanged=false\n"
 
 
 def without_git_env():
@@ -63,14 +67,14 @@ class CiChangesTests(unittest.TestCase):
         self.pull_request({"README.md": "changed\n"})
         result, output = self.run_gate()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(output, "relevant=false\n")
+        self.assertEqual(output, NOTHING)
 
     def test_runs_when_a_listed_glob_matches(self):
         for name in ("site/index.html", "site/new/page.html", ".github/workflows/pages.yml"):
             with self.subTest(name=name):
                 self.make_repo()
                 self.pull_request({name: "changed\n"})
-                self.assertEqual(self.run_gate()[1], "relevant=true\n")
+                self.assertEqual(self.run_gate()[1], MATCHED)
 
     def test_a_deleted_path_counts(self):
         self.git("switch", "-q", "-c", "feature")
@@ -78,23 +82,22 @@ class CiChangesTests(unittest.TestCase):
         self.git("commit", "-qm", "delete")
         self.git("switch", "-q", "main")
         self.git("merge", "-q", "--no-ff", "-m", "merge", "feature")
-        self.assertEqual(self.run_gate()[1], "relevant=true\n")
+        self.assertEqual(self.run_gate()[1], MATCHED)
 
     def test_single_star_does_not_cross_directories(self):
         self.pull_request({".apm/skills/a/deep/scripts/x.sh": "x\n"})
-        self.assertEqual(self.run_gate(".apm/skills/*/scripts/**")[1], "relevant=false\n")
+        self.assertEqual(self.run_gate(".apm/skills/*/scripts/**")[1], NOTHING)
 
-    def test_a_change_to_the_gate_itself_counts(self):
+    def test_a_change_to_the_gate_itself_runs_the_job_without_claiming_a_match(self):
         self.pull_request({"scripts/ci-changes.sh": "x\n"})
-        self.assertEqual(self.run_gate()[1], "relevant=true\n")
+        self.assertEqual(self.run_gate()[1], UNKNOWN)
 
     def test_fails_closed_without_a_pull_request_merge_commit(self):
-        self.pull_request({"README.md": "changed\n"})
-        self.assertEqual(self.run_gate(event="push")[1], "relevant=true\n")
+        self.pull_request({"site/index.html": "changed\n"})
+        self.assertEqual(self.run_gate(event="push")[1], UNKNOWN)
         # A shallow or non-merge checkout has no HEAD^2.
         self.commit({"README.md": "again\n"}, "linear")
-        self.assertEqual(self.run_gate()[1], "relevant=true\n")
-
+        self.assertEqual(self.run_gate()[1], UNKNOWN)
     def test_rejects_an_empty_path_list(self):
         result, output = self.run_gate(paths="\n")
         self.assertEqual(result.returncode, 2)
