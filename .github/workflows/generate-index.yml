@@ -20,22 +20,27 @@ on:
       - '.apm/agents/**'
       - '.github/prompts/**/*.md'
       - '.github/agents/**/*.md'
+  # No paths filter: Check index is a required check, so it reports on every PR
+  # and skips its work when nothing in CHANGE_PATHS changed.
   pull_request:
-    paths:
-      - '.apm/prompts/**'
-      - '.apm/instructions/**'
-      - '.apm/skills/**'
-      - '.apm/agents/**'
-      - '.github/prompts/**/*.md'
-      - '.github/agents/**/*.md'
-      - 'INDEX.md'
-      - 'README.md'
-      - 'scripts/generate-index.sh'
-      - 'scripts/check-index.sh'
-      - '.github/workflows/generate-index.yml'
   workflow_dispatch:
 
 permissions: {}
+
+env:
+  # The paths that can change the index, read by scripts/ci-changes.sh.
+  CHANGE_PATHS: |-
+    .apm/prompts/**
+    .apm/instructions/**
+    .apm/skills/**
+    .apm/agents/**
+    .github/prompts/**/*.md
+    .github/agents/**/*.md
+    INDEX.md
+    README.md
+    scripts/generate-index.sh
+    scripts/check-index.sh
+    .github/workflows/generate-index.yml
 
 jobs:
   check-index:
@@ -49,9 +54,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The PR merge commit and both parents, for scripts/ci-changes.sh.
+          fetch-depth: 2
           persist-credentials: false
 
+      - name: Check for relevant changes
+        id: changes
+        run: bash scripts/ci-changes.sh
+
       - name: Check index is up to date
+        if: steps.changes.outputs.relevant == 'true'
         run: bash scripts/check-index.sh
 
   generate-index:

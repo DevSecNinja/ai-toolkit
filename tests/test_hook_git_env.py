@@ -19,7 +19,8 @@ import unittest
 
 
 TESTS = Path(__file__).resolve().parent
-SUITES = ["test_apm_external_skills.WorkTreeTests", "test_renovate_prs.RepositoryScriptTests"]
+SUITES = ["test_apm_external_skills.WorkTreeTests", "test_renovate_prs.RepositoryScriptTests",
+          "test_ci_changes.CiChangesTests"]
 if os.name != "nt" and shutil.which("jq"):
     # The push-hook tests need a POSIX shell and jq, which stock macOS lacks.
     SUITES.append("test_hook_scripts.FeatureBranchPushTest")

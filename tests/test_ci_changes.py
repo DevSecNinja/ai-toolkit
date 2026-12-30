@@ -1,0 +1,106 @@
+"""scripts/ci-changes.sh lets required checks skip their work on unrelated PRs,
+but must never skip when it can't tell what the PR changed."""
+
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from posix_shell import posix_shell
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/ci-changes.sh"
+
+
+def without_git_env():
+    return {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "GITHUB_"))}
+
+
+class CiChangesTests(unittest.TestCase):
+    def setUp(self):
+        self.make_repo()
+
+    def make_repo(self):
+        temp = tempfile.TemporaryDirectory(prefix="ci-changes-")
+        self.addCleanup(temp.cleanup)
+        self.repo = Path(temp.name)
+        self.git("init", "-q", "-b", "main")
+        self.commit({"README.md": "x\n", "site/index.html": "x\n"}, "base")
+
+    def git(self, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                               *args], cwd=self.repo, env=without_git_env(), check=True,
+                              capture_output=True, encoding="utf-8", timeout=60).stdout
+
+    def commit(self, files, message):
+        for name, text in files.items():
+            path = self.repo / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", message)
+
+    def pull_request(self, files):
+        # Mirror refs/pull/N/merge: a merge commit of the PR branch into main.
+        self.git("switch", "-q", "-c", "feature")
+        self.commit(files, "change")
+        self.git("switch", "-q", "main")
+        self.commit({"unrelated-on-main.txt": "x\n"}, "main moves on")
+        self.git("merge", "-q", "--no-ff", "-m", "merge", "feature")
+
+    def run_gate(self, paths="site/**\n.github/workflows/pages.yml", event="pull_request"):
+        output = self.repo.parent / f"{self.repo.name}-output"
+        output.write_text("", encoding="utf-8")
+        self.addCleanup(output.unlink, missing_ok=True)
+        env = {**without_git_env(), "GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(output),
+               "CHANGE_PATHS": paths}
+        result = subprocess.run([posix_shell("bash"), str(SCRIPT)], cwd=self.repo, env=env,
+                                capture_output=True, encoding="utf-8", timeout=60, check=False)
+        return result, output.read_text(encoding="utf-8")
+
+    def test_skips_a_pull_request_that_touches_no_listed_path(self):
+        self.pull_request({"README.md": "changed\n"})
+        result, output = self.run_gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(output, "relevant=false\n")
+
+    def test_runs_when_a_listed_glob_matches(self):
+        for name in ("site/index.html", "site/new/page.html", ".github/workflows/pages.yml"):
+            with self.subTest(name=name):
+                self.make_repo()
+                self.pull_request({name: "changed\n"})
+                self.assertEqual(self.run_gate()[1], "relevant=true\n")
+
+    def test_a_deleted_path_counts(self):
+        self.git("switch", "-q", "-c", "feature")
+        self.git("rm", "-q", "site/index.html")
+        self.git("commit", "-qm", "delete")
+        self.git("switch", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "merge", "feature")
+        self.assertEqual(self.run_gate()[1], "relevant=true\n")
+
+    def test_single_star_does_not_cross_directories(self):
+        self.pull_request({".apm/skills/a/deep/scripts/x.sh": "x\n"})
+        self.assertEqual(self.run_gate(".apm/skills/*/scripts/**")[1], "relevant=false\n")
+
+    def test_a_change_to_the_gate_itself_counts(self):
+        self.pull_request({"scripts/ci-changes.sh": "x\n"})
+        self.assertEqual(self.run_gate()[1], "relevant=true\n")
+
+    def test_fails_closed_without_a_pull_request_merge_commit(self):
+        self.pull_request({"README.md": "changed\n"})
+        self.assertEqual(self.run_gate(event="push")[1], "relevant=true\n")
+        # A shallow or non-merge checkout has no HEAD^2.
+        self.commit({"README.md": "again\n"}, "linear")
+        self.assertEqual(self.run_gate()[1], "relevant=true\n")
+
+    def test_rejects_an_empty_path_list(self):
+        result, output = self.run_gate(paths="\n")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("CHANGE_PATHS is empty", result.stderr)
+        self.assertEqual(output, "")
+
+
+if __name__ == "__main__":
+    unittest.main()
