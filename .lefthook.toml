@@ -28,6 +28,9 @@ run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests 
 [pre-commit.commands.renovate-feature-radar]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_renovate_feature_radar.py'"
 
+[pre-commit.commands.pr-automerge-check]
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_pr_automerge_check.py'"
+
 [pre-commit.commands.untappd-exporter]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_untappd_exporter.py'"
 
