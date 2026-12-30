@@ -3,6 +3,7 @@ but must never skip when it can't tell what the PR changed."""
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -34,8 +35,8 @@ class CiChangesTests(unittest.TestCase):
 
     def git(self, *args):
         return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
-                               *args], cwd=self.repo, env=without_git_env(), check=True,
-                              capture_output=True, encoding="utf-8", timeout=60).stdout
+                               "-c", "merge.verifySignatures=false", *args], cwd=self.repo, env=without_git_env(),
+                              check=True, capture_output=True, encoding="utf-8", timeout=60).stdout
 
     def commit(self, files, message):
         for name, text in files.items():
@@ -95,9 +96,25 @@ class CiChangesTests(unittest.TestCase):
     def test_fails_closed_without_a_pull_request_merge_commit(self):
         self.pull_request({"site/index.html": "changed\n"})
         self.assertEqual(self.run_gate(event="push")[1], UNKNOWN)
-        # A shallow or non-merge checkout has no HEAD^2.
         self.commit({"README.md": "again\n"}, "linear")
         self.assertEqual(self.run_gate()[1], UNKNOWN)
+
+    def test_needs_both_parents_of_the_merge_commit(self):
+        # Actions checks out the PR merge commit shallowly; fetch-depth: 2 brings both parents.
+        for files, expected_at_depth_2 in (({"site/index.html": "changed\n"}, MATCHED),
+                                           ({"README.md": "changed\n"}, NOTHING)):
+            with self.subTest(files=files):
+                self.make_repo()
+                self.pull_request(files)
+                source = self.repo
+                for depth, expected in ((1, UNKNOWN), (2, expected_at_depth_2)):
+                    clone = Path(tempfile.mkdtemp(prefix="ci-changes-clone-"))
+                    self.addCleanup(shutil.rmtree, clone, ignore_errors=True)
+                    self.repo = source
+                    self.git("clone", "-q", f"--depth={depth}", source.as_uri(), str(clone))
+                    self.repo = clone
+                    self.assertEqual(self.run_gate()[1], expected, f"depth {depth}")
+
     def test_rejects_an_empty_path_list(self):
         result, output = self.run_gate(paths="\n")
         self.assertEqual(result.returncode, 2)

@@ -9,6 +9,7 @@ on:
       - '.apm/prompts/**/*.prompt.md'
       - '.apm/instructions/**'
       - '.apm/agents/**'
+      - '.apm/hooks/**'
       - '.apm/skills/**'
       - '.github/prompts/**/*.md'
       - 'tests/**'
@@ -42,6 +43,7 @@ env:
     .apm/prompts/**/*.prompt.md
     .apm/instructions/**
     .apm/agents/**
+    .apm/hooks/**
     .apm/skills/**
     .github/prompts/**/*.md
     tests/**
