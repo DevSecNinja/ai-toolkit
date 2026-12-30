@@ -90,9 +90,9 @@ bash scripts/generate-index.sh   # regenerate INDEX.md + README index (~1s)
 
 ## CI/CD Workflows
 
-- **Generate Index** (`generate-index.yml`): on pull requests, `check-index.sh`
-  fails if `INDEX.md` / `README.md` are stale (it never pushes to PR branches);
-  on `main` it regenerates and commits the index (`[skip ci]`).
+- **Generate Index** (`generate-index.yml`): `check-index.sh` fails if
+  `INDEX.md` / `README.md` are stale, on pull requests and on `main`. It never
+  pushes; regenerate the index in the PR (lefthook does this on pre-commit).
 - **Markdown Validation** (`markdown-validation.yml`): `validate-prompts.sh`,
   the unit tests and the consumer install check (MUST pass). Markdown formatting
   is checked by the shared lint's dprint (`lint.yml`).

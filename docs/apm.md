@@ -163,9 +163,10 @@ bash scripts/generate-index.sh   # regenerate INDEX.md + README index
 
 The [Generate Index](../.github/workflows/generate-index.yml) workflow fails a
 pull request whose index is stale (`bash scripts/check-index.sh` runs the same
-check locally); it doesn't push fix-up commits to PR branches, because those
-would leave required checks pending. On `main` it regenerates and commits the
-index as a fallback.
+check locally). It never pushes fix-up commits: on a PR branch they would leave
+required checks pending, and the default branch's ruleset rejects direct pushes.
+A stale index on `main` fails the workflow there, which opens a `ci-failure`
+issue; fix it with a PR that regenerates the index.
 
 ## 📥 How to consume these primitives
 
