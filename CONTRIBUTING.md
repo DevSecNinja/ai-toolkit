@@ -143,6 +143,14 @@ What runs on **pre-commit**:
   **staged** primitives and stages only that result (unstaged README edits and
   untracked primitives stay out of the commit), so the index never drifts.
 
+The repo's own hooks above live in [`.lefthook.toml`](/.lefthook.toml), which
+also extends `.lefthook/shared.toml`. Config-sync ships that file from
+`DevSecNinja/.github`: actionlint, zizmor, yamlfmt, yamllint, shellcheck, shfmt,
+dprint and gitleaks on **pre-commit** (each only when matching files are
+staged), cocogitto on **commit-msg** and a conflict check on **pre-push**. Don't
+edit it here; turn a shared command off with `skip = true` or narrow it with
+`exclude` under its name in `.lefthook.toml`.
+
 The Python hooks run on the version in [`.python-version`](/.python-version)
 (major.minor, e.g. `3.14`), which `mise install` installs (with that minor's
 latest patch). [`scripts/py.sh`](/scripts/py.sh) uses mise's Python, or else

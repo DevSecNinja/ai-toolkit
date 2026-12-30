@@ -3,6 +3,14 @@
 # lefthook is pinned in .mise.toml; install the hooks with:
 #   mise exec -- lefthook install
 
+# Shared hooks (actionlint, zizmor, yamlfmt, yamllint, shellcheck, shfmt,
+# dprint, gitleaks, cocogitto and the pre-push conflict check) come from
+# .lefthook/shared.toml, which config-sync overwrites. Add only this repo's own
+# hooks here; turn a shared one off with `skip = true` or narrow it with
+# `exclude` under its name. See "Shared hooks" in
+# config-sync/templates/README.md in DevSecNinja/.github.
+extends = [".lefthook/shared.toml"]
+
 [pre-commit]
 parallel = false
 
