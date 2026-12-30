@@ -23,6 +23,17 @@ def without_git_env():
 
 
 class CiChangesTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Ignore the contributor's Git config (hooksPath, signing, protocol.file.allow, ...).
+        isolation = tempfile.TemporaryDirectory(prefix="ci-changes-config-")
+        cls.addClassCleanup(isolation.cleanup)
+        gitconfig = Path(isolation.name) / "gitconfig"
+        gitconfig.write_text("", encoding="utf-8")
+        cls.hooks = Path(isolation.name) / "no-hooks"
+        cls.hooks.mkdir()
+        cls.env = {**without_git_env(), "GIT_CONFIG_GLOBAL": str(gitconfig), "GIT_CONFIG_NOSYSTEM": "1"}
+
     def setUp(self):
         self.make_repo()
 
@@ -35,7 +46,8 @@ class CiChangesTests(unittest.TestCase):
 
     def git(self, *args):
         return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
-                               "-c", "merge.verifySignatures=false", *args], cwd=self.repo, env=without_git_env(),
+                               "-c", "merge.verifySignatures=false", "-c", f"core.hooksPath={self.hooks.as_posix()}",
+                               *args], cwd=self.repo, env=self.env,
                               check=True, capture_output=True, encoding="utf-8", timeout=60).stdout
 
     def commit(self, files, message):
@@ -58,7 +70,7 @@ class CiChangesTests(unittest.TestCase):
         output = self.repo.parent / f"{self.repo.name}-output"
         output.write_text("", encoding="utf-8")
         self.addCleanup(output.unlink, missing_ok=True)
-        env = {**without_git_env(), "GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(output),
+        env = {**self.env, "GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(output),
                "CHANGE_PATHS": paths}
         result = subprocess.run([posix_shell("bash"), str(SCRIPT)], cwd=self.repo, env=env,
                                 capture_output=True, encoding="utf-8", timeout=60, check=False)
