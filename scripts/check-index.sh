@@ -2,9 +2,9 @@
 
 # Fail when INDEX.md or the README index block is stale against .apm/.
 #
-# Used by the Generate Index workflow on pull requests: instead of pushing a
-# `[skip ci]` fix-up commit to the PR branch (which leaves required checks
-# pending forever), the PR fails with instructions to regenerate locally.
+# Used by the Generate Index workflow on pull requests and main: instead of
+# pushing a fix-up commit (which leaves required checks pending on a PR, and
+# which main's ruleset rejects), it fails with instructions to regenerate.
 # The working tree is left untouched; the would-be changes are printed as a diff.
 
 set -euo pipefail

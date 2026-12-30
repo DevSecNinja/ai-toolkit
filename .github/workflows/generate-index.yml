@@ -4,10 +4,11 @@ name: Generate Index
 # INDEX.md and the README index block are generated from .apm/ by
 # scripts/generate-index.sh (lefthook regenerates them on pre-commit).
 #
-# - Pull requests: read-only check that fails when the index is stale. It never
-#   pushes to the PR branch: a `[skip ci]` / GITHUB_TOKEN commit would leave the
-#   new head without check runs, so required checks would stay pending (#219).
-# - main / manual runs: regenerate and push the refreshed index as a fallback.
+# This workflow only checks: it fails when the committed index is stale and
+# never pushes. A GITHUB_TOKEN commit would leave a PR head without check runs
+# (#219), and the default branch's ruleset rejects direct pushes to main. On
+# main a failure opens a ci-failure issue; fix it with a PR that regenerates
+# the index.
 
 on:
   push:
@@ -20,6 +21,11 @@ on:
       - '.apm/agents/**'
       - '.github/prompts/**/*.md'
       - '.github/agents/**/*.md'
+      - 'INDEX.md'
+      - 'README.md'
+      - 'scripts/generate-index.sh'
+      - 'scripts/check-index.sh'
+      - '.github/workflows/generate-index.yml'
   # No paths filter: Check index is a required check, so it reports on every PR
   # and skips its work when nothing in CHANGE_PATHS changed.
   pull_request:
@@ -28,7 +34,7 @@ on:
 permissions: {}
 
 env:
-  # The paths that can change the index, read by scripts/ci-changes.sh.
+  # Read by scripts/ci-changes.sh; keep in step with the push paths above.
   CHANGE_PATHS: |-
     .apm/prompts/**
     .apm/instructions/**
@@ -45,7 +51,6 @@ env:
 jobs:
   check-index:
     name: Check index
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -58,6 +63,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      # Outside pull requests the gate always reports relevant=true.
       - name: Check for relevant changes
         id: changes
         run: bash scripts/ci-changes.sh
@@ -65,38 +71,3 @@ jobs:
       - name: Check index is up to date
         if: steps.changes.outputs.relevant == 'true'
         run: bash scripts/check-index.sh
-
-  generate-index:
-    name: Generate Index
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          # The job commits and pushes the regenerated index with these credentials.
-          persist-credentials: true
-
-      - name: Generate index
-        run: |
-          bash scripts/generate-index.sh
-
-      - name: Check for changes
-        id: git-check
-        run: |
-          git diff --exit-code INDEX.md README.md || echo "changed=true" >> "$GITHUB_OUTPUT"
-
-      - name: Commit and push if changed
-        if: steps.git-check.outputs.changed == 'true'
-        run: |-
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add INDEX.md README.md
-          git commit -m "docs: Update index [skip ci]"
-          branch="${GITHUB_REF_NAME:-main}"
-          git pull --rebase origin "$branch"
-          git push origin HEAD:"$branch"

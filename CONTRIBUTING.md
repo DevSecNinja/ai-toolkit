@@ -260,10 +260,10 @@ just to get a green check.
 **Making it a required check.** In **Settings > Rules > Rulesets**, add a status
 check rule for the default branch requiring **Scan AI primitives** (source:
 GitHub Actions). Because the job always reports, PRs that don't touch AI
-primitives aren't left waiting. First, stop the
-[Generate Index workflow](.github/workflows/generate-index.yml) from pushing
-`[skip ci]` commits to PR branches with `GITHUB_TOKEN`. Those commits don't
-trigger CI, so a required check would stay pending on the new head.
+primitives aren't left waiting. The
+[Generate Index workflow](.github/workflows/generate-index.yml) only checks the
+index and never pushes, so no `GITHUB_TOKEN` commit can leave a required check
+pending on a new head.
 
 **Upgrading SkillSpector.** The workflow builds the upstream Dockerfile from a
 commit SHA with a `# renovate: datasource=github-tags depName=NVIDIA/SkillSpector`
