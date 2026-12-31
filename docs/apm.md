@@ -268,7 +268,9 @@ flow below may auto-merge.
    own PR rather than the weekly batch, turns off the shared auto-merge preset
    and adds the `external-primitives` and `merge: manual` labels. The diff only
    shows a hash. Renovate can't remove the preset's `merge: auto` label, but
-   `automerge: false` takes precedence.
+   `automerge: false` takes precedence. SkillSpector still scans the upstream
+   files at the new pin ([`scripts/apm-pins.py`](../scripts/apm-pins.py); see
+   "SkillSpector security scans" in [CONTRIBUTING](../CONTRIBUTING.md)).
 2. **Materialize PR.** Merging the bump triggers
    [APM Materialize](../.github/workflows/apm-materialize.yml). It runs
    `apm install`, re-applies the local overrides and opens

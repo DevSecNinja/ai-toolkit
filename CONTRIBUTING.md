@@ -139,6 +139,8 @@ What runs on **pre-commit**:
   leak once wrote `core.bare = true` to the main checkout's config).
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_skillspector*.py'`
   — checks the SkillSpector severity gate, reviewed acceptances and report rendering.
+- `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_pins.py'`
+  — resolves `apm.yml` pins from local `file://` upstream fixtures for the SkillSpector scan.
 - `bash scripts/stage-index.sh` — regenerates `INDEX.md` / `README.md` from the
   **staged** primitives and stages only that result (unstaged README edits and
   untracked primitives stay out of the commit), so the index never drifts.
@@ -207,6 +209,23 @@ files), the other `.apm/` and `.agents/` primitives, `.github/agents|prompts|ins
 and the hook scripts in `scripts/git-push-approval/` and `scripts/tool-guardian/`.
 Add new hook script directories to `EXTRA_ROOTS` in
 [`scripts/scan-skills.py`](scripts/scan-skills.py).
+
+**Dependency bumps.** A Renovate bump only changes a pin in `apm.yml`; the
+committed copies in `.github/agents/` and `.agents/skills/` change later, in the
+materialize PR. So the job first runs
+[`scripts/apm-pins.py materialize`](scripts/apm-pins.py), which copies the
+primitives above to a temporary directory and, for each dependency whose pin
+differs from `apm.lock.yaml`, replaces the committed copy with the upstream files
+at that pin (fetched with git, shallow and only the pinned paths) and re-applies
+`apm-overrides.json`. SkillSpector scans that copy, so the bump's new content
+meets the same gate and acceptances under its deployed path. The run summary
+lists the dependencies scanned this way and links their findings to the
+upstream file. A pin that can't be fetched, a path missing at the pin, a symlink
+or submodule, or a new dependency whose deploy location is unknown fails the
+job. Pins that match the lock are not fetched. When the new pin changes what
+SkillSpector reports, update `.github/skillspector-accepted.json` in the bump
+PR; findings keep their deployed path, so the same entries cover the
+materialize PR.
 
 **When it runs.** The **Scan AI primitives** job reports on every pull request.
 It builds and scans only when the PR changes `apm.yml`, `apm.lock.yaml`, any of
@@ -277,8 +296,11 @@ git clone https://github.com/NVIDIA/SkillSpector /tmp/skillspector
 git -C /tmp/skillspector checkout <sha-from-the-workflow>
 docker build --tag skillspector-ci /tmp/skillspector
 python3 tests/smoke-skillspector.py --output-dir /tmp/skillspector-smoke
-python3 scripts/scan-skills.py --output-dir /tmp/skillspector-reports
-python3 scripts/skillspector-report.py /tmp/skillspector-reports/summary.json --markdown /tmp/report.md
+python3 scripts/apm-pins.py materialize --output /tmp/skillspector-scan-root
+python3 scripts/scan-skills.py --root /tmp/skillspector-scan-root \
+  --accepted .github/skillspector-accepted.json --output-dir /tmp/skillspector-reports
+python3 scripts/skillspector-report.py /tmp/skillspector-reports/summary.json --markdown /tmp/report.md \
+  --pins /tmp/skillspector-scan-root/apm-pins.json
 ```
 
 Use a new output directory for each run; existing reports are never reused.

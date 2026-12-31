@@ -114,6 +114,22 @@ class RenderTests(unittest.TestCase):
                          (".apm/skills/x/bundle.zip", {"startLine": 1}))
         self.assertIn("Archive member: payload.sh (line 4)", result["message"]["text"])
 
+    def test_findings_in_pinned_dependencies_link_the_scanned_upstream_file(self):
+        commit = "f" * 40
+        pin = {"dependency": "up/skills/skills/audit", "repository": "up/skills", "path": "skills/audit",
+               "commit": commit, "locked_commit": "e" * 40, "deployed": ".agents/skills/audit", "files": 3,
+               "url": f"https://github.com/up/skills/blob/{commit}/skills/audit"}
+        data = summary(finding("HIGH", path=".agents/skills/audit/run.cjs", line=7),
+                       finding("LOW", path=".agents/skills/auditor/SKILL.md"), exit_code=1)
+        body = report.render(data, limit=10, pins=[pin])
+        self.assertIn(f"(https://github.com/up/skills/blob/{commit}/skills/audit/run.cjs#L7)", body)
+        self.assertIn("(https://github.com/owner/repo/blob/abc1234def/.agents/skills/auditor/SKILL.md#L3)", body)
+        self.assertIn("### apm.yml pins scanned before materialize", body)
+        self.assertIn(f"| `{'e' * 12}` | [{'f' * 12}]({pin['url']}) |", body)
+        high, low = report.build_sarif(data, [pin])["runs"][0]["results"]
+        self.assertIn(f"Scanned from up/skills/skills/audit/run.cjs at {commit}", high["message"]["text"])
+        self.assertNotIn("Scanned from", low["message"]["text"])
+
 
 class SarifTests(unittest.TestCase):
     def test_sarif_has_stable_rules_encoded_uris_and_accepted_notes(self):

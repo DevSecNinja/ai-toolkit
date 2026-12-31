@@ -63,6 +63,10 @@ run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests 
 [pre-commit.commands.skillspector-gate]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_skillspector*.py'"
 
+# SkillSpector scans an apm.yml bump at its new pin, before it is materialized.
+[pre-commit.commands.apm-pins]
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_pins.py'"
+
 # Required CI jobs skip unrelated PRs but never skip when the diff is unknown.
 [pre-commit.commands.ci-changes]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_ci_changes.py'"

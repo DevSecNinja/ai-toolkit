@@ -22,6 +22,7 @@ on:
       - '.github/workflows/windows-hooks.yml'
       - 'scripts/apply-apm-overrides.py'
       - 'scripts/apm-external-skills.py'
+      - 'scripts/apm-pins.py'
       - '.agents/skills/**'
       - 'scripts/scan-skills.py'
       - 'apm.yml'
@@ -58,6 +59,7 @@ env:
     .github/workflows/windows-hooks.yml
     scripts/apply-apm-overrides.py
     scripts/apm-external-skills.py
+    scripts/apm-pins.py
     .agents/skills/**
     scripts/scan-skills.py
     apm.yml
@@ -168,6 +170,10 @@ jobs:
       - name: Test SkillSpector gate and report
         if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_skillspector*.py' -v
+
+      - name: Test apm.yml pin resolution offline
+        if: steps.changes.outputs.relevant == 'true'
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_apm_pins.py' -v
 
       - name: Check each site/ page's CSP allows its inline scripts
         if: steps.changes.outputs.relevant == 'true'
