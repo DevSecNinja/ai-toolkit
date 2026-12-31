@@ -133,7 +133,7 @@ for entry in "${PATTERNS[@]}"; do
     regex="${rest%%:::*}"
     suggestion="${rest#*:::}"
 
-    if printf '%s\n' "${COMBINED}" | grep -qiE "${regex}" 2>/dev/null; then
+    if grep -qiE "${regex}" <<<"${COMBINED}" 2>/dev/null; then
         local_match=$(printf '%s\n' "${COMBINED}" | grep -oiE "${regex}" 2>/dev/null | head -1)
         THREATS+=("${category}	${severity}	${local_match}	${suggestion}")
         THREAT_COUNT=$((THREAT_COUNT + 1))
