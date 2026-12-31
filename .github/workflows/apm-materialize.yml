@@ -46,7 +46,7 @@ jobs:
     steps:
       - name: Harden runner
         # renovate: datasource=github-tags depName=DevSecNinja/.github
-        uses: DevSecNinja/.github/actions/harden-runner@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
+        uses: DevSecNinja/.github/actions/harden-runner@87ee55c5036f03c337dfd7dcfef4088739be81b9 # v6.4.0
 
       - name: Generate App token
         id: app-token
@@ -82,7 +82,7 @@ jobs:
         if: steps.precheck.outputs.skip != 'true'
         env:
           # renovate: datasource=pypi depName=apm-cli
-          apm_cli_version: "0.36.1"
+          apm_cli_version: "0.42.0"
         run: |
           set -euo pipefail
           # ubuntu-24.04 ships python3 + pip; install the pinned apm-cli for this user.
@@ -149,7 +149,7 @@ jobs:
         id: open-pr
         if: steps.precheck.outputs.skip != 'true'
         # renovate: datasource=github-tags depName=DevSecNinja/.github
-        uses: DevSecNinja/.github/actions/open-pr@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
+        uses: DevSecNinja/.github/actions/open-pr@87ee55c5036f03c337dfd7dcfef4088739be81b9 # v6.4.0
         with:
           branch: chore/apm-materialize
           base: main
