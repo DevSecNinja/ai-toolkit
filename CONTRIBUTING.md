@@ -222,9 +222,12 @@ at that pin (fetched with git, shallow and only the pinned paths) and re-applies
 `apm-overrides.json`. SkillSpector scans that copy, so the bump's new content
 meets the same gate and acceptances under its deployed path. The run summary
 lists the dependencies scanned this way and links their findings to the
-upstream file. A pin that can't be fetched, a path missing at the pin, a symlink
-or submodule, or a new dependency whose deploy location is unknown fails the
-job. Pins that match the lock are not fetched. When the new pin changes what
+upstream file. A pin that can't be fetched, a dependency without a `#<ref>`, a
+path missing at the pin, a symlink or submodule, or a new dependency whose
+deploy location is unknown fails the job. So does a PR that moves a pin and
+also edits that dependency's committed files, because the scan copy would
+replace the edit: move the pin and edit the files in separate PRs. Pins that
+match the lock are not fetched. When the new pin changes what
 SkillSpector reports, update `.github/skillspector-accepted.json` in the bump
 PR; findings keep their deployed path, so the same entries cover the
 materialize PR.

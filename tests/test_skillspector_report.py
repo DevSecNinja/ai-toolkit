@@ -129,6 +129,12 @@ class RenderTests(unittest.TestCase):
         high, low = report.build_sarif(data, [pin])["runs"][0]["results"]
         self.assertIn(f"Scanned from up/skills/skills/audit/run.cjs at {commit}", high["message"]["text"])
         self.assertNotIn("Scanned from", low["message"]["text"])
+        # An override that added lines makes scan line numbers wrong upstream: no anchor, and SARIF says so.
+        pin["shifted"] = [".agents/skills/audit/run.cjs"]
+        body = report.render(data, limit=10, pins=[pin])
+        self.assertIn(f"(https://github.com/up/skills/blob/{commit}/skills/audit/run.cjs)", body)
+        high = report.build_sarif(data, [pin])["runs"][0]["results"][0]
+        self.assertIn("line numbers refer to the scanned copy", high["message"]["text"])
 
 
 class SarifTests(unittest.TestCase):

@@ -62,6 +62,8 @@ def source_link(path: str, line: int | None = None, pins: list[dict] = ()) -> st
     if pinned:
         # Not materialized yet: the checkout still holds the locked copy, so link the scanned upstream file.
         pin, upstream = pinned
+        if path in pin.get("shifted", ()):
+            line = None
         base = pin.get("url") or ""
         url = base[:len(base) - len(pin["path"])] + quote(upstream, safe="/") if base.startswith("https://") else None
     else:
@@ -201,7 +203,9 @@ def build_sarif(summary: dict, pins: list[dict] = ()) -> dict:
         message = "\n\n".join(text for text in (
             f"Accepted {item['severity']} finding: {item['accepted']}" if accepted else "",
             f"Scanned from {pinned[0]['repository']}/{pinned[1]} at {pinned[0]['commit']} (apm.yml pin, "
-            "not yet materialized; line numbers refer to that file)." if pinned else "",
+            "not yet materialized; " + ("apm-overrides.json changed its line count, so line numbers refer to the "
+                                        "scanned copy)." if archive in pinned[0].get("shifted", ())
+                                        else "line numbers refer to that file).") if pinned else "",
             f"Archive member: {member} (line {item['line']})" if member else "",
             item["title"], item["explanation"],
             f"Evidence: {item['evidence']}" if item["evidence"] else "",

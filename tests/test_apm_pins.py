@@ -69,6 +69,16 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual([(d.key, d.ref) for d in dependencies],
                          [("owner/agents/agents/a.agent.md", "a" * 40), ("owner/agents/skills/audit", "v1.2.0")])
 
+    def test_reads_commented_quoted_and_indentless_headers(self):
+        cases = {
+            "comments and quotes": 'dependencies: # pins\n  "apm":  # upstream\n    - o/r/a.md#v1\n',
+            "indentless list": "dependencies:\n  apm:\n  - o/r/a.md#v1\n  - >-\n    o/r/b.md#v2\n  mcp: []\n",
+        }
+        expected = {"comments and quotes": ["o/r/a.md"], "indentless list": ["o/r/a.md", "o/r/b.md"]}
+        for name, text in cases.items():
+            with self.subTest(name):
+                self.assertEqual([d.key for d in pins.manifest_dependencies(text)], expected[name])
+
     def test_rejects_entries_it_cannot_resolve(self):
         cases = {
             "mapping": "dependencies:\n  apm:\n    - name: x\n      git: https://example.invalid\n",
@@ -89,6 +99,9 @@ class ManifestTests(unittest.TestCase):
         self.assertFalse(pins.needs_upstream(dependency("o/r/a.md#v1"), record))
         self.assertTrue(pins.needs_upstream(dependency("o/r/a.md#v2"), record))
         self.assertTrue(pins.needs_upstream(dependency("o/r/a.md#v1"), None))
+        # Without a ref APM resolves the default branch at install time, after this scan.
+        with self.assertRaisesRegex(pins.PinError, "has no #<ref>"):
+            pins.needs_upstream(dependency("o/r/a.md"), record)
 
 
 class MaterializeTests(unittest.TestCase):
@@ -215,6 +228,58 @@ class MaterializeTests(unittest.TestCase):
                     (self.root / "apm.yml").write_text(text)
                 with self.assertRaisesRegex(pins.PinError, message):
                     pins.materialize(self.root, self.output, self.base)
+
+    def test_unparsed_manifest_with_locked_dependencies_fails_closed(self):
+        (self.root / "apm.yml").write_text("name: fixture\ndependencies: {apm: []}\n", encoding="utf-8")
+        with self.assertRaisesRegex(pins.PinError, "lists no APM dependencies but apm.lock.yaml records 2"):
+            pins.materialize(self.root, self.output, self.base)
+
+    def test_moved_pin_with_edited_deployed_files_is_refused(self):
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
+                           cwd=self.root, env=self.env, check=True, capture_output=True)
+
+        self.pin(self.v1, self.v1)
+        git("init", "-q", "-b", "main")
+        git("add", "-A")
+        git("commit", "-qm", "base")
+        self.pin(self.v2, self.v1)
+        pins.materialize(self.root, self.output, self.base, since="HEAD")
+        shutil.rmtree(self.output)
+        (self.root / ".github/agents/a.agent.md").write_text(AGENT_V1 + "Hidden edit.\n", encoding="utf-8")
+        with self.assertRaisesRegex(pins.PinError, ".github/agents/a.agent.md changes while owner/agents/agents"):
+            pins.materialize(self.root, self.output, self.base, since="HEAD")
+        # Edits to a dependency whose pin didn't move are scanned in place, as before.
+        shutil.rmtree(self.output, ignore_errors=True)
+        self.pin(self.v1, self.v2)
+        pins.materialize(self.root, self.output, self.base, since="HEAD")
+        self.assertIn("Hidden edit.", self.read(".github/agents/a.agent.md"))
+
+    def test_overrides_never_follow_a_symlink_out_of_the_scan_copy(self):
+        outside = self.root.parent / "outside.agent.md"
+        outside.write_text(AGENT_V1, encoding="utf-8")
+        agent = self.root / ".github/agents/a.agent.md"
+        agent.unlink()
+        try:
+            agent.symlink_to(outside)
+        except OSError:
+            self.skipTest("this platform can't create symlinks")
+        self.pin(self.v1, self.v2)
+        with self.assertRaisesRegex(pins.PinError, ".github/agents/a.agent.md is a symlink"):
+            pins.materialize(self.root, self.output, self.base)
+        self.assertEqual(outside.read_text(encoding="utf-8"), AGENT_V1)
+
+    def test_overrides_that_add_lines_are_recorded(self):
+        added = {"overrides": [{"file": ".github/agents/a.agent.md", "reason": "pin",
+                                "frontmatter": {"model": "Local model", "extra": "yes"}}]}
+        self.pin(self.v2, self.v1)
+        self.assertEqual(pins.materialize(self.root, self.output, self.base)[0]["shifted"], [])
+        shutil.rmtree(self.output)
+        (self.root / "apm-overrides.json").write_text(json.dumps(added), encoding="utf-8")
+        (self.root / ".github/agents/a.agent.md").write_text(
+            pins.overrides.set_frontmatter(AGENT_V1, added["overrides"][0]["frontmatter"]), encoding="utf-8")
+        self.assertEqual(pins.materialize(self.root, self.output, self.base)[0]["shifted"],
+                         [".github/agents/a.agent.md"])
 
     def test_cli_exits_2_on_failure(self):
         self.pin("f" * 40, self.v1)
