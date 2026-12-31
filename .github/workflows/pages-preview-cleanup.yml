@@ -28,7 +28,7 @@ concurrency:
 jobs:
   cowork-skills:
     name: Close Cloudflare previews (cowork-skills)
-    uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@87ee55c5036f03c337dfd7dcfef4088739be81b9 # v6.4.0
     # GitHub validates every permission the reusable workflow's jobs declare at
     # startup, so all of them are needed though only close-preview runs here.
     permissions:
@@ -41,7 +41,7 @@ jobs:
     with:
       # Keep in step with pages.yml.
       # renovate: datasource=npm depName=wrangler
-      wrangler-version: "4.173.1"
+      wrangler-version: "4.177.0"
       artifact-path: site/cowork-personal-assistant
       install-command: ""
       github-pages: false
