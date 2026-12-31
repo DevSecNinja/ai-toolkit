@@ -57,9 +57,12 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_apm_pins.py'
 
       - name: Resolve apm.yml pins
-        # Fails the job when a pin can't be fetched, so a bump is never left unscanned.
+        # Fails the job when a pin can't be fetched, so a bump is never left unscanned. On a PR (merge
+        # commit), HEAD^1 is the base: a moved pin whose deployed files also change there is refused.
         if: steps.changes.outputs.relevant == 'true'
-        run: python3 scripts/apm-pins.py materialize --output "$RUNNER_TEMP/skillspector-scan-root"
+        env:
+          SINCE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: python3 scripts/apm-pins.py materialize --output "$RUNNER_TEMP/skillspector-scan-root" --since "${SINCE}"
 
       - name: Checkout pinned SkillSpector
         if: steps.changes.outputs.relevant == 'true'

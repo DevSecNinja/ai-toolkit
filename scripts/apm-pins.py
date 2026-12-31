@@ -11,10 +11,12 @@ so a scan of the checkout never sees what a bump pulls in.
                and re-apply apm-overrides.json. SkillSpector scans OUTPUT
                (.github/workflows/skillspector.yml). Writes OUTPUT/apm-pins.json.
 
-Fails closed (exit 2): a pin that can't be fetched, a path missing at the pin, a
-symlink or submodule, or a dependency whose deploy location is unknown.
+Fails closed (exit 2): a pin that can't be fetched, a dependency without a ref,
+a path missing at the pin, a symlink or submodule, a dependency whose deploy
+location is unknown, or (with --since) a moved pin whose deployed files also
+change in the checkout.
 
-Usage: apm-pins.py materialize --output DIR [--root DIR] [--git-base URL]
+Usage: apm-pins.py materialize --output DIR [--root DIR] [--git-base URL] [--since REV]
 
 Standard library and git only.
 """
@@ -118,10 +120,17 @@ def indentation(line: str) -> int:
     return len(line) - len(line.lstrip(" "))
 
 
+def key_value(line: str, key: str) -> str | None:
+    """Return the text after `key:` (plain or quoted, trailing comment removed), or None for another line."""
+    match = re.fullmatch(rf"""\s*(?:{key}|'{key}'|"{key}")\s*:(.*)""", line)
+    return re.sub(r"(?:^|\s+)#.*$", "", match.group(1)).strip() if match else None
+
+
 def manifest_dependencies(text: str) -> list[Dependency]:
     """Return the `dependencies.apm` entries of apm.yml text (block style, as yamlfmt writes it)."""
     lines = text.splitlines()
-    start = next((index for index, line in enumerate(lines) if line.rstrip() == "dependencies:"), None)
+    start = next((index for index, line in enumerate(lines)
+                  if indentation(line) == 0 and key_value(line, "dependencies") == ""), None)
     if start is None:
         return []
     section, child = None, None
@@ -132,21 +141,23 @@ def manifest_dependencies(text: str) -> list[Dependency]:
         if indentation(line) == 0:
             break
         child = child if child is not None else indentation(line)
-        if indentation(line) == child and re.match(r"apm\s*:", line.strip()):
+        if indentation(line) == child and key_value(line, "apm") is not None:
             section = index
             break
     if section is None:
         return []
-    rest = lines[section].split(":", 1)[1].strip()
+    rest = key_value(lines[section], "apm")
     if rest == "[]":
         return []
-    if rest and not rest.startswith("#"):
+    if rest:
         raise PinError(f"{MANIFEST}:{section + 1}: unsupported `apm:` layout; use a block list")
     entries, current, item = [], None, None
     for number, line in enumerate(lines[section + 1:], section + 2):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-        if indentation(line) <= child:
+        # YAML allows the list items at the key's own indentation.
+        indentless = indentation(line) == child and line.lstrip().startswith("-") and item in (None, child)
+        if indentation(line) < child or (indentation(line) == child and not indentless):
             break
         body = line.strip()
         item = item if item is not None else indentation(line)
@@ -174,10 +185,11 @@ def manifest_dependencies(text: str) -> list[Dependency]:
 
 def needs_upstream(dependency: Dependency, record: dict | None) -> bool:
     """True when the committed copy doesn't reflect the apm.yml pin, so the scan must fetch it."""
+    if dependency.ref is None:
+        # APM would resolve the default branch at install time, which can move after this scan.
+        raise PinError(f"{dependency.key} has no #<ref>; pin it to a commit SHA or tag")
     if record is None:
         return True
-    if dependency.ref is None:
-        return False
     if SHA.fullmatch(dependency.ref):
         return dependency.ref != record.get("resolved_commit")
     return dependency.ref != record.get("resolved_ref")
@@ -188,6 +200,35 @@ def git_env() -> dict:
     # GIT_NO_LAZY_FETCH: a blob missing after the explicit fetch is an error, not a silent download.
     env.update(GIT_TERMINAL_PROMPT="0", GIT_LITERAL_PATHSPECS="1", GIT_NO_LAZY_FETCH="1")
     return env
+
+
+def changed_since(root: Path, revision: str, path: str) -> bool:
+    """True when `path` in the checkout at `root` differs from `revision`."""
+    result = subprocess.run(["git", "-C", str(root), "diff", "--name-only", "-z", revision, "--", path],
+                            env=git_env(), capture_output=True, timeout=GIT_TIMEOUT, check=False)
+    if result.returncode:
+        raise PinError(f"cannot compare {path} with {revision}: "
+                       f"{result.stderr.decode('utf-8', 'replace').strip()[-300:]}")
+    return bool(result.stdout)
+
+
+def check_override_targets(output: Path) -> None:
+    """Refuse a symlinked override target before apply-apm-overrides follows it out of the scan copy."""
+    try:
+        entries = overrides.load_overrides(output)
+    except overrides.OverrideError as error:
+        raise PinError(str(error)) from error
+    for entry in entries:
+        path = output / entry["file"]
+        for part in (path, *path.parents):
+            if part == output:
+                break
+            if part.is_symlink():
+                raise PinError(f"{part.relative_to(output).as_posix()} is a symlink; refusing to apply overrides")
+
+
+def line_count(data: bytes) -> int:
+    return len(data.decode("utf-8", "replace").splitlines())
 
 
 def blob_id(data: bytes, oid: str) -> str:
@@ -347,14 +388,22 @@ def deploy(output: Path, dependency: Dependency, target: str, files: dict) -> No
             path.chmod(0o755)
 
 
-def materialize(root: Path, output: Path, base: str = GIT_BASE) -> list[dict]:
-    """Write the scan tree to `output`; return the dependencies taken from upstream."""
+def materialize(root: Path, output: Path, base: str = GIT_BASE, since: str | None = None) -> list[dict]:
+    """Write the scan tree to `output`; return the dependencies taken from upstream.
+
+    With `since` (the PR base), refuse a pin move whose deployed files also change in the checkout:
+    the scan copy replaces them with upstream files, so those edits would merge unscanned.
+    """
     dependencies = manifest_dependencies((root / MANIFEST).read_text(encoding="utf-8"))
     lock = root / LOCK
     try:
         records = skills.lock_records(lock.read_text(encoding="utf-8")) if lock.exists() else {}
     except skills.LockError as error:
         raise PinError(str(error)) from error
+    if records and not dependencies:
+        # A layout this parser misreads must not look like "nothing to fetch".
+        raise PinError(f"{MANIFEST} lists no APM dependencies but {LOCK} records {len(records)}; "
+                       "check the `dependencies.apm` layout")
     pending = [dependency for dependency in dependencies if needs_upstream(dependency, records.get(dependency.key))]
     for dependency in pending:
         if dependency.path is None:
@@ -362,7 +411,7 @@ def materialize(root: Path, output: Path, base: str = GIT_BASE) -> list[dict]:
                            "materialize them with `apm install` and commit the lock")
     output.mkdir(parents=True)
     copy_primitives(root, output)
-    pins = []
+    pins, upstream_lines = [], {}
     with tempfile.TemporaryDirectory(prefix="apm-pins-") as temporary:
         mirrors: dict[str, Upstream] = {}
         commits = {}
@@ -387,7 +436,13 @@ def materialize(root: Path, output: Path, base: str = GIT_BASE) -> list[dict]:
             if any(pin["deployed"] == target or pin["deployed"].startswith(target + "/")
                    or target.startswith(pin["deployed"] + "/") for pin in pins):
                 raise PinError(f"{dependency.key} deploys over another dependency at {target}")
+            if since and changed_since(root, since, target):
+                raise PinError(f"{target} changes while {dependency.key} moves its pin; the scan replaces it with "
+                               "upstream files, so move the pin and edit the deployed files in separate PRs")
             deploy(output, dependency, target, files)
+            upstream_lines[target] = {
+                target + name[len(dependency.path):]: line_count(data) for name, (_, data) in files.items()
+            }
             pins.append({
                 "dependency": dependency.key,
                 "repository": dependency.repository,
@@ -397,14 +452,22 @@ def materialize(root: Path, output: Path, base: str = GIT_BASE) -> list[dict]:
                 "locked_commit": record.get("resolved_commit") if record else None,
                 "deployed": target,
                 "files": len(files),
+                # Files whose line numbers no longer match upstream once apm-overrides.json is applied.
+                "shifted": [],
                 "url": f"{base.rstrip('/')}/{dependency.repository}/blob/{commit}/{dependency.path}"
                 if base.startswith("https://") else None,
             })
     if pins:
+        check_override_targets(output)
         try:
-            overrides.apply(output)
+            rewritten = overrides.apply(output)
         except overrides.OverrideError as error:
             raise PinError(f"apm-overrides.json no longer applies at the new pin: {error}") from error
+        for pin in pins:
+            for path in rewritten:
+                expected = upstream_lines[pin["deployed"]].get(path)
+                if expected is not None and line_count((output / path).read_bytes()) != expected:
+                    pin["shifted"].append(path)
     (output / PINS).write_text(json.dumps({"pins": pins}, indent=2) + "\n", encoding="utf-8")
     return pins
 
@@ -416,9 +479,11 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("--root", type=Path, default=SCRIPTS.parent)
     command.add_argument("--output", type=Path, required=True, help="new directory for the scan tree")
     command.add_argument("--git-base", default=GIT_BASE, help=f"git host URL (default: {GIT_BASE})")
+    command.add_argument("--since", default="", help="PR base revision: refuse pin moves whose deployed files "
+                                                     "also change since it (empty: no check)")
     args = parser.parse_args(argv)
     try:
-        pins = materialize(args.root.resolve(), args.output.resolve(), args.git_base)
+        pins = materialize(args.root.resolve(), args.output.resolve(), args.git_base, args.since or None)
     except (OSError, PinError) as error:
         print(f"apm-pins: {scanner.printable(str(error))}", file=sys.stderr)
         return 2
