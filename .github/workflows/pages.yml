@@ -82,7 +82,7 @@ jobs:
     # Runs even when the gate is skipped (outside PRs) or fails, so Run tests
     # still reports and pushes to main still deploy.
     if: ${{ !cancelled() }}
-    uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@87ee55c5036f03c337dfd7dcfef4088739be81b9 # v6.4.0
     # GitHub validates every permission the reusable workflow's jobs declare at
     # startup, so the GitHub Pages grants are needed though that job never runs.
     permissions:
@@ -122,7 +122,7 @@ jobs:
     name: GitHub Pages (legacy URL)
     # Only deploys from main; skip the no-op PR runs.
     if: ${{ github.event_name != 'pull_request' }}
-    uses: DevSecNinja/.github/.github/workflows/pages.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@87ee55c5036f03c337dfd7dcfef4088739be81b9 # v6.4.0
     # GitHub validates every permission the reusable workflow's jobs declare at
     # startup, so the Cloudflare-only grants are needed though those jobs never run.
     permissions:
