@@ -262,13 +262,26 @@ skill. Every change to them needs the owner's approval, and neither PR in the
 flow below may auto-merge.
 
 1. **Renovate bump.** Renovate's custom manager (see
-   [`renovate.json5`](../renovate.json5)) bumps the pinned SHA of any
-   `owner/repo/<subpath>#<sha>` entry. A package rule matching every
-   `apm.yml` dependency re-enables these digest updates (off org-wide) in their
-   own PR rather than the weekly batch, turns off the shared auto-merge preset
-   and adds the `external-primitives` and `merge: manual` labels. The diff only
-   shows a hash. Renovate can't remove the preset's `merge: auto` label, but
-   `automerge: false` takes precedence.
+   [`renovate.json5`](../renovate.json5)) bumps the pinned SHA of each
+   `owner/repo/<subpath>#<sha>` entry to the newest upstream default-branch
+   HEAD that is **at least 14 days old**. git refs carry no release dates, so
+   [DevSecNinja/image-release-ledger](https://github.com/DevSecNinja/image-release-ledger)
+   records when it first saw each HEAD SHA and serves those dates as a
+   Renovate custom datasource (`custom.first-seen-git`), with
+   `minimumReleaseAge: 14 days` and `timestamp-required`. A busy upstream
+   doesn't reset the clock: Renovate takes an older HEAD that has soaked.
+   Each entry carries its ledger version (the UTC first-seen time) in a
+   `# renovate: firstSeen=YYYY.MM.DD.HHMMSS` comment on the line above it,
+   which Renovate rewrites along with the SHA; it needs that version because
+   the custom datasource has no digest lookup. **A new dependency needs that
+   comment** (any value older than the ledger's first entry, such as the
+   pinned commit's date) and its repository listed in the ledger;
+   `tests/test_apm_manifest.py` fails on an entry Renovate can't match. A
+   package rule matching every `apm.yml` dependency keeps these updates in
+   their own PR rather than the weekly batch, turns off the shared auto-merge
+   preset and adds the `external-primitives` and `merge: manual` labels. The
+   diff only shows a hash. Renovate can't remove the preset's `merge: auto`
+   label, but `automerge: false` takes precedence.
 2. **Materialize PR.** Merging the bump triggers
    [APM Materialize](../.github/workflows/apm-materialize.yml). It runs
    `apm install`, re-applies the local overrides and opens

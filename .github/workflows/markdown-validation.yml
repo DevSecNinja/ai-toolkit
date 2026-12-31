@@ -25,6 +25,7 @@ on:
       - '.agents/skills/**'
       - 'scripts/scan-skills.py'
       - 'apm.yml'
+      - 'renovate.json5'
       - 'apm-overrides.json'
       - '.github/agents/**'
       - 'apm.lock.yaml'
@@ -61,6 +62,7 @@ env:
     .agents/skills/**
     scripts/scan-skills.py
     apm.yml
+    renovate.json5
     apm-overrides.json
     .github/agents/**
     apm.lock.yaml
