@@ -141,6 +141,8 @@ What runs on **pre-commit**:
   — checks the SkillSpector severity gate, reviewed acceptances and report rendering.
 - `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_pins.py'`
   — resolves `apm.yml` pins from local `file://` upstream fixtures for the SkillSpector scan.
+- `PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_pin_review.py'`
+  — renders the APM Pin Review comment from `file://` fixtures and checks the sticky-comment update with a mocked `gh`.
 - `bash scripts/stage-index.sh` — regenerates `INDEX.md` / `README.md` from the
   **staged** primitives and stages only that result (unstaged README edits and
   untracked primitives stay out of the commit), so the index never drifts.

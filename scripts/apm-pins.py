@@ -299,8 +299,16 @@ class Upstream:
     def files(self, commit: str, paths: list[str]) -> dict[str, dict[str, tuple[str, bytes]]]:
         """Return {path: {file: (mode, content)}} for every file under each path at `commit`, verified by blob ID."""
         listed = {path: self.entries(commit, path) for path in paths}
-        oids = sorted({oid for entries in listed.values() for _, oid in entries.values()})
-        # Fetch just these blobs in a few requests; lazy fetching would ask for them one by one.
+        blobs = self.blobs({oid for entries in listed.values() for _, oid in entries.values()})
+        return {path: {name: (mode, blobs[oid]) for name, (mode, oid) in entries.items()}
+                for path, entries in listed.items()}
+
+    def blobs(self, wanted) -> dict[str, bytes]:
+        """Return {blob id: content} for `wanted`, fetched in a few requests and verified against each ID."""
+        oids = sorted(wanted)
+        if not oids:
+            return {}
+        # Fetch just these blobs; lazy fetching would ask for them one by one.
         for index in range(0, len(oids), BLOB_BATCH):
             self.git("fetch", "-q", "--no-tags", "--no-write-fetch-head", "--filter=blob:none", "origin",
                      *oids[index:index + BLOB_BATCH])
@@ -310,15 +318,14 @@ class Upstream:
             end = output.index(b"\n", offset)
             header = output[offset:end].decode("utf-8", "replace").split(" ")
             if len(header) != 3 or header[:2] != [oid, "blob"]:
-                raise PinError(f"{self.repository}@{commit[:12]}: blob {oid} is unavailable")
+                raise PinError(f"{self.repository}: blob {oid} is unavailable")
             size = int(header[2])
             blobs[oid] = output[end + 1:end + 1 + size]
             offset = end + 2 + size
         for oid, data in blobs.items():
             if blob_id(data, oid) != oid:
-                raise PinError(f"{self.repository}@{commit[:12]}: blob {oid} does not match its ID")
-        return {path: {name: (mode, blobs[oid]) for name, (mode, oid) in entries.items()}
-                for path, entries in listed.items()}
+                raise PinError(f"{self.repository}: blob {oid} does not match its ID")
+        return blobs
 
 
 def scan_roots() -> tuple[str, ...]:
