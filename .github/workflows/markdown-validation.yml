@@ -23,6 +23,7 @@ on:
       - 'scripts/apply-apm-overrides.py'
       - 'scripts/apm-external-skills.py'
       - 'scripts/apm-pins.py'
+      - 'scripts/apm-pin-review.py'
       - '.agents/skills/**'
       - 'scripts/scan-skills.py'
       - 'apm.yml'
@@ -60,6 +61,7 @@ env:
     scripts/apply-apm-overrides.py
     scripts/apm-external-skills.py
     scripts/apm-pins.py
+    scripts/apm-pin-review.py
     .agents/skills/**
     scripts/scan-skills.py
     apm.yml
@@ -174,6 +176,10 @@ jobs:
       - name: Test apm.yml pin resolution offline
         if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_apm_pins.py' -v
+
+      - name: Test the apm.yml pin review comment offline
+        if: steps.changes.outputs.relevant == 'true'
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_apm_pin_review.py' -v
 
       - name: Check each site/ page's CSP allows its inline scripts
         if: steps.changes.outputs.relevant == 'true'

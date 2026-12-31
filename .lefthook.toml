@@ -67,6 +67,10 @@ run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests 
 [pre-commit.commands.apm-pins]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_pins.py'"
 
+# The sticky review comment on apm.yml pin bumps (APM Pin Review workflow).
+[pre-commit.commands.apm-pin-review]
+run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_apm_pin_review.py'"
+
 # Required CI jobs skip unrelated PRs but never skip when the diff is unknown.
 [pre-commit.commands.ci-changes]
 run = "PYTHONDONTWRITEBYTECODE=1 sh scripts/py.sh -m unittest discover -s tests -p 'test_ci_changes.py'"

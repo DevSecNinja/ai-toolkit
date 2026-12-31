@@ -271,6 +271,20 @@ flow below may auto-merge.
    `automerge: false` takes precedence. SkillSpector still scans the upstream
    files at the new pin ([`scripts/apm-pins.py`](../scripts/apm-pins.py); see
    "SkillSpector security scans" in [CONTRIBUTING](../CONTRIBUTING.md)).
+   [APM Pin Review](../.github/workflows/apm-pin-review.yml) posts one sticky
+   comment on the PR, updated on every push: per dependency the old and new
+   pin, which pinned files were modified, added or removed (unchanged ones are
+   counted), links to each file at both commits and its upstream history, and
+   the diffs inline in collapsed blocks. It lists permission-relevant changes
+   first: the frontmatter keys `tools`, `allowed-tools`, `model` and
+   `mcp-servers`, and new or changed executable files (by extension or mode).
+   Diffs are capped so the comment stays under GitHub's size limit, with the
+   permission changes and entry points (`SKILL.md`, `*.agent.md`) first; the
+   untruncated report is the run's `apm-pin-review` artifact. The comment job
+   runs the base branch's script, and fork PRs get no comment.
+   Each dependency that brings new content also shows when its pinned file
+   or skill folder last changed upstream at the new pin (GitHub API), as
+   review information.
 2. **Materialize PR.** Merging the bump triggers
    [APM Materialize](../.github/workflows/apm-materialize.yml). It runs
    `apm install`, re-applies the local overrides and opens
