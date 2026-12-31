@@ -139,7 +139,9 @@ class RenderTests(unittest.TestCase):
         self.assertIn("a.agent.md: `model`: GPT-5 → (not set)", callouts)
         self.assertIn("run.cjs: new executable file", callouts)
         self.assertIn("Unchanged at the new pin (1)</summary>", body)
-        self.assertIn("The pin moved but every file is identical: agents/same.agent.md.", body)
+        self.assertIn("- agents/same.agent.md (owner/kit): "
+                      f"[`{self.v1[:12]}`](https://github.com/owner/kit/commit/{self.v1}) → "
+                      f"[`{self.v2[:12]}`](https://github.com/owner/kit/commit/{self.v2}), 1 file", body)
         web = "https://github.com/owner/kit"
         self.assertIn(f"[old]({web}/blob/{self.v1}/agents/a.agent.md) · [new]({web}/blob/{self.v2}/agents/a.agent.md)",
                       body)
@@ -229,6 +231,46 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(body.count("Last upstream change"), 1)
 
 
+class CompareTests(unittest.TestCase):
+    def change(self, name, status, old_mode="100644", new_mode="100644"):
+        old = (old_mode, "a" * 40) if status != "added" else None
+        new = (new_mode, "b" * 40) if status != "removed" else None
+        return review.FileChange(name, f"skills/x/{name}", status, old, new)
+
+    def test_counts_content_lines_that_start_like_headers(self):
+        item = self.change("run.c", "modified")
+        review.compare_file(item, b"--counter;\nkeep\n", b"++counter;\nkeep\n")
+        self.assertEqual((item.additions, item.deletions), (1, 1))
+
+    def test_reports_executable_mode_transitions(self):
+        cases = {
+            ("tool", "100644", "100755"): ["file mode 100644 → 100755 (executable bit set)", "executable file changed"],
+            ("run.sh", "100755", "100644"): ["file mode 100755 → 100644 (executable bit removed)",
+                                             "executable file changed"],
+            ("run.sh", "100755", "100755"): ["executable file changed"],
+            ("notes.md", "100644", "100644"): [],
+        }
+        for (name, old_mode, new_mode), notes in cases.items():
+            with self.subTest(name=name, old=old_mode, new=new_mode):
+                item = self.change(name, "modified", old_mode, new_mode)
+                review.compare_file(item, b"a\n", b"b\n")
+                self.assertEqual(item.notes, notes)
+        # A mode change with identical content is still a change.
+        item = self.change("tool", "modified", "100644", "100755")
+        item.new = ("100755", "a" * 40)
+        review.compare_file(item, b"same\n", b"same\n")
+        self.assertEqual(item.notes, ["file mode 100644 → 100755 (executable bit set)"])
+
+    def test_entry_points_get_diff_space_whether_added_or_modified(self):
+        added_skill = self.change("SKILL.md", "added")
+        added_agent = self.change("a.agent.md", "added")
+        other_doc = self.change("REFERENCE.md", "modified")
+        new_code = self.change("run.cjs", "added")
+        new_code.notes = ["new executable file"]
+        tiers = [review.priority(item)[0] for item in (added_skill, added_agent, other_doc, new_code)]
+        self.assertEqual(tiers, [1, 1, 2, 4])
+
+
 class LastChangeTests(unittest.TestCase):
     def test_reads_the_newest_commit_touching_the_path(self):
         calls = []
@@ -276,6 +318,19 @@ class PostTests(unittest.TestCase):
         self.assertEqual(result, "created")
         self.assertEqual(calls[1], ("api", "--method", "POST", "repos/owner/repo/issues/7/comments",
                                     "-F", f"body=@{self.body}"))
+
+    def test_clear_deletes_a_stale_sticky_comment(self):
+        calls = []
+
+        def gh(*args):
+            calls.append(args)
+            return "101\n" if "--paginate" in args else ""
+
+        with patch.object(review, "gh", gh):
+            self.assertEqual(review.post("owner/repo", 7, None, "github-actions[bot]"), "deleted")
+        self.assertEqual(calls[1], ("api", "--method", "DELETE", "repos/owner/repo/issues/comments/101"))
+        with patch.object(review, "gh", lambda *args: ""):
+            self.assertEqual(review.post("owner/repo", 7, None, "github-actions[bot]"), "none")
 
     def test_rejects_unexpected_input(self):
         with self.assertRaises(ValueError):

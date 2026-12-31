@@ -272,7 +272,8 @@ flow below may auto-merge.
    files at the new pin ([`scripts/apm-pins.py`](../scripts/apm-pins.py); see
    "SkillSpector security scans" in [CONTRIBUTING](../CONTRIBUTING.md)).
    [APM Pin Review](../.github/workflows/apm-pin-review.yml) posts one sticky
-   comment on the PR, updated on every push: per dependency the old and new
+   comment on the PR, updated on every push and deleted once the PR no longer
+   moves a pin: per dependency the old and new
    pin, which pinned files were modified, added or removed (unchanged ones are
    counted), links to each file at both commits and its upstream history, and
    the diffs inline in collapsed blocks. It lists permission-relevant changes

@@ -8,10 +8,11 @@ of every moved pin, file by file, so the reviewer sees what the bump pulls in.
           fetch both upstream sides with git (scripts/apm-pins.py) and write the
           comment Markdown to --output; --full also writes it without size caps.
           Prints and writes `changed=true|false` to $GITHUB_OUTPUT.
-  post    create or update the sticky comment on a pull request with `gh api`.
+  post    create or update the sticky comment on a pull request with `gh api`;
+          --clear deletes it once the PR no longer moves a pin.
 
 Usage: apm-pin-review.py render --base REV --head REV --output FILE [--full FILE]
-       apm-pin-review.py post --repo OWNER/REPO --pr N --body-file FILE
+       apm-pin-review.py post --repo OWNER/REPO --pr N (--body-file FILE | --clear)
 
 Upstream ages (review information; Renovate enforces the soak) come from the
 GitHub API (`gh api`, GH_TOKEN). Standard library, git and gh only.
@@ -159,8 +160,9 @@ def compare_file(change: FileChange, old: bytes | None, new: bytes | None) -> No
         lines = list(difflib.unified_diff(old_text.splitlines(), new_text.splitlines(),
                                           f"a/{change.name}" if old is not None else "/dev/null",
                                           f"b/{change.name}" if new is not None else "/dev/null", lineterm=""))
-        change.additions = sum(line.startswith("+") and not line.startswith("+++") for line in lines)
-        change.deletions = sum(line.startswith("-") and not line.startswith("---") for line in lines)
+        # The first two lines are the ---/+++ file headers; content lines may start with ++ or -- too.
+        change.additions = sum(line.startswith("+") for line in lines[2:])
+        change.deletions = sum(line.startswith("-") for line in lines[2:])
         change.diff = "\n".join(lines)
         if change.name.endswith(".md"):
             before, after = frontmatter(old_text), frontmatter(new_text)
@@ -170,8 +172,12 @@ def compare_file(change: FileChange, old: bytes | None, new: bytes | None) -> No
     old_mode, new_mode = (change.old or (None,))[0], (change.new or (None,))[0]
     if change.status == "added" and executable(change.name, new_mode):
         change.notes.append("new executable file")
-    elif change.status == "modified" and executable(change.name, new_mode):
-        change.notes.append("executable file changed" if old_mode == new_mode else "file became executable")
+    elif change.status == "modified":
+        if old_mode != new_mode:
+            change.notes.append(f"file mode {old_mode} → {new_mode} "
+                                f"({'executable bit set' if new_mode == '100755' else 'executable bit removed'})")
+        if change.old[1] != change.new[1] and executable(change.name, new_mode):
+            change.notes.append("executable file changed")
 
 
 def describe(value: str | None) -> str:
@@ -366,7 +372,7 @@ def priority(item: FileChange) -> tuple[int, int]:
     name = PurePosixPath(item.name).name
     if any("executable" not in note for note in item.notes):
         tier = 0
-    elif item.status == "modified" and (name == "SKILL.md" or name.endswith(ENTRY_SUFFIXES)):
+    elif item.status != "removed" and (name == "SKILL.md" or name.endswith(ENTRY_SUFFIXES)):
         tier = 1
     elif item.status == "modified":
         tier = 2 if name.endswith(".md") else 3
@@ -432,9 +438,15 @@ def compose_comment(changes: list[PinChange], included: list | None, rows: int |
     for change in content:
         lines.extend(["", *section(change, included, rows, now)])
     if same:
-        names = ", ".join(cell(change.dependency.path or change.dependency.key, 200) for change in same)
         lines.extend(["", f"<details><summary>Unchanged at the new pin ({len(same)})</summary>", "",
-                      f"The pin moved but every file is identical: {names}.", "", "</details>"])
+                      "The pin moved but every pinned file is identical:", ""])
+        for change in same:
+            repository = change.dependency.repository
+            lines.append(f"- {cell(change.dependency.path or change.dependency.key, 200)} ({cell(repository, 120)}): "
+                         f"{commit_link(repository, change.old, change.old_commit)} → "
+                         f"{commit_link(repository, change.new, change.new_commit)}, "
+                         f"{change.unchanged} file{'s' if change.unchanged != 1 else ''}")
+        lines.extend(["", "</details>"])
     run = os.environ.get("GITHUB_RUN_ID")
     server, repository = os.environ.get("GITHUB_SERVER_URL", WEB_BASE), os.environ.get("GITHUB_REPOSITORY")
     if run and repository and server.startswith("https://"):
@@ -456,14 +468,22 @@ def gh(*args: str) -> str:
     return subprocess.run(["gh", *args], capture_output=True, check=True, text=True, encoding="utf-8").stdout
 
 
-def post(repository: str, number: int, body_file: Path, author: str) -> str:
-    """Update the sticky comment, or create it; return 'updated' or 'created'."""
+def post(repository: str, number: int, body_file: Path | None, author: str) -> str:
+    """Update the sticky comment, or create it; without a body, delete it.
+
+    Returns 'updated', 'created', 'deleted' or 'none'.
+    """
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) or number < 1:
         raise ValueError("Expected --repo OWNER/REPO and a positive --pr.")
-    if not body_file.read_text(encoding="utf-8").startswith(MARKER):
+    if body_file is not None and not body_file.read_text(encoding="utf-8").startswith(MARKER):
         raise ValueError(f"{body_file} is not an apm-pin-review comment.")
     query = (f'.[] | select(.user.login == "{author}" and (.body | startswith("{MARKER}"))) | .id')
     existing = gh("api", "--paginate", f"repos/{repository}/issues/{number}/comments", "--jq", query).split()
+    if body_file is None:
+        # The PR no longer moves a pin (e.g. a later push reverted it): drop the stale review.
+        for comment in existing:
+            gh("api", "--method", "DELETE", f"repos/{repository}/issues/comments/{comment}")
+        return "deleted" if existing else "none"
     if existing:
         gh("api", "--method", "PATCH", f"repos/{repository}/issues/comments/{existing[0]}",
            "-F", f"body=@{body_file}")
@@ -482,10 +502,12 @@ def main(argv: list[str] | None = None) -> int:
     render_command.add_argument("--output", type=Path, required=True)
     render_command.add_argument("--full", type=Path, help="also write the report without size caps here")
     render_command.add_argument("--git-base", default=pins.GIT_BASE, help=f"git host URL (default: {pins.GIT_BASE})")
-    post_command = commands.add_parser("post", help="create or update the sticky comment")
+    post_command = commands.add_parser("post", help="create or update the sticky comment, or delete it")
     post_command.add_argument("--repo", required=True)
     post_command.add_argument("--pr", type=int, required=True)
-    post_command.add_argument("--body-file", type=Path, required=True)
+    target = post_command.add_mutually_exclusive_group(required=True)
+    target.add_argument("--body-file", type=Path)
+    target.add_argument("--clear", action="store_true", help="delete the sticky comment")
     post_command.add_argument("--author", default="github-actions[bot]", help="login that owns the sticky comment")
     args = parser.parse_args(argv)
     try:

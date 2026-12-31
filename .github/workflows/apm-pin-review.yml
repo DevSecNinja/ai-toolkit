@@ -12,10 +12,10 @@ name: APM Pin Review
 # The render job runs the PR's code with a read-only token. Only the comment
 # job can write to the PR, and it runs the base branch's script on the
 # rendered Markdown. Fork PRs are skipped: their token can't comment.
+# It runs on every PR update, not only when apm.yml changes, so a later push
+# that reverts the pin also removes the now-stale comment.
 on:
   pull_request:
-    paths:
-      - apm.yml
 
 permissions:
   contents: read
@@ -70,7 +70,6 @@ jobs:
   comment:
     name: Post pin review
     needs: render
-    if: needs.render.outputs.changed == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -88,12 +87,15 @@ jobs:
           sparse-checkout: scripts
 
       - name: Download the review
+        if: needs.render.outputs.changed == 'true' && hashFiles('scripts/apm-pin-review.py') != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: apm-pin-review
           path: ${{ runner.temp }}/apm-pin-review
 
+      # A base branch from before this workflow has no script to run.
       - name: Create or update the sticky comment
+        if: needs.render.outputs.changed == 'true' && hashFiles('scripts/apm-pin-review.py') != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -101,3 +103,11 @@ jobs:
         run: >-
           python3 scripts/apm-pin-review.py post --repo "${REPOSITORY}" --pr "${PR_NUMBER}"
           --body-file "$RUNNER_TEMP/apm-pin-review/comment.md"
+
+      - name: Delete the sticky comment when no pin moves
+        if: needs.render.outputs.changed != 'true' && hashFiles('scripts/apm-pin-review.py') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/apm-pin-review.py post --repo "${REPOSITORY}" --pr "${PR_NUMBER}" --clear
