@@ -133,8 +133,9 @@ for entry in "${PATTERNS[@]}"; do
     regex="${rest%%:::*}"
     suggestion="${rest#*:::}"
 
-    if printf '%s\n' "${COMBINED}" | grep -qiE "${regex}" 2>/dev/null; then
-        local_match=$(printf '%s\n' "${COMBINED}" | grep -oiE "${regex}" 2>/dev/null | head -1)
+    if grep -qiE "${regex}" <<<"${COMBINED}" 2>/dev/null; then
+        # sed reads all of grep's output: head -1 would SIGPIPE it under pipefail.
+        local_match=$(grep -oiE "${regex}" <<<"${COMBINED}" 2>/dev/null | sed -n '1p')
         THREATS+=("${category}	${severity}	${local_match}	${suggestion}")
         THREAT_COUNT=$((THREAT_COUNT + 1))
     fi

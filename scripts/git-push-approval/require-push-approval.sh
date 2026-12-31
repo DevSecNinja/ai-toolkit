@@ -354,7 +354,7 @@ push_is_safe() {
     for_each_command scan && for_each_command check
 }
 
-if is_shell_tool "${TOOL_NAME}" && printf '%s' "${TOOL_ARGS}" | grep -qiE "${GIT_PUSH_REGEX}"; then
+if is_shell_tool "${TOOL_NAME}" && grep -qiE "${GIT_PUSH_REGEX}" <<<"${TOOL_ARGS}"; then
     if [[ -n "${COMMAND}" ]] && push_is_safe "${HOOK_CWD}" "${COMMAND}"; then
         exit 0
     fi

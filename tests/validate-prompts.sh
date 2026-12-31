@@ -30,7 +30,7 @@ while IFS= read -r -d '' file; do
     FILE_VALID=1
 
     FRONTMATTER_OK=0
-    head -n 1 "${file}" | grep -q "^---$" && FRONTMATTER_OK=1
+    grep -q "^---$" < <(head -n 1 "${file}") && FRONTMATTER_OK=1
     if [ "${FRONTMATTER_OK}" -eq 0 ]; then
         echo "❌ Missing YAML frontmatter in ${file}"
         EXIT_CODE=1
@@ -67,7 +67,7 @@ while IFS= read -r -d '' file; do
     [ -f ".apm/prompts/${base}" ] && continue
     echo "Checking ${file}..."
     FRONTMATTER_OK=0
-    head -n 1 "${file}" | grep -q "^---$" && FRONTMATTER_OK=1
+    grep -q "^---$" < <(head -n 1 "${file}") && FRONTMATTER_OK=1
     if [ "${FRONTMATTER_OK}" -eq 1 ] && grep -q "^description:" "${file}"; then
         echo "✅ ${file} is valid"
     else
@@ -85,7 +85,7 @@ while IFS= read -r -d '' file; do
     FILE_VALID=1
 
     FRONTMATTER_OK=0
-    head -n 1 "${file}" | grep -q "^---$" && FRONTMATTER_OK=1
+    grep -q "^---$" < <(head -n 1 "${file}") && FRONTMATTER_OK=1
     if [ "${FRONTMATTER_OK}" -eq 0 ]; then
         echo "❌ Missing YAML frontmatter in ${file}"
         EXIT_CODE=1
@@ -121,7 +121,7 @@ while IFS= read -r -d '' file; do
     FILE_VALID=1
 
     FRONTMATTER_OK=0
-    head -n 1 "${file}" | grep -q "^---$" && FRONTMATTER_OK=1
+    grep -q "^---$" < <(head -n 1 "${file}") && FRONTMATTER_OK=1
     if [ "${FRONTMATTER_OK}" -eq 0 ]; then
         echo "❌ Missing YAML frontmatter in ${file}"
         EXIT_CODE=1
@@ -166,7 +166,7 @@ while IFS= read -r -d '' file; do
     FILE_VALID=1
 
     FRONTMATTER_OK=0
-    head -n 1 "${file}" | grep -q "^---$" && FRONTMATTER_OK=1
+    grep -q "^---$" < <(head -n 1 "${file}") && FRONTMATTER_OK=1
     if [ "${FRONTMATTER_OK}" -eq 0 ]; then
         echo "❌ Missing YAML frontmatter in ${file}"
         EXIT_CODE=1
