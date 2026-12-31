@@ -16,8 +16,11 @@
 # without YAML or shell scripts never needs yamlfmt or shfmt. A repo that has
 # them pins the tool in .mise.toml.
 
+# actionlint 1.7.12 doesn't know the GA ubuntu-26.04 runner labels yet
+# (rhysd/actionlint#682). Ignore only that error, like lint.yml does; drop it
+# once actionlint knows them.
 [pre-commit.commands.actionlint]
-run = "mise exec -- actionlint {staged_files}"
+run = "mise exec -- actionlint -ignore 'label \"ubuntu-26\\.04(-arm)?\" is unknown' {staged_files}"
 glob = [".github/workflows/*.yml", ".github/workflows/*.yaml"]
 
 # Formatters with stage_fixed run through scripts/lefthook-stage-fixed.sh, which
