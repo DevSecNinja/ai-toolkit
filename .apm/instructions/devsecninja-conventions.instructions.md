@@ -162,6 +162,12 @@ and prefer reuse over duplication.
   doesn't break them. Have test runners write JUnit XML and publish it with the
   shared `DevSecNinja/.github/actions/test-report` composite action (pinned by
   SHA, `if: always()`) instead of third-party reporters.
+- Home Assistant custom integrations support Home Assistant 2026.11.0 or newer
+  (the `homeassistant` minimum in `hacs.json`) and test only with HA core's
+  [`pytest-homeassistant`](https://pypi.org/project/pytest-homeassistant/),
+  pinned to the same release as `homeassistant`, including in a minimum-version
+  job. Don't use `pytest-homeassistant-custom-component`: it is deprecated and
+  stopped at HA 2026.10.
 - Simplicity: prefer the simplest change that works and is verified. Avoid
   extra automation, abstraction or configuration unless it's clearly needed.
 - Security: never commit plaintext secrets. Use SOPS, Vault, or GitHub Secrets.
