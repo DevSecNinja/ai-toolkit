@@ -278,7 +278,9 @@ flow below may auto-merge.
    pinned commit's date) and its repository listed in the ledger;
    `tests/test_apm_manifest.py` fails on an entry Renovate can't match. A
    package rule matching every `apm.yml` dependency keeps these updates in
-   their own PR rather than the weekly batch, turns off the shared auto-merge
+   their own PR rather than the weekly batch, with only the newest soaked HEAD
+   even across a year boundary (`separateMajorMinor: false`; the version's
+   year is its major), turns off the shared auto-merge
    preset and adds the `external-primitives` and `merge: manual` labels. The
    diff only shows a hash. Renovate can't remove the preset's `merge: auto`
    label, but `automerge: false` takes precedence.

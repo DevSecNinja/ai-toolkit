@@ -59,12 +59,17 @@
       // its own PR. The ledger datasource dates every upstream HEAD, so the
       // 14-day soak applies: Renovate proposes the newest HEAD first seen at
       // least 14 days ago, and a release without a date is never proposed.
+      // The ledger version's year is the versioning's major, so
+      // separateMajorMinor: false keeps a year boundary from splitting one
+      // dependency into a major and a non-major PR: Renovate proposes only the
+      // newest soaked HEAD.
       // Every dependency in apm.yml is third-party primitive text, so match
       // the file rather than a list of names that a new dependency could miss.
       description: "Never auto-merge external APM primitive bumps: third-party agent and skill text needs owner review",
       matchFileNames: ["apm.yml"],
       enabled: true,
       groupName: null,
+      separateMajorMinor: false,
       minimumReleaseAge: "14 days",
       minimumReleaseAgeBehaviour: "timestamp-required",
       automerge: false,
