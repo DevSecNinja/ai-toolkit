@@ -134,9 +134,10 @@ and prefer reuse over duplication.
   only when the need is truly repo-specific and has no reuse value elsewhere.
   Document why it isn't centralized.
 - **New repositories:** after creating a repository from
-  `DevSecNinja/repo-starter`, run its Config Sync workflow (`workflow_dispatch`)
-  and merge the sync PR before other work, so it starts on the current shared
-  files, Lefthook hooks included. Don't hand-copy them.
+  `DevSecNinja/repo-starter`, let Renovate (or you) move its `DevSecNinja/.github`
+  callers to the latest release, then run its Config Sync workflow
+  (`workflow_dispatch`) and merge the sync PR before other work, so it starts on
+  the current shared files, Lefthook hooks included. Don't hand-copy them.
 
 ## Coding standards
 
