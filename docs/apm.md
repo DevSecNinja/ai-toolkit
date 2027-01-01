@@ -404,13 +404,17 @@ carries the matching version — so **pinned installs (`@1.2.3`) resolve to a tr
 whose `apm.yml` says `1.2.3`**. (This replaces the earlier post-release sync
 workflow, which bumped `apm.yml` _after_ tagging and left the tag tree stale.)
 
-> `apm.yml` uses release-please's `yaml` updater (`"jsonpath": "$.version"`), not
-> the comment-driven `generic` updater: the APM CLI re-serializes `apm.yml` and
-> drops YAML comments, which silently broke the old `# x-release-please-version`
-> annotation. The `yaml` updater re-serializes the file too (comments and
-> line-folding change), which is fine because `apm.yml` is tool-formatted and
-> excluded from yamlfmt/yamllint. `tests/test_release_please_config.py` fails if
-> release-please can no longer find the version or it drifts from the manifest.
+> `apm.yml` uses release-please's comment-driven `generic` updater
+> (`version: X.Y.Z # x-release-please-version`), which rewrites only that line.
+> The `yaml` updater (`"jsonpath": "$.version"`) re-serializes the whole file and
+> drops every comment, including the `# renovate: firstSeen=` markers Renovate
+> needs (see the review gate above). The APM CLI also drops comments when it
+> rewrites `apm.yml` (`apm install <package>`, `apm update`), which once silently
+> removed the annotation (#204): restore the annotation and the markers after
+> such a command. `tests/test_release_please_config.py` fails if release-please
+> can no longer find the version, it drifts from the manifest, or `apm.yml`
+> switches to the `yaml` updater; `tests/test_apm_manifest.py` fails on a pin
+> without its marker.
 >
 > **Never add `DevSecNinja/ai-toolkit` to its own `apm.yml`** (for example by
 > running the consumer `apm install DevSecNinja/ai-toolkit#vX.Y.Z` here). A
