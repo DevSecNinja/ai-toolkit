@@ -29,9 +29,10 @@ upstream PR triggers before opening a PR.
 For static-only work, report skipped runtime checks honestly. Do not bypass
 required hooks or protections to commit; stop if they require unauthorized
 execution. Normal checks still apply to trusted, execution-authorized work.
-All local Git commits must use 1Password signing; halt if unavailable or
-denied, without substituting a signer or creating an unsigned commit. API-only
-commits use GitHub-signed GraphQL `createCommitOnBranch`.
+All local Git commits must be signed: agents with the dedicated WSL agent key,
+the owner with 1Password. Halt if signing is unavailable or denied, without
+substituting any other signer or creating an unsigned commit. API-only commits
+use GitHub-signed GraphQL `createCommitOnBranch`.
 
 ## Conventional Commit format
 
@@ -133,21 +134,24 @@ Either way, also run the repo's own test command, if any. If anything fails,
 
 ### 5. Commit and push
 
-Confirm Git's effective configuration selects the trusted 1Password signer and
-the intended signing key before committing. Halt if 1Password is unavailable
-or the signer cannot be confirmed. `-S` requests signing but does not itself
-select 1Password.
+Confirm the signer before committing. An agent signs in WSL with the dedicated
+agent key, which is registered on GitHub as a signing key. The owner signs with
+1Password. Check that `git var GIT_COMMITTER_IDENT` is the owner's GitHub
+noreply address. Halt if the signer or key cannot be confirmed. `-S` requests
+signing but does not itself select a signer.
 
 ```sh
-git commit -S -m "<message>" &&
-    git verify-commit HEAD
+# Agent (WSL)
+git -c include.path="$HOME/.config/git/agent-signing.conf" commit -S -m "<message>" &&
+    git -c include.path="$HOME/.config/git/agent-signing.conf" verify-commit HEAD
 ```
 
 Before pushing, confirm verification succeeded for the intended signing key
-and that the commit was created through the confirmed 1Password signer.
+and that the commit was created through the confirmed signer.
 Signature verification authenticates a key, not the signing application.
 If either check fails or cannot be confirmed, halt without pushing or
-proceeding with a release. Only after both checks succeed:
+proceeding with a release. After pushing, halt if GitHub shows the commit
+unverified. Only after both checks succeed:
 
 ```sh
 git push
