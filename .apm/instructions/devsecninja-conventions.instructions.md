@@ -133,6 +133,10 @@ and prefer reuse over duplication.
 - **Only build locally as a last resort.** Create a repo-local workflow or config
   only when the need is truly repo-specific and has no reuse value elsewhere.
   Document why it isn't centralized.
+- **New repositories:** after creating a repository from
+  `DevSecNinja/repo-starter`, run its Config Sync workflow (`workflow_dispatch`)
+  and merge the sync PR before other work, so it starts on the current shared
+  files, Lefthook hooks included. Don't hand-copy them.
 
 ## Coding standards
 
@@ -143,7 +147,10 @@ and prefer reuse over duplication.
 - Shell: Bash dialect, 4-space indent, lint with shellcheck, format with shfmt.
 - GitHub Actions: pin action refs to full commit SHAs with a version comment,
   e.g. `uses: actions/checkout@<sha> # v4.2.0`. Add a `# renovate:` comment where
-  applicable so Renovate can bump it.
+  applicable so Renovate can bump it. Callers of `DevSecNinja/.github` shared
+  workflows too: pin a released tag's SHA and name that tag
+  (`@<sha> # v6.4.0`). Renovate skips a bare SHA or a free-text comment, and the
+  shared Lint fails on one.
 - Reusable workflows in `DevSecNinja/.github` MUST NOT default package/tool
   version inputs — declare them `required: true` so the caller owns the version.
 - Dependencies: when adding or updating a package, check for and use the latest
