@@ -1,0 +1,3077 @@
+{
+ "schema": 1,
+ "complete": true,
+ "errors": [],
+ "items": [
+  {
+   "pr": {
+    "number": 83,
+    "url": "https://github.com/DevSecNinja/lovelace-ovapi/pull/83",
+    "title": "build(deps): update all non-major dependencies [automerge]",
+    "state": "OPEN",
+    "isDraft": false,
+    "createdAt": "2026-11-14T01:05:48Z",
+    "updatedAt": "2026-12-30T10:42:08Z",
+    "body": "This PR contains the following updates:\n\n| Package | Change |\n|---|---|\n| [@axe-core/playwright] | `4.14.0` → `4.14.1` |\n| [@playwright/test] | `1.64.1` → `1.66.1` |\n| [@types/node] | `26.6.6` → `26.6.12` |\n| [@vitest/coverage-v8] | `5.1.0` → `5.1.2` |\n| [DevSecNinja/.github] | `v6.1.0` → `v6.3.0` |\n| [DevSecNinja/.github] | `v6.1.0` → `v6.3.0` |\n| [dprint] | `0.64.3` → `0.67.1` |\n| [eslint] | `10.14.0` → `10.17.0` |\n| [jdx/mise-action] | `v5.2.3` → `v5.6.2` |\n| [lefthook] | `2.2.2` → `2.3.3` |\n| [node] | `24.21.0` → `24.24.0` |\n| [prettier] | `3.9.10` → `3.10.3` |\n| [python] | `3.15.1` → `3.15.3` |\n| [shellcheck] | `0.11.0` → `0.12.0` |\n| [typescript-eslint] | `8.72.1` → `8.77.0` |\n| [uv] | `0.13.5` → `0.13.16` |\n| [vitest] | `5.1.0` → `5.1.2` |\n| [zizmor] | `1.31.1` → `1.33.1` |\n\n### Configuration\n\n🚦 **Automerge**: Enabled.\n",
+    "author": {
+     "login": "renovate"
+    },
+    "headRefName": "renovate/all-non-major",
+    "headRefOid": "7d8fcb6829261ecfcecc550991a2a502714b3679",
+    "baseRefName": "main",
+    "mergeable": "MERGEABLE",
+    "mergeStateStatus": "BLOCKED",
+    "reviewDecision": null,
+    "autoMergeRequest": {
+     "enabledAt": "2026-11-18T20:11:41Z",
+     "mergeMethod": "SQUASH",
+     "enabledBy": {
+      "login": "renovate"
+     }
+    },
+    "labels": {
+     "nodes": [
+      {
+       "name": "merge: auto"
+      },
+      {
+       "name": "stale-dependency"
+      },
+      {
+       "name": "type/patch"
+      },
+      {
+       "name": "renovate/github-release"
+      },
+      {
+       "name": "renovate/mise"
+      },
+      {
+       "name": "type/minor"
+      },
+      {
+       "name": "renovate/github-action"
+      },
+      {
+       "name": "renovate/github-tag"
+      }
+     ]
+    },
+    "repository": {
+     "nameWithOwner": "DevSecNinja/lovelace-ovapi",
+     "isPrivate": false,
+     "isArchived": false,
+     "autoMergeAllowed": true,
+     "mergeCommitAllowed": false,
+     "squashMergeAllowed": true,
+     "rebaseMergeAllowed": false
+    },
+    "baseRef": {
+     "branchProtectionRule": null
+    },
+    "reviewThreads": {
+     "totalCount": 0,
+     "nodes": []
+    },
+    "reviews": {
+     "nodes": []
+    },
+    "comments": {
+     "nodes": []
+    },
+    "commits": {
+     "nodes": [
+      {
+       "commit": {
+        "oid": "7d8fcb6829261ecfcecc550991a2a502714b3679",
+        "statusCheckRollup": {
+         "state": "SUCCESS",
+         "contexts": {
+          "totalCount": 30,
+          "nodes": [
+           {
+            "__typename": "CheckRun",
+            "name": "lint / dprint",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944797,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Analyze (actions)",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:51Z",
+            "databaseId": 163067939675,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691135208,
+              "event": "dynamic",
+              "workflow": {
+               "name": "CodeQL"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "links / Check changed files",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944133,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138633,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Links"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Analyze (javascript-typescript)",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:51Z",
+            "databaseId": 163067939620,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691135208,
+              "event": "dynamic",
+              "workflow": {
+               "name": "CodeQL"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Analyze (python)",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:52Z",
+            "databaseId": 163067939353,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691135208,
+              "event": "dynamic",
+              "workflow": {
+               "name": "CodeQL"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "links / Check all files",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T06:00:46Z",
+            "databaseId": 163067946082,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138633,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Links"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / yamlfmt",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944370,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / yamllint",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T06:00:46Z",
+            "databaseId": 163067946176,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / actionlint",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944300,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / gitleaks",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944956,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / go",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T06:00:46Z",
+            "databaseId": 163067947244,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / shellcheck",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T06:00:46Z",
+            "databaseId": 163067947521,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / shfmt",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T06:00:46Z",
+            "databaseId": 163067946766,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / checkov",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T06:00:46Z",
+            "databaseId": 163067947596,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / trivy",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T06:00:46Z",
+            "databaseId": 163067947314,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / zizmor",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944717,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / zizmor gate",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T06:00:46Z",
+            "databaseId": 163067947371,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / ruff",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944762,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / biome",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944798,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / psscriptanalyzer",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944741,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / config drift",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T06:00:46Z",
+            "databaseId": 163067946800,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / inline scripts",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944825,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / line endings",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944998,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / attestations",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:48Z",
+            "databaseId": 163067944327,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / all linters",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T06:00:46Z",
+            "databaseId": 163067946363,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Version and runtime contracts",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:00:52Z",
+            "databaseId": 163067943807,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Frontend / offline verification (24.0.0)",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:02:07Z",
+            "databaseId": 163068493270,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Frontend / offline verification (24.24.0)",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:02:04Z",
+            "databaseId": 163068493248,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52691138575,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "CodeQL",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T06:01:16Z",
+            "databaseId": 163068179410,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "StatusContext",
+            "context": "renovate/stability-days",
+            "state": "SUCCESS",
+            "createdAt": "2026-12-30T06:00:52Z"
+           }
+          ]
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "rules": [
+    {
+     "type": "deletion",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/lovelace-ovapi",
+     "ruleset_id": 25301344
+    },
+    {
+     "type": "non_fast_forward",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/lovelace-ovapi",
+     "ruleset_id": 25301344
+    },
+    {
+     "type": "required_status_checks",
+     "parameters": {
+      "strict_required_status_checks_policy": true,
+      "do_not_enforce_on_create": false,
+      "required_status_checks": [
+       {
+        "context": "lint / actionlint",
+        "integration_id": 15368
+       },
+       {
+        "context": "lint / dprint",
+        "integration_id": 15368
+       },
+       {
+        "context": "lint / gitleaks",
+        "integration_id": 15368
+       },
+       {
+        "context": "lint / yamlfmt",
+        "integration_id": 15368
+       },
+       {
+        "context": "lint / zizmor",
+        "integration_id": 15368
+       },
+       {
+        "context": "Version and runtime contracts",
+        "integration_id": 15368
+       },
+       {
+        "context": "Frontend / offline verification (24.0.0)",
+        "integration_id": 15368
+       },
+       {
+        "context": "Frontend / offline verification (24.21.0)",
+        "integration_id": 15368
+       }
+      ]
+     },
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/lovelace-ovapi",
+     "ruleset_id": 25301344
+    },
+    {
+     "type": "pull_request",
+     "parameters": {
+      "required_approving_review_count": 0,
+      "dismiss_stale_reviews_on_push": false,
+      "required_reviewers": [],
+      "require_code_owner_review": false,
+      "require_last_push_approval": false,
+      "required_review_thread_resolution": false,
+      "require_extra_approval_for_unattributed_changes": true,
+      "allowed_merge_methods": [
+       "merge",
+       "squash",
+       "rebase"
+      ]
+     },
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/lovelace-ovapi",
+     "ruleset_id": 25301344
+    },
+    {
+     "type": "required_linear_history",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/lovelace-ovapi",
+     "ruleset_id": 25301344
+    },
+    {
+     "type": "required_signatures",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/lovelace-ovapi",
+     "ruleset_id": 25301344
+    },
+    {
+     "type": "pull_request",
+     "parameters": {
+      "required_approving_review_count": 0,
+      "dismiss_stale_reviews_on_push": false,
+      "required_reviewers": [],
+      "require_code_owner_review": false,
+      "require_last_push_approval": false,
+      "required_review_thread_resolution": true,
+      "require_extra_approval_for_unattributed_changes": true,
+      "allowed_merge_methods": [
+       "squash"
+      ]
+     },
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/lovelace-ovapi",
+     "ruleset_id": 27367653
+    }
+   ],
+   "rules_error": null,
+   "related": [
+    {
+     "number": 115,
+     "title": "fix(deps): update dependency vite (8.3.5 ➔ 8.3.7) [security]",
+     "headRefName": "renovate/npm-vite-vulnerability",
+     "createdAt": "2026-12-17T02:54:42Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": {
+      "enabledAt": "2026-12-17T02:54:44Z"
+     },
+     "labels": {
+      "nodes": [
+       {
+        "name": "merge: auto"
+       },
+       {
+        "name": "security"
+       }
+      ]
+     }
+    },
+    {
+     "number": 113,
+     "title": "chore(main): release 0.2.1",
+     "headRefName": "release-please--branches--main--components--lovelace-ovapi",
+     "createdAt": "2026-12-07T09:44:25Z",
+     "author": {
+      "login": "devsecninja-automation"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "autorelease: pending"
+       }
+      ]
+     }
+    },
+    {
+     "number": 107,
+     "title": "build(deps): bump the npm_and_yarn group across 1 directory with 2 updates",
+     "headRefName": "dependabot/npm_and_yarn/npm_and_yarn-de2f253b46",
+     "createdAt": "2026-12-03T01:09:04Z",
+     "author": {
+      "login": "dependabot"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "dependencies"
+       },
+       {
+        "name": "javascript"
+       }
+      ]
+     }
+    },
+    {
+     "number": 104,
+     "title": "build(deps): lock file maintenance [automerge]",
+     "headRefName": "renovate/lock-file-maintenance",
+     "createdAt": "2026-11-25T01:29:27Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": {
+      "enabledAt": "2026-11-25T01:29:31Z"
+     },
+     "labels": {
+      "nodes": [
+       {
+        "name": "dependencies"
+       },
+       {
+        "name": "merge: auto"
+       }
+      ]
+     }
+    }
+   ],
+   "related_error": null
+  },
+  {
+   "pr": {
+    "number": 57,
+    "url": "https://github.com/DevSecNinja/worldtime/pull/57",
+    "title": "fix(deps): update all non-major dependencies [automerge]",
+    "state": "OPEN",
+    "isDraft": false,
+    "createdAt": "2026-11-14T03:54:37Z",
+    "updatedAt": "2026-12-30T00:48:07Z",
+    "body": "This PR contains the following updates:\n\n| Package | Change |\n|---|---|\n| [@axe-core/playwright] | `4.13.0` → `4.14.1` |\n| [@photostructure/tz-lookup] | `11.6.1` → `11.8.0` |\n| [@playwright/test] | `1.63.0` → `1.66.1` |\n| [@testing-library/user-event] | `14.6.8` → `14.6.15` |\n| [@types/node] | `24.19.2` → `24.19.5` |\n| [@types/react] | `19.3.0` → `19.3.4` |\n| [@vitejs/plugin-react] | `6.1.1` → `6.4.0` |\n| [@vitest/coverage-v8] | `4.1.11` → `4.1.12` |\n| [@vvo/tzdb] | `6.201.1` → `6.212.0` |\n| [DevSecNinja/.github] | `v6.2.0` → `v6.3.0` |\n| [DevSecNinja/.github] | `v6.2.0` → `v6.3.0` |\n| [actions/create-github-app-token] | `v3.2.0` → `v3.4.0` |\n| [dprint] | `0.57.1` → `0.67.1` |\n| [fast-check] | `4.10.2` → `4.11.1` |\n| [fflate] | `0.8.3` → `0.8.4` |\n| [moment-timezone] | `0.6.5` → `0.6.6` |\n| [node] | `v26.8.2` → `26.15.0` |\n| [npm] | `12.0.2` → `12.2.3` |\n| [pipx:checkov] | `3.3.26` → `3.4.15` |\n| [shellcheck] | `0.11.0` → `0.12.0` |\n| [shfmt] | `3.14.1` → `3.15.0` |\n| [temporal-polyfill] | `1.0.6` → `1.0.9` |\n| [trivy] | `0.74.0` → `0.77.0` |\n| [typescript] | `7.0.2` → `7.1.2` |\n| [vite] | `8.3.7` → `8.4.6` |\n| [vitest] | `4.1.11` → `4.1.12` |\n| [wrangler] | `4.151.3` → `4.177.0` |\n| [zizmor] | `1.30.1` → `1.33.1` |\n\n### Configuration\n\n🚦 **Automerge**: Enabled.\n",
+    "author": {
+     "login": "renovate"
+    },
+    "headRefName": "renovate/all-non-major",
+    "headRefOid": "8a2d77626274d72f1e7a2538255943665787d5af",
+    "baseRefName": "main",
+    "mergeable": "MERGEABLE",
+    "mergeStateStatus": "CLEAN",
+    "reviewDecision": null,
+    "autoMergeRequest": null,
+    "labels": {
+     "nodes": [
+      {
+       "name": "merge: auto"
+      },
+      {
+       "name": "type/patch"
+      },
+      {
+       "name": "renovate/mise"
+      },
+      {
+       "name": "type/minor"
+      },
+      {
+       "name": "renovate/github-action"
+      },
+      {
+       "name": "renovate/github-tag"
+      },
+      {
+       "name": "renovate/github-release"
+      },
+      {
+       "name": "stale-dependency"
+      }
+     ]
+    },
+    "repository": {
+     "nameWithOwner": "DevSecNinja/worldtime",
+     "isPrivate": false,
+     "isArchived": false,
+     "autoMergeAllowed": true,
+     "mergeCommitAllowed": false,
+     "squashMergeAllowed": true,
+     "rebaseMergeAllowed": false
+    },
+    "baseRef": {
+     "branchProtectionRule": null
+    },
+    "reviewThreads": {
+     "totalCount": 0,
+     "nodes": []
+    },
+    "reviews": {
+     "nodes": []
+    },
+    "comments": {
+     "nodes": []
+    },
+    "commits": {
+     "nodes": [
+      {
+       "commit": {
+        "oid": "8a2d77626274d72f1e7a2538255943665787d5af",
+        "statusCheckRollup": {
+         "state": "SUCCESS",
+         "contexts": {
+          "totalCount": 55,
+          "nodes": [
+           {
+            "__typename": "CheckRun",
+            "name": "Type check, test, and build",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:08Z",
+            "databaseId": 162704289551,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582937670,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Analyze (actions)",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:10Z",
+            "databaseId": 162704268844,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582928586,
+              "event": "dynamic",
+              "workflow": {
+               "name": "CodeQL"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "links / Check changed files",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:08Z",
+            "databaseId": 162704293362,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939157,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Links"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / dprint",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704295764,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Build and validate site",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T11:20:47Z",
+            "databaseId": 163228272084,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939368,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Build and validate site",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:24Z",
+            "databaseId": 162704468265,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582980398,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Build and validate site",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T00:48:14Z",
+            "databaseId": 162929188880,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52648959569,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Analyze (javascript-typescript)",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:26Z",
+            "databaseId": 162704268346,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582928586,
+              "event": "dynamic",
+              "workflow": {
+               "name": "CodeQL"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "links / Check all files",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:12:07Z",
+            "databaseId": 162704296424,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939157,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Links"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Validate inputs",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:15:41Z",
+            "databaseId": 162706554899,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582980398,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Validate inputs",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T00:51:32Z",
+            "databaseId": 162930851923,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52648959569,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / yamlfmt",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704295510,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Validate inputs",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T11:24:17Z",
+            "databaseId": 163230115360,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939368,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Run tests",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:15:41Z",
+            "databaseId": 162706555042,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582980398,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Run tests",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T00:51:32Z",
+            "databaseId": 162930853663,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52648959569,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / yamllint",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704295216,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Run tests",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T11:24:29Z",
+            "databaseId": 163230223761,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939368,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Close Cloudflare preview",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T11:24:27Z",
+            "databaseId": 163230225778,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939368,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Close Cloudflare preview",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:15:41Z",
+            "databaseId": 162706555311,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582980398,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Close Cloudflare preview",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T00:51:32Z",
+            "databaseId": 162930852449,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52648959569,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / actionlint",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704295452,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Deploy to GitHub Pages",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T11:24:35Z",
+            "databaseId": 163230302830,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939368,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Deploy to GitHub Pages",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:15:41Z",
+            "databaseId": 162706555682,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582980398,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Deploy to GitHub Pages",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T00:51:32Z",
+            "databaseId": 162930855042,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52648959569,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / gitleaks",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704295654,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Deploy Cloudflare ${{ matrix.target }}",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T11:24:35Z",
+            "databaseId": 163230302857,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939368,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Deploy Cloudflare ${{ matrix.target }}",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:15:41Z",
+            "databaseId": 162706556053,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582980398,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Deploy Cloudflare ${{ matrix.target }}",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T00:51:32Z",
+            "databaseId": 162930854468,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52648959569,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / go",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:08Z",
+            "databaseId": 162704295756,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Deploy Cloudflare preview",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T11:24:35Z",
+            "databaseId": 163230302940,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939368,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Deploy Cloudflare preview",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:15:41Z",
+            "databaseId": 162706556378,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582980398,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Deploy Cloudflare preview",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T00:51:32Z",
+            "databaseId": 162930853982,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52648959569,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / shellcheck",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:17Z",
+            "databaseId": 162704296144,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Register Cloudflare production domain",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T11:24:35Z",
+            "databaseId": 163230303193,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939368,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Register Cloudflare production domain",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:15:41Z",
+            "databaseId": 162706558357,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582980398,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "pages / Register Cloudflare production domain",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T00:51:32Z",
+            "databaseId": 162930855694,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52648959569,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Pages"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / shfmt",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704296228,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / checkov",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704295778,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / trivy",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704296112,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / zizmor",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704295976,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / zizmor gate",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:12:07Z",
+            "databaseId": 162704299641,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / ruff",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704295768,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / biome",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:08Z",
+            "databaseId": 162704295782,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / psscriptanalyzer",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704295723,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / config drift",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:12:07Z",
+            "databaseId": 162704297440,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / inline scripts",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704296107,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / line endings",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:15Z",
+            "databaseId": 162704295945,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / attestations",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:09Z",
+            "databaseId": 162704295736,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / all linters",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:12:07Z",
+            "databaseId": 162704298020,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52582939325,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "CodeRabbit",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-29T18:12:11Z",
+            "databaseId": 162704348104,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Checkov",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:28Z",
+            "databaseId": 162704529405,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "CodeQL",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:30Z",
+            "databaseId": 162704548488,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Trivy",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:19Z",
+            "databaseId": 162704429102,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "zizmor",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-29T18:12:19Z",
+            "databaseId": 162704424571,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "StatusContext",
+            "context": "renovate/stability-days",
+            "state": "SUCCESS",
+            "createdAt": "2026-12-29T18:12:16Z"
+           }
+          ]
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "rules": [
+    {
+     "type": "deletion",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/worldtime",
+     "ruleset_id": 22475705
+    },
+    {
+     "type": "non_fast_forward",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/worldtime",
+     "ruleset_id": 22475705
+    },
+    {
+     "type": "required_linear_history",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/worldtime",
+     "ruleset_id": 22475705
+    },
+    {
+     "type": "required_signatures",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/worldtime",
+     "ruleset_id": 22475705
+    },
+    {
+     "type": "copilot_code_review",
+     "parameters": {
+      "review_on_push": true,
+      "review_draft_pull_requests": false
+     },
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/worldtime",
+     "ruleset_id": 22475705
+    }
+   ],
+   "rules_error": null,
+   "related": [
+    {
+     "number": 83,
+     "title": "build(deps): update dependency @testing-library/jest-dom to v8",
+     "headRefName": "renovate/major-testing-library-monorepo",
+     "createdAt": "2026-12-05T00:56:47Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "merge: manual"
+       },
+       {
+        "name": "type/major"
+       }
+      ]
+     }
+    },
+    {
+     "number": 75,
+     "title": "chore: sync config files from central repo",
+     "headRefName": "chore/config-sync",
+     "createdAt": "2026-11-30T04:48:33Z",
+     "author": {
+      "login": "devsecninja-automation"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "config-sync"
+       }
+      ]
+     }
+    },
+    {
+     "number": 67,
+     "title": "build(deps): update dependency jsdom to v31",
+     "headRefName": "renovate/jsdom-31.x",
+     "createdAt": "2026-11-21T03:00:53Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "merge: manual"
+       },
+       {
+        "name": "type/major"
+       }
+      ]
+     }
+    },
+    {
+     "number": 60,
+     "title": "ci(github-action): update action ubuntu to v26",
+     "headRefName": "renovate/ubuntu-26.x",
+     "createdAt": "2026-11-14T05:33:25Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "renovate/github-action"
+       },
+       {
+        "name": "merge: manual"
+       },
+       {
+        "name": "type/major"
+       },
+       {
+        "name": "stale-dependency"
+       }
+      ]
+     }
+    }
+   ],
+   "related_error": null
+  },
+  {
+   "pr": {
+    "number": 124,
+    "url": "https://github.com/DevSecNinja/travel-prep/pull/124",
+    "title": "build(github-tag): update all non-major dependencies [automerge]",
+    "state": "OPEN",
+    "isDraft": false,
+    "createdAt": "2026-12-19T04:05:12Z",
+    "updatedAt": "2026-12-30T12:02:22Z",
+    "body": "This PR contains the following updates:\n\n| Package | Change |\n|---|---|\n| [DevSecNinja/.github] | workflow |\n| [DevSecNinja/.github] | action |\n| [dprint] | tools |\n| [pipx:checkov] | tools |\n| [shellcheck] | tools |\n| [shfmt] | tools |\n| [trivy] | tools |\n| [zizmor] | tools |\n| Warm incremental cache, 5,000 files | 69 → 33 ms |\n| 500 file paths as arguments | 66 → 22 ms |\n| Globbing | 128 → 27 ms |\n| Many small files | 112 → 32 ms |\n| Files with embedded code | 55 → 25 ms |\n| `fmt` where every file changes | 49 → 41 ms |\n\n### Configuration\n\n🚦 **Automerge**: Enabled.\n",
+    "author": {
+     "login": "renovate"
+    },
+    "headRefName": "renovate/all-non-major",
+    "headRefOid": "f32912ad19f210290df7092f04294fd478f2d514",
+    "baseRefName": "main",
+    "mergeable": "MERGEABLE",
+    "mergeStateStatus": "CLEAN",
+    "reviewDecision": null,
+    "autoMergeRequest": null,
+    "labels": {
+     "nodes": [
+      {
+       "name": "merge: auto"
+      },
+      {
+       "name": "renovate/github-action"
+      },
+      {
+       "name": "stale-dependency"
+      },
+      {
+       "name": "type/patch"
+      },
+      {
+       "name": "type/minor"
+      },
+      {
+       "name": "renovate/github-tag"
+      },
+      {
+       "name": "renovate/github-release"
+      },
+      {
+       "name": "renovate/mise"
+      }
+     ]
+    },
+    "repository": {
+     "nameWithOwner": "DevSecNinja/travel-prep",
+     "isPrivate": false,
+     "isArchived": false,
+     "autoMergeAllowed": true,
+     "mergeCommitAllowed": false,
+     "squashMergeAllowed": true,
+     "rebaseMergeAllowed": false
+    },
+    "baseRef": {
+     "branchProtectionRule": null
+    },
+    "reviewThreads": {
+     "totalCount": 0,
+     "nodes": []
+    },
+    "reviews": {
+     "nodes": [
+      {
+       "author": {
+        "login": "copilot-pull-request-reviewer"
+       },
+       "state": "COMMENTED",
+       "submittedAt": "2026-12-30T12:02:22Z",
+       "body": "<!-- ccr-overview-v2 -->\n### 🔵 Needs a closer look\nThe pinned upstream workflow and action sources could not be retrieved because GitHub requests timed out. Revision-specific compatibility and CI results still need human verification.",
+       "commit": {
+        "oid": "f32912ad19f210290df7092f04294fd478f2d514"
+       }
+      }
+     ]
+    },
+    "comments": {
+     "nodes": []
+    },
+    "commits": {
+     "nodes": [
+      {
+       "commit": {
+        "oid": "f32912ad19f210290df7092f04294fd478f2d514",
+        "statusCheckRollup": {
+         "state": "SUCCESS",
+         "contexts": {
+          "totalCount": 28,
+          "nodes": [
+           {
+            "__typename": "CheckRun",
+            "name": "Lint & test",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:26Z",
+            "databaseId": 163139594348,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712996944,
+              "event": "pull_request",
+              "workflow": {
+               "name": "CI"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Analyze (actions)",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:14Z",
+            "databaseId": 163139566101,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712986048,
+              "event": "dynamic",
+              "workflow": {
+               "name": "CodeQL"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / dprint",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:12Z",
+            "databaseId": 163139596917,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Analyze (javascript-typescript)",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:13Z",
+            "databaseId": 163139565472,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712986048,
+              "event": "dynamic",
+              "workflow": {
+               "name": "CodeQL"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / yamlfmt",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:12Z",
+            "databaseId": 163139596997,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / yamllint",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:12Z",
+            "databaseId": 163139596972,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / actionlint",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:12Z",
+            "databaseId": 163139596736,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / gitleaks",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:12Z",
+            "databaseId": 163139596679,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / go",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:12Z",
+            "databaseId": 163139597008,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / shellcheck",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:14Z",
+            "databaseId": 163139597261,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / shfmt",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:13Z",
+            "databaseId": 163139597325,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / checkov",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:12Z",
+            "databaseId": 163139596721,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / trivy",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:12Z",
+            "databaseId": 163139596959,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / zizmor",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:19Z",
+            "databaseId": 163139597292,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / ruff",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:22Z",
+            "databaseId": 163139597428,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / biome",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:16Z",
+            "databaseId": 163139597253,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / psscriptanalyzer",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:20Z",
+            "databaseId": 163139597584,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / config drift",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T08:35:10Z",
+            "databaseId": 163139599687,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / inline scripts",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:13Z",
+            "databaseId": 163139597320,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / line endings",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:12Z",
+            "databaseId": 163139597171,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / attestations",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:12Z",
+            "databaseId": 163139597199,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "lint / all linters",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T08:35:10Z",
+            "databaseId": 163139599252,
+            "checkSuite": {
+             "workflowRun": {
+              "databaseId": 52712997429,
+              "event": "pull_request",
+              "workflow": {
+               "name": "Lint"
+              }
+             }
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "CodeRabbit",
+            "status": "COMPLETED",
+            "conclusion": "SKIPPED",
+            "startedAt": "2026-12-30T08:35:11Z",
+            "databaseId": 163139609690,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Checkov",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:34Z",
+            "databaseId": 163139803217,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "CodeQL",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:39Z",
+            "databaseId": 163139846321,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Trivy",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:24Z",
+            "databaseId": 163139716923,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "zizmor",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-30T08:35:27Z",
+            "databaseId": 163139746329,
+            "checkSuite": {
+             "workflowRun": null
+            },
+            "annotations": {
+             "nodes": []
+            }
+           },
+           {
+            "__typename": "StatusContext",
+            "context": "renovate/stability-days",
+            "state": "SUCCESS",
+            "createdAt": "2026-12-30T08:35:08Z"
+           }
+          ]
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "rules": [
+    {
+     "type": "deletion",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/travel-prep",
+     "ruleset_id": 27304108
+    },
+    {
+     "type": "non_fast_forward",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/travel-prep",
+     "ruleset_id": 27304108
+    },
+    {
+     "type": "required_linear_history",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/travel-prep",
+     "ruleset_id": 27304108
+    },
+    {
+     "type": "required_signatures",
+     "ruleset_source_type": "Repository",
+     "ruleset_source": "DevSecNinja/travel-prep",
+     "ruleset_id": 27304108
+    }
+   ],
+   "rules_error": null,
+   "related": [
+    {
+     "number": 125,
+     "title": "ci(github-tag): update tag devsecninja/.github to v6",
+     "headRefName": "renovate/devsecninja-.github-6.x",
+     "createdAt": "2026-12-19T04:05:25Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "renovate/github-action"
+       },
+       {
+        "name": "merge: manual"
+       },
+       {
+        "name": "type/major"
+       },
+       {
+        "name": "renovate/github-tag"
+       }
+      ]
+     }
+    },
+    {
+     "number": 124,
+     "title": "build(github-tag): update all non-major dependencies [automerge]",
+     "headRefName": "renovate/all-non-major",
+     "createdAt": "2026-12-19T04:05:12Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "merge: auto"
+       },
+       {
+        "name": "renovate/github-action"
+       },
+       {
+        "name": "stale-dependency"
+       },
+       {
+        "name": "type/patch"
+       },
+       {
+        "name": "type/minor"
+       },
+       {
+        "name": "renovate/github-tag"
+       },
+       {
+        "name": "renovate/github-release"
+       },
+       {
+        "name": "renovate/mise"
+       }
+      ]
+     }
+    },
+    {
+     "number": 111,
+     "title": "build(deps): update dependency jsdom to v31",
+     "headRefName": "renovate/jsdom-31.x",
+     "createdAt": "2026-11-28T03:06:43Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "merge: manual"
+       },
+       {
+        "name": "type/major"
+       }
+      ]
+     }
+    },
+    {
+     "number": 108,
+     "title": "chore: sync config files from central repo",
+     "headRefName": "chore/config-sync",
+     "createdAt": "2026-11-23T06:14:25Z",
+     "author": {
+      "login": "devsecninja-automation"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "config-sync"
+       }
+      ]
+     }
+    }
+   ],
+   "related_error": null
+  },
+  {
+   "pr": {
+    "number": 139,
+    "url": "https://github.com/DevSecNinja/scratchpad/pull/139",
+    "title": "ci(github-release): update release jdx/mise (v2026.11.14 ➔ v2026.12.9) [automerge]",
+    "state": "OPEN",
+    "isDraft": false,
+    "createdAt": "2026-12-18T23:54:26Z",
+    "updatedAt": "2026-12-30T11:46:50Z",
+    "body": "This PR contains the following updates:\n\n| Package | Change |\n|---|---|\n| [jdx/mise] | minor |\n\n### Configuration\n\n🚦 **Automerge**: Enabled.\n",
+    "author": {
+     "login": "renovate"
+    },
+    "headRefName": "renovate/mise",
+    "headRefOid": "6fb192da6b80654d47218338f6ae59ec0564c905",
+    "baseRefName": "main",
+    "mergeable": "MERGEABLE",
+    "mergeStateStatus": "CLEAN",
+    "reviewDecision": null,
+    "autoMergeRequest": null,
+    "labels": {
+     "nodes": [
+      {
+       "name": "merge: auto"
+      },
+      {
+       "name": "renovate/github-release"
+      },
+      {
+       "name": "type/minor"
+      }
+     ]
+    },
+    "repository": {
+     "nameWithOwner": "DevSecNinja/scratchpad",
+     "isPrivate": true,
+     "isArchived": false,
+     "autoMergeAllowed": false,
+     "mergeCommitAllowed": false,
+     "squashMergeAllowed": true,
+     "rebaseMergeAllowed": false
+    },
+    "baseRef": {
+     "branchProtectionRule": null
+    },
+    "reviewThreads": {
+     "totalCount": 0,
+     "nodes": []
+    },
+    "reviews": {
+     "nodes": [
+      {
+       "author": {
+        "login": "copilot-pull-request-reviewer"
+       },
+       "state": "COMMENTED",
+       "submittedAt": "2026-12-30T11:46:50Z",
+       "body": "The job was not started because recent GitHub Actions payments have failed or your spending limit needs to be increased.",
+       "commit": {
+        "oid": "6fb192da6b80654d47218338f6ae59ec0564c905"
+       }
+      }
+     ]
+    },
+    "comments": {
+     "nodes": []
+    },
+    "commits": {
+     "nodes": [
+      {
+       "commit": {
+        "oid": "6fb192da6b80654d47218338f6ae59ec0564c905",
+        "statusCheckRollup": {
+         "state": "SUCCESS",
+         "contexts": {
+          "totalCount": 1,
+          "nodes": [
+           {
+            "__typename": "StatusContext",
+            "context": "renovate/stability-days",
+            "state": "SUCCESS",
+            "createdAt": "2026-12-29T20:54:18Z"
+           }
+          ]
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "rules": [],
+   "rules_error": "rulesets unavailable on this plan",
+   "related": [
+    {
+     "number": 139,
+     "title": "ci(github-release): update release jdx/mise (v2026.11.14 ➔ v2026.12.9) [automerge]",
+     "headRefName": "renovate/mise",
+     "createdAt": "2026-12-18T23:54:26Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "merge: auto"
+       },
+       {
+        "name": "renovate/github-release"
+       },
+       {
+        "name": "type/minor"
+       }
+      ]
+     }
+    },
+    {
+     "number": 137,
+     "title": "ci(github-tag): update tag devsecninja/.github to v6",
+     "headRefName": "renovate/devsecninja-.github-6.x",
+     "createdAt": "2026-12-12T01:37:46Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "renovate/github-action"
+       },
+       {
+        "name": "renovate/github-tag"
+       },
+       {
+        "name": "merge: manual"
+       },
+       {
+        "name": "type/major"
+       }
+      ]
+     }
+    },
+    {
+     "number": 133,
+     "title": "chore: sync config files from central repo",
+     "headRefName": "chore/config-sync",
+     "createdAt": "2026-12-07T06:50:15Z",
+     "author": {
+      "login": "devsecninja-automation"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "config-sync"
+       }
+      ]
+     }
+    },
+    {
+     "number": 127,
+     "title": "build(github-release): update release dprint/dprint-plugin-markdown (0.29.0 ➔ 0.31.1) [automerge]",
+     "headRefName": "renovate/dprint-dprint-plugin-markdown-0.x",
+     "createdAt": "2026-11-21T05:39:21Z",
+     "author": {
+      "login": "renovate"
+     },
+     "autoMergeRequest": null,
+     "labels": {
+      "nodes": [
+       {
+        "name": "merge: auto"
+       },
+       {
+        "name": "renovate/github-release"
+       },
+       {
+        "name": "type/minor"
+       }
+      ]
+     }
+    }
+   ],
+   "related_error": null
+  }
+ ]
+}

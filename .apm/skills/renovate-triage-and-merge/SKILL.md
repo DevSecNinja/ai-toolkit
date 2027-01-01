@@ -81,6 +81,13 @@ Do not rewrite markers to make the helper accept a PR. Reconcile the marker
 with trusted effective Renovate configuration/logs (including presets and
 package rules); if you cannot establish it, keep a hold recommendation.
 
+For an **enabled** PR that sits open, run the read-only `pr-automerge-check`
+skill: it says why auto-merge won't fire (no required checks, versioned
+required check, cancelled check, no CI at all, group automerge killed by one
+rule) and who fixes it. A green run that restored a tool cache doesn't prove
+the cold install path; when a non-major PR fails in a setup step, check whether
+the fix only exists in a pending major.
+
 ### Include Dependency Dashboards in read-only triage
 
 Inspect dashboards within the **same confirmed scope**, even when there are no

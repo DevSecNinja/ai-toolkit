@@ -134,6 +134,9 @@ jobs:
         if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_renovate_feature_radar.py' -v
 
+      - name: Test the PR auto-merge check helper offline
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_pr_automerge_check.py' -v
+
       - name: Test the Untappd exporter helper offline
         if: steps.changes.outputs.relevant == 'true'
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_untappd_exporter.py' -v
