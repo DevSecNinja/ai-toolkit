@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   autofix:
-    uses: DevSecNinja/.github/.github/workflows/autofix.yml@87ee55c5036f03c337dfd7dcfef4088739be81b9 # main
+    uses: DevSecNinja/.github/.github/workflows/autofix.yml@b65b32bc7585ee0d4dd10045214cbaf2ff6b3708 # main
     permissions:
       contents: write
     with:
