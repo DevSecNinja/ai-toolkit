@@ -136,8 +136,10 @@ and prefer reuse over duplication.
 - **New repositories:** after creating a repository from
   `DevSecNinja/repo-starter`, let Renovate (or you) move its `DevSecNinja/.github`
   callers to the latest release, then run its Config Sync workflow
-  (`workflow_dispatch`) and merge the sync PR before other work, so it starts on
-  the current shared files, Lefthook hooks included. Don't hand-copy them.
+  (`workflow_dispatch`) and wait until its sync PR has merged (it auto-merges
+  once checks pass; otherwise hand it to the owner) before other work, so the
+  repository starts on the current shared files, Lefthook hooks included. Don't
+  hand-copy them.
 
 ## Coding standards
 
