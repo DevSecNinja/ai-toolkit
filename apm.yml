@@ -6,7 +6,7 @@ description: >-
 author: DevSecNinja
 dependencies:
   # Renovate bumps each pin to the newest upstream HEAD that is at least 14
-  # days old, using the first-seen dates DevSecNinja/image-release-ledger
+  # days old, using the first-seen dates DevSecNinja/release-ledger
   # records. `firstSeen` is that ledger version (UTC first-seen time); Renovate
   # updates it with the SHA. See renovate.json5 and docs/apm.md.
   apm:

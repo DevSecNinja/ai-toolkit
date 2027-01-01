@@ -265,7 +265,7 @@ flow below may auto-merge.
    [`renovate.json5`](../renovate.json5)) bumps the pinned SHA of each
    `owner/repo/<subpath>#<sha>` entry to the newest upstream default-branch
    HEAD that is **at least 14 days old**. git refs carry no release dates, so
-   [DevSecNinja/image-release-ledger](https://github.com/DevSecNinja/image-release-ledger)
+   [DevSecNinja/release-ledger](https://github.com/DevSecNinja/release-ledger)
    records when it first saw each HEAD SHA and serves those dates as a
    Renovate custom datasource (`custom.first-seen-git`), with
    `minimumReleaseAge: 14 days` and `timestamp-required`. A busy upstream

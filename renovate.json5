@@ -14,13 +14,13 @@
     "github>DevSecNinja/.github//.renovate/semanticCommits.json5",
   ],
   // First-seen dates of each upstream default-branch HEAD, from
-  // DevSecNinja/image-release-ledger (data branch). git refs carry no release
+  // DevSecNinja/release-ledger (data branch). git refs carry no release
   // dates, so the ledger records when it first saw each HEAD SHA and serves it
   // as a release: {"version": "<UTC first-seen as YYYY.MM.DD.HHMMSS>",
   // "releaseTimestamp", "digest": "<commit SHA>"}.
   customDatasources: {
     "first-seen-git": {
-      defaultRegistryUrlTemplate: "https://raw.githubusercontent.com/DevSecNinja/image-release-ledger/data/git/{{packageName}}.json",
+      defaultRegistryUrlTemplate: "https://raw.githubusercontent.com/DevSecNinja/release-ledger/data/git/{{packageName}}.json",
     },
   },
   // The org customManagers preset (above) tracks `#vX.Y.Z` tag pins. The
