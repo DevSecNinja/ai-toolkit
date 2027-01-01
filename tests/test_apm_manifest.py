@@ -1,4 +1,4 @@
-"""Guard that apm.yml never lists this package as its own dependency.
+"""Guards for apm.yml: no self-dependency, and every pin is one Renovate can update.
 
 Regression test for #207: a self-entry (`DevSecNinja/ai-toolkit#v0.8.0`) made
 every later tag uninstallable, because a consumer pinning `#vX.Y.Z` then also
@@ -7,6 +7,7 @@ Dogfooding uses `includes: auto` (the local .apm/ tree) instead. Standard
 library only.
 """
 
+import json
 import os
 from pathlib import Path
 import re
@@ -126,6 +127,33 @@ class ManifestTests(unittest.TestCase):
         locked = {m.lower() for m in re.findall(r"(?m)^- repo_url:[ \t]*(\S+)", lock)}
         for repo in self_repos(manifest):
             self.assertNotIn(repo.lower(), locked)
+
+
+def renovate_string(config, key):
+    """Return the first JSON string after `key:` in the apm.yml manager of renovate.json5."""
+    manager = config[config.index('managerFilePatterns: ["/^apm\\\\.yml$/"]'):]
+    match = re.search(rf'{key}:\s*\[?\s*("(?:[^"\\\\]|\\\\.)*")', manager)
+    return json.loads(match.group(1))
+
+
+class RenovateManagerTests(unittest.TestCase):
+    """Renovate only bumps an apm.yml pin that its regex manager matches (renovate.json5)."""
+
+    def test_every_pin_carries_a_ledger_version_renovate_can_read(self):
+        config = (ROOT / "renovate.json5").read_text(encoding="utf-8")
+        manifest = (ROOT / "apm.yml").read_text(encoding="utf-8")
+        # JavaScript named groups are (?<name>...); Python's are (?P<name>...).
+        match_string = re.compile(renovate_string(config, "matchStrings").replace("(?<", "(?P<"))
+        versioning = re.compile(renovate_string(config, "versioningTemplate").removeprefix("regex:")
+                                .replace("(?<", "(?P<"))
+        pins = re.findall(r"([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/[^#\s]+#([0-9a-f]{40})",
+                          top_level_block(manifest, "dependencies"))
+        matched = [(m["depName"], m["currentDigest"]) for m in match_string.finditer(manifest)]
+        self.assertTrue(pins)
+        self.assertEqual(matched, pins, "every SHA pin in apm.yml needs a `# renovate: firstSeen=` comment "
+                                        "on the line above its entry (see renovate.json5)")
+        for found in match_string.finditer(manifest):
+            self.assertRegex(found["currentValue"], versioning)
 
 
 if __name__ == "__main__":

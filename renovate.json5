@@ -13,25 +13,38 @@
     "github>DevSecNinja/.github//.renovate/packageRules.json5",
     "github>DevSecNinja/.github//.renovate/semanticCommits.json5",
   ],
+  // First-seen dates of each upstream default-branch HEAD, from
+  // DevSecNinja/release-ledger (data branch). git refs carry no release
+  // dates, so the ledger records when it first saw each HEAD SHA and serves it
+  // as a release: {"version": "<UTC first-seen as YYYY.MM.DD.HHMMSS>",
+  // "releaseTimestamp", "digest": "<commit SHA>"}.
+  customDatasources: {
+    "first-seen-git": {
+      defaultRegistryUrlTemplate: "https://raw.githubusercontent.com/DevSecNinja/release-ledger/data/git/{{packageName}}.json",
+    },
+  },
   // The org customManagers preset (above) tracks `#vX.Y.Z` tag pins. The
   // external primitives in apm.yml (github/awesome-copilot agents,
   // cloudflare/security-audit-skill) are pinned to a commit SHA on the upstream
-  // default branch (no release tags), so they need their own manager: track
-  // main's HEAD as a digest. Any `owner/repo/<subpath>#<40-hex SHA>` entry is
-  // picked up; a new dependency on a non-`main` default branch needs its own
-  // manager. A merged bump triggers apm-materialize.yml, which regenerates
-  // .github/agents/ and .agents/skills/ for review.
+  // default branch (no release tags), so they need their own manager. Each
+  // entry carries the ledger version of its SHA in a `# renovate:
+  // firstSeen=...` comment: the custom datasource has no digest lookup, so
+  // Renovate needs a version to compare, and it rewrites the comment and the
+  // SHA together. A new entry without that comment is not updated
+  // (tests/test_apm_manifest.py fails on it). A merged bump triggers
+  // apm-materialize.yml, which regenerates .github/agents/ and .agents/skills/
+  // for review.
   customManagers: [
     {
       customType: "regex",
-      description: "Bump SHA-pinned external APM primitives in apm.yml",
+      description: "Bump SHA-pinned external APM primitives in apm.yml to the newest soaked upstream HEAD",
       managerFilePatterns: ["/^apm\\.yml$/"],
       matchStrings: [
-        "(?<depName>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/[^#\\s]+#(?<currentDigest>[0-9a-f]{40})",
+        "#[ \\t]*renovate:[ \\t]*firstSeen=(?<currentValue>\\d{4}\\.\\d{2}\\.\\d{2}\\.\\d{6})[ \\t]*\\n[ \\t]*-[ \\t]*(?:>-[ \\t]*\\n[ \\t]*)?(?<depName>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/[^#\\s]+#(?<currentDigest>[0-9a-f]{40})",
       ],
-      packageNameTemplate: "https://github.com/{{{depName}}}",
-      datasourceTemplate: "git-refs",
-      currentValueTemplate: "main",
+      packageNameTemplate: "github.com/{{{depName}}}",
+      datasourceTemplate: "custom.first-seen-git",
+      versioningTemplate: "regex:^(?<major>\\d{4})\\.(?<minor>\\d{2})\\.(?<patch>\\d{2})\\.(?<build>\\d{6})$",
     },
   ],
   packageRules: [
@@ -43,15 +56,22 @@
       // so the preset's `merge: auto` label stays; `automerge: false` wins.
       // The shared presets also disable digest updates and batch non-major
       // updates into one weekly PR: re-enable them here and keep this bump in
-      // its own PR. git-refs has no release timestamps, so the 14-day soak
-      // can't apply; without timestamp-optional the update stays pending.
+      // its own PR. The ledger datasource dates every upstream HEAD, so the
+      // 14-day soak applies: Renovate proposes the newest HEAD first seen at
+      // least 14 days ago, and a release without a date is never proposed.
+      // The ledger version's year is the versioning's major, so
+      // separateMajorMinor: false keeps a year boundary from splitting one
+      // dependency into a major and a non-major PR: Renovate proposes only the
+      // newest soaked HEAD.
       // Every dependency in apm.yml is third-party primitive text, so match
       // the file rather than a list of names that a new dependency could miss.
       description: "Never auto-merge external APM primitive bumps: third-party agent and skill text needs owner review",
       matchFileNames: ["apm.yml"],
       enabled: true,
       groupName: null,
-      minimumReleaseAgeBehaviour: "timestamp-optional",
+      separateMajorMinor: false,
+      minimumReleaseAge: "14 days",
+      minimumReleaseAgeBehaviour: "timestamp-required",
       automerge: false,
       commitMessageSuffix: "",
       addLabels: ["external-primitives", "merge: manual"],

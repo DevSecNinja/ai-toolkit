@@ -2,7 +2,9 @@
 
 Regression test for #204: the APM CLI re-serializes apm.yml and drops comments,
 which silently removed the `# x-release-please-version` annotation the generic
-updater needs, so release PRs stopped bumping apm.yml. Standard library only.
+updater needs, so release PRs stopped bumping apm.yml. apm.yml still uses the
+generic updater: the yaml updater drops its Renovate comments. Standard library
+only.
 """
 
 import json
@@ -41,6 +43,9 @@ def updatable_version(entry, content):
     """Return the version the extra-files entry would update, or None."""
     kind = entry.get("type")
     if kind == "generic":
+        inline = re.search(r"(?m)^[^\n#]*?(\d+\.\d+\.\d+\S*)[^\n]*#[ \t]*x-release-please-version\b", content)
+        if inline:
+            return inline.group(1).strip("'\"")
         return "annotated" if any(marker in content for marker in GENERIC_MARKERS) else None
     if kind == "yaml":
         return yaml_top_level_string(content, entry["jsonpath"])
@@ -53,6 +58,10 @@ class ResolverTests(unittest.TestCase):
         self.assertIsNone(updatable_version(entry, "name: x\nversion: 1.2.3\n"))
         self.assertEqual(
             updatable_version(entry, "version: 1.2.3 # x-release-please-version\n"),
+            "1.2.3",
+        )
+        self.assertEqual(
+            updatable_version(entry, "<!-- x-release-please-start-version -->\nv1.2.3\n"),
             "annotated",
         )
 
@@ -82,6 +91,13 @@ class ReleasePleaseConfigTests(unittest.TestCase):
                     updatable_version(entry, content),
                     f"release-please cannot find the version in {entry['path']}",
                 )
+
+    def test_apm_yml_updater_keeps_comments(self):
+        # The yaml updater re-serializes apm.yml and drops the
+        # `# renovate: firstSeen=` comments Renovate's apm.yml manager needs.
+        entry = next(e for e in self.extra_files if e.get("path") == "apm.yml")
+        self.assertEqual(entry.get("type"), "generic",
+                         "apm.yml needs the line-based generic updater so release PRs keep its comments")
 
     def test_apm_yml_version_matches_manifest(self):
         entry = next(e for e in self.extra_files if e.get("path") == "apm.yml")

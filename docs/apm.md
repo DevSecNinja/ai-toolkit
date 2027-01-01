@@ -263,13 +263,28 @@ skill. Every change to them needs the owner's approval, and neither PR in the
 flow below may auto-merge.
 
 1. **Renovate bump.** Renovate's custom manager (see
-   [`renovate.json5`](../renovate.json5)) bumps the pinned SHA of any
-   `owner/repo/<subpath>#<sha>` entry. A package rule matching every
-   `apm.yml` dependency re-enables these digest updates (off org-wide) in their
-   own PR rather than the weekly batch, turns off the shared auto-merge preset
-   and adds the `external-primitives` and `merge: manual` labels. The diff only
-   shows a hash. Renovate can't remove the preset's `merge: auto` label, but
-   `automerge: false` takes precedence.
+   [`renovate.json5`](../renovate.json5)) bumps the pinned SHA of each
+   `owner/repo/<subpath>#<sha>` entry to the newest upstream default-branch
+   HEAD that is **at least 14 days old**. git refs carry no release dates, so
+   [DevSecNinja/release-ledger](https://github.com/DevSecNinja/release-ledger)
+   records when it first saw each HEAD SHA and serves those dates as a
+   Renovate custom datasource (`custom.first-seen-git`), with
+   `minimumReleaseAge: 14 days` and `timestamp-required`. A busy upstream
+   doesn't reset the clock: Renovate takes an older HEAD that has soaked.
+   Each entry carries its ledger version (the UTC first-seen time) in a
+   `# renovate: firstSeen=YYYY.MM.DD.HHMMSS` comment on the line above it,
+   which Renovate rewrites along with the SHA; it needs that version because
+   the custom datasource has no digest lookup. **A new dependency needs that
+   comment** (any value older than the ledger's first entry, such as the
+   pinned commit's date) and its repository listed in the ledger;
+   `tests/test_apm_manifest.py` fails on an entry Renovate can't match. A
+   package rule matching every `apm.yml` dependency keeps these updates in
+   their own PR rather than the weekly batch, with only the newest soaked HEAD
+   even across a year boundary (`separateMajorMinor: false`; the version's
+   year is its major), turns off the shared auto-merge
+   preset and adds the `external-primitives` and `merge: manual` labels. The
+   diff only shows a hash. Renovate can't remove the preset's `merge: auto`
+   label, but `automerge: false` takes precedence.
 2. **Materialize PR.** Merging the bump triggers
    [APM Materialize](../.github/workflows/apm-materialize.yml). It runs
    `apm install`, re-applies the local overrides and opens
@@ -390,13 +405,17 @@ carries the matching version — so **pinned installs (`@1.2.3`) resolve to a tr
 whose `apm.yml` says `1.2.3`**. (This replaces the earlier post-release sync
 workflow, which bumped `apm.yml` _after_ tagging and left the tag tree stale.)
 
-> `apm.yml` uses release-please's `yaml` updater (`"jsonpath": "$.version"`), not
-> the comment-driven `generic` updater: the APM CLI re-serializes `apm.yml` and
-> drops YAML comments, which silently broke the old `# x-release-please-version`
-> annotation. The `yaml` updater re-serializes the file too (comments and
-> line-folding change), which is fine because `apm.yml` is tool-formatted and
-> excluded from yamlfmt/yamllint. `tests/test_release_please_config.py` fails if
-> release-please can no longer find the version or it drifts from the manifest.
+> `apm.yml` uses release-please's comment-driven `generic` updater
+> (`version: X.Y.Z # x-release-please-version`), which rewrites only that line.
+> The `yaml` updater (`"jsonpath": "$.version"`) re-serializes the whole file and
+> drops every comment, including the `# renovate: firstSeen=` markers Renovate
+> needs (see the review gate above). The APM CLI also drops comments when it
+> rewrites `apm.yml` (`apm install <package>`, `apm update`), which once silently
+> removed the annotation (#204): restore the annotation and the markers after
+> such a command. `tests/test_release_please_config.py` fails if release-please
+> can no longer find the version, it drifts from the manifest, or `apm.yml`
+> switches to the `yaml` updater; `tests/test_apm_manifest.py` fails on a pin
+> without its marker.
 >
 > **Never add `DevSecNinja/ai-toolkit` to its own `apm.yml`** (for example by
 > running the consumer `apm install DevSecNinja/ai-toolkit#vX.Y.Z` here). A
