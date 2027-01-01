@@ -90,9 +90,12 @@ unavailable, denied or unverified. API-only commits use the GitHub-signed path.
 - **Local git:** agents sign in WSL with the dedicated agent key, which is
   registered on GitHub as a signing key:
   `git -c include.path=$HOME/.config/git/agent-signing.conf commit -S`. The
-  owner's own commits use the 1Password SSH agent. Before signing, check that
-  `git var GIT_COMMITTER_IDENT` is the owner's GitHub noreply address; after
-  pushing, check that GitHub shows the commit as verified. If signing fails,
+  owner's own commits use the 1Password SSH agent. Before committing, run the
+  checks with the same `-c include.path=…` and halt unless both pass:
+  `config --get user.signingkey` prints `~/.ssh/agent_signing_ed25519.pub`
+  (Git silently skips a missing include file and would fall back to the owner's
+  key), and `var GIT_COMMITTER_IDENT` shows the owner's GitHub noreply address.
+  After pushing, check that GitHub shows the commit as verified. If signing fails,
   retry, then wait and retry; if it stays unavailable, is denied or GitHub
   shows the commit unverified, stop. Never fall back to an unsigned commit.
 - **API-only commits** (repo not cloned locally): use GraphQL

@@ -136,14 +136,18 @@ Either way, also run the repo's own test command, if any. If anything fails,
 
 Confirm the signer before committing. An agent signs in WSL with the dedicated
 agent key, which is registered on GitHub as a signing key. The owner signs with
-1Password. Check that `git var GIT_COMMITTER_IDENT` is the owner's GitHub
-noreply address. Halt if the signer or key cannot be confirmed. `-S` requests
-signing but does not itself select a signer.
+1Password. Run the checks with the same config as the commit: Git silently
+skips a missing include file and would fall back to the owner's key. Halt if
+the signer, key or committer cannot be confirmed. `-S` requests signing but
+does not itself select a signer.
 
 ```sh
 # Agent (WSL)
-git -c include.path="$HOME/.config/git/agent-signing.conf" commit -S -m "<message>" &&
-    git -c include.path="$HOME/.config/git/agent-signing.conf" verify-commit HEAD
+agent=(-c include.path="$HOME/.config/git/agent-signing.conf")
+[ "$(git "${agent[@]}" config --get user.signingkey)" = "~/.ssh/agent_signing_ed25519.pub" ] &&
+    git "${agent[@]}" var GIT_COMMITTER_IDENT # must show the owner's GitHub noreply address
+git "${agent[@]}" commit -S -m "<message>" &&
+    git "${agent[@]}" verify-commit HEAD
 ```
 
 Before pushing, confirm verification succeeded for the intended signing key
