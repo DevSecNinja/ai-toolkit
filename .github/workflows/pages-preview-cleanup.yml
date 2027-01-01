@@ -28,7 +28,7 @@ concurrency:
 jobs:
   cowork-skills:
     name: Close Cloudflare previews (cowork-skills)
-    uses: DevSecNinja/.github/.github/workflows/pages.yml@87ee55c5036f03c337dfd7dcfef4088739be81b9 # v6.4.0
+    uses: DevSecNinja/.github/.github/workflows/pages.yml@cd97e1aebd6a6a9853f133762c5a5dec04cf162a # v6.5.0
     # GitHub validates every permission the reusable workflow's jobs declare at
     # startup, so all of them are needed though only close-preview runs here.
     permissions:
