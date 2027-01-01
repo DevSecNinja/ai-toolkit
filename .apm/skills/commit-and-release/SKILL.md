@@ -144,9 +144,11 @@ does not itself select a signer.
 ```sh
 # Agent (WSL)
 agent=(-c include.path="$HOME/.config/git/agent-signing.conf")
+# <owner-noreply>: the owner's GitHub noreply address. Nothing is committed
+# unless both checks pass.
 [ "$(git "${agent[@]}" config --get user.signingkey)" = "~/.ssh/agent_signing_ed25519.pub" ] &&
-    git "${agent[@]}" var GIT_COMMITTER_IDENT # must show the owner's GitHub noreply address
-git "${agent[@]}" commit -S -m "<message>" &&
+    git "${agent[@]}" var GIT_COMMITTER_IDENT | grep -Fq "<<owner-noreply>>" &&
+    git "${agent[@]}" commit -S -m "<message>" &&
     git "${agent[@]}" verify-commit HEAD
 ```
 
