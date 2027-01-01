@@ -87,7 +87,7 @@ Cheapest and most common first. IDs match the [full learnings](references/learni
 - Step 2, **F11**: Non-Renovate PR (config-sync) with no auto-merge request. Evidence: author, label `config-sync`, `autoMergeRequest`. Fix owner: owner, then central .github.
 - Step 3, **CONFLICT**: Merge conflicts. Evidence: `mergeStateStatus = DIRTY`. Fix owner: Renovate (next run).
 - Step 4, **F10**: Required check never arrives because its name holds a version the update bumps. Evidence: required contexts vs head check names (version-stripped). Fix owner: repo + repo-steward ruleset.
-- Step 4, **F14**: Required check never reports (path filter, renamed or removed job). Evidence: required contexts, all reported checks complete. Fix owner: repo.
+- Step 4, **F14**: Required check never reports (path filter, renamed or removed job). Evidence: required contexts, the latest result per check all complete. Fix owner: repo.
 - Step 5, **BEHIND**: Strict rule and branch behind base. Evidence: `mergeStateStatus = BEHIND`, `strict`. Fix owner: Renovate (next run).
 - Step 6, **THREADS**: Unresolved threads with thread resolution required. Evidence: `pull_request` rule, `reviewThreads`. Fix owner: author / owner.
 - Step 6, **APPROVAL**: Required approvals missing (a Copilot review doesn't count). Evidence: `pull_request` rule, `reviewDecision`. Fix owner: owner.

@@ -648,6 +648,19 @@ class FourthReview(unittest.TestCase):
             self.assertTrue(notes and "Version and runtime contracts" in notes[0], apps)
 
 
+class FifthReview(unittest.TestCase):
+    """Regressions from the Copilot review of fd55ee3."""
+
+    def test_superseded_pending_run_does_not_hide_a_missing_required_check(self):
+        it = fixed_lovelace()
+        set_contexts(it, [n for n in contexts(it) if n.get("name") != "Version and runtime contracts"])
+        older = copy.deepcopy(run(it, "lint / ruff"))
+        older.update(status="IN_PROGRESS", conclusion=None, startedAt="2000-01-01T00:00:00Z")
+        contexts(it).append(older)
+        result = verdict(it)
+        self.assertEqual((result["verdict"], result["root_cause"]["id"]), (check.BLOCKED, "F14"))
+
+
 class FakeGitHub:
     """Records read-only calls; returns canned responses (never runs gh)."""
 

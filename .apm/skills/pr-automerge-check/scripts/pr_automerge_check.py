@@ -783,7 +783,8 @@ def classify(facts, mend=None):
                     ["mergeStateStatus = UNKNOWN"], "owner", "Run the check again in a minute."))
 
     # 4. F10 / F14: a required check that never reports on the head.
-    pending_any = any(r["state"] in PENDING_STATES for r in checks["runs"])
+    # Only the latest eligible result per source counts: a superseded run still in progress isn't activity.
+    pending_any = any(r["state"] in PENDING_STATES for r in latest.values())
     names = sorted({name for name, *_ in latest})
     for context in required:
         if required_run(facts, context):
