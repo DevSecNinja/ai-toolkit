@@ -67,7 +67,7 @@ PR_FIELDS = """
   number url title state isDraft createdAt updatedAt body
   author { login }
   headRefName headRefOid baseRefName
-  mergeable mergeStateStatus reviewDecision isInMergeQueue
+  mergeable mergeStateStatus reviewDecision isInMergeQueue mergeQueueEntry { state position }
   autoMergeRequest { enabledAt mergeMethod enabledBy { login } }
   labels(first: 30) { nodes { name } }
   repository { nameWithOwner isPrivate isArchived autoMergeAllowed
@@ -488,6 +488,8 @@ def normalise(item, renovate_logins=DEFAULT_RENOVATE_LOGINS):
         "base_ref": pr.get("baseRefName"),
         "merge_state": pr.get("mergeStateStatus"), "review_decision": pr.get("reviewDecision"),
         "auto_merge": pr.get("autoMergeRequest"), "in_merge_queue": bool(pr.get("isInMergeQueue")),
+        "merge_queue": {"state": (pr.get("mergeQueueEntry") or {}).get("state"),
+                        "position": (pr.get("mergeQueueEntry") or {}).get("position")},
         "labels": labels,
         "repo": {"private": bool(repo.get("isPrivate")), "archived": bool(repo.get("isArchived")),
                  "auto_merge_allowed": repo.get("autoMergeAllowed"),
@@ -731,7 +733,8 @@ def classify(facts, mend=None):
         billing_evidence.append(f"Copilot review: {review['heading']}")
     billing_fix = ("Owner decision (F8): wait for the monthly reset, merge by hand after a local review, or make "
                    "the repo public. Don't add ignoreTests.")
-    if facts["state"] == "OPEN" and not ci_evidence(facts):
+    # A queued PR is judged on its merge group's checks, not the head's (steps 1, 4 and 7 skip it).
+    if facts["state"] == "OPEN" and not queued and not ci_evidence(facts):
         names = ", ".join(f"`{r['name']}`" for r in checks["runs"] if r not in billing) or "none"
         add(finding("F16", HUMAN, "No CI ran: the rollup holds no workflow check run that actually ran"
                                   + (" (only Renovate's own statuses)." if names != "none" else "."),
@@ -743,7 +746,7 @@ def classify(facts, mend=None):
                     "Re-trigger CI (Renovate's rebase/retry checkbox). A head gets no run when it was pushed while "
                     "Actions created no runs at all, before the PR workflows existed, or when every workflow is "
                     "path-filtered (F14): check the repo's runs around the push time."))
-    elif billing_evidence:
+    elif billing_evidence and not queued:
         add(finding("F8", HUMAN, "Some checks can't run: the account's Actions billing or spending limit stops them.",
                     billing_evidence, "owner", billing_fix))
 
@@ -786,7 +789,7 @@ def classify(facts, mend=None):
     # Only the latest eligible result per source counts: a superseded run still in progress isn't activity.
     pending_any = any(r["state"] in PENDING_STATES for r in latest.values())
     names = sorted({name for name, *_ in latest})
-    for context in required:
+    for context in [] if queued else required:
         if required_run(facts, context):
             continue
         twin = next((n for n in names if n not in required and strip_version(n) == strip_version(context)), None)
@@ -836,7 +839,10 @@ def classify(facts, mend=None):
 
     # 7. Check results. GitHub auto-merge waits only for required checks (F14); without it, every check
     # counts, and a cancelled run keeps the rollup red even when a later run of the same check passed (F13).
-    if handled:
+    # The merge queue runs the required checks on its merge group's temporary commit, not on the PR head.
+    if queued:
+        relevant, scope, cancelled = [], "", []
+    elif armed:
         relevant, scope = reported_required(facts), "required "
         cancelled = [r for r in relevant if r["state"] == "CANCELLED"]
     else:
@@ -852,7 +858,7 @@ def classify(facts, mend=None):
     if failing:
         add(failing_finding(facts, failing, scope, codes, mend_text))
     pending = [r for r in relevant if r["state"] in PENDING_STATES]
-    missing = [c for c in required if not required_run(facts, c)]
+    missing = [] if queued else [c for c in required if not required_run(facts, c)]
     if armed and (pending or (missing and pending_any)):
         add(finding("PENDING", WILL, f"Auto-merge is armed; waiting for {len(pending)} {scope}check(s).",
                     [run_label(r) for r in pending[:5]]
@@ -907,9 +913,18 @@ def classify(facts, mend=None):
                     [f"PR body marker: {ren['marker_text'] or 'missing'}", "autoMergeRequest = null"],
                     "owner", "Read the Mend job log for this branch (`--mend-log`) or the resolved config."))
 
+    entry = facts["merge_queue"]
+    queue_evidence = ["isInMergeQueue = true",
+                      f"mergeQueueEntry.state = {entry['state']}" if entry["state"] else None,
+                      f"mergeQueueEntry.position = {entry['position']}" if entry["position"] is not None else None]
+    if queued and entry["state"] == "UNMERGEABLE":
+        add(finding("QUEUE_FAIL", BLOCKED, "The merge queue marked it unmergeable: its merge group failed the "
+                                           "required checks or conflicts, so GitHub drops it from the queue.",
+                    queue_evidence, "author / repo",
+                    "Read the merge group's check runs (event merge_group), fix the cause, then queue it again."))
     if queued and not blocking:
         add(finding("QUEUED", WILL, "In the merge queue: GitHub merges it when the queue's checks pass.",
-                    ["isInMergeQueue = true"], "none", "Nothing."))
+                    queue_evidence, "none", "Nothing."))
 
     # 10. Armed and nothing blocks.
     if armed and not queued and not blocking:
@@ -981,7 +996,13 @@ def failing_finding(facts, failing, scope, codes, mend_text):
 def note_findings(facts, codes, mend_text):
     notes = []
     latest, required = facts["checks"]["latest"], facts["rules"]["required"]
-    if facts["auto_merge"] or facts["in_merge_queue"]:
+    if facts["in_merge_queue"]:
+        red = [r for r in latest.values() if r["state"] in FAIL_STATES | {"CANCELLED"}]
+        if red:
+            notes.append({"id": "QUEUE", "text": "Red checks on the PR head don't decide a queued PR; the queue runs "
+                                                 "the required checks on its merge group: "
+                                                 + ", ".join(run_label(r) for r in red[:4])})
+    elif facts["auto_merge"]:
         red = [r for (n, *_), r in latest.items() if n not in required and r["state"] in FAIL_STATES | {"CANCELLED"}]
         if red:
             notes.append({"id": "F14", "text": "GitHub merges once the required checks pass, despite these red "
@@ -1024,6 +1045,7 @@ def summary_facts(facts):
     rules = facts["rules"]
     return {
         "merge_state": facts["merge_state"], "auto_merge": facts["auto_merge"], "private": facts["repo"]["private"],
+        "merge_queue": facts["merge_queue"] if facts["in_merge_queue"] else None,
         "auto_merge_allowed": facts["repo"]["auto_merge_allowed"], "merge_methods": facts["repo"]["merge_methods"],
         "required_checks": rules["required"], "strict": rules["strict"], "thread_resolution": rules["thread_resolution"],
         "approvals": rules["approvals"], "allowed_methods": rules["allowed_methods"], "rule_sources": rules["sources"],

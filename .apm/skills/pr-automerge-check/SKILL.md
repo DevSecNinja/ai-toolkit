@@ -82,7 +82,7 @@ Cheapest and most common first. IDs match the [full learnings](references/learni
 - Step 0, **ARCHIVED**: The repository is archived (read-only): nothing can merge. Evidence: `isArchived`. Fix owner: owner (unarchive or close).
 - Step 0, **PREV_MERGED**: Renovate's safeguard: "Disabled because a matching PR was automerged previously" (not a config rule). Evidence: body marker. Fix owner: owner (review by hand).
 - Step 0, **POLICY**: Renovate PR with automerge off on purpose: a major, a single update under a manual rule, or the onboarding PR. Verdict `MANUAL BY POLICY`. Evidence: body marker, `type/major` label or title, update table. Fix owner: owner (review by hand).
-- Step 1, **F16 / F8**: No CI ran: rollup holds only Renovate statuses, or nothing; billing/spending-limit annotations. Shows when the head was pushed. Evidence: `statusCheckRollup` contexts, head `committedDate`, check annotations, Copilot review. Fix owner: owner.
+- Step 1, **F16 / F8**: No CI ran: rollup holds only Renovate statuses, or nothing; billing/spending-limit annotations. Shows when the head was pushed. Not for a queued PR (the queue checks its merge group). Evidence: `statusCheckRollup` contexts, head `committedDate`, check annotations, Copilot review. Fix owner: owner.
 - Step 2, **F1**: A non-major group with automerge off, most likely one rule without `groupName: null`; confirm the rule in the resolved config or Mend log first. Evidence: body marker, Mend `PR is not configured for automerge`. Fix owner: repo / central preset.
 - Step 2, **F11**: Non-Renovate PR (config-sync) with no auto-merge request. Evidence: author, label `config-sync`, `autoMergeRequest`. Fix owner: owner, then central .github.
 - Step 3, **CONFLICT**: Merge conflicts. Evidence: `mergeStateStatus = DIRTY`. Fix owner: Renovate (next run).
@@ -92,20 +92,21 @@ Cheapest and most common first. IDs match the [full learnings](references/learni
 - Step 6, **THREADS**: Unresolved threads with thread resolution required. Evidence: `pull_request` rule, `reviewThreads`. Fix owner: author / owner.
 - Step 6, **APPROVAL**: Required approvals missing (a Copilot review doesn't count). Evidence: `pull_request` rule, `reviewDecision`. Fix owner: owner.
 - Step 6, **METHOD**: Armed merge method not allowed by the ruleset. Evidence: `allowed_merge_methods`, the armed merge method. Fix owner: repo.
-- Step 7, **F13**: Cancelled check on the head (counts as failure; superseded runs still redden the rollup; only required checks count when the PR is armed or queued). Evidence: check runs incl. CANCELLED, run IDs. Fix owner: repo (rerun).
+- Step 7, **F13**: Cancelled check on the head (counts as failure; superseded runs still redden the rollup; only required checks count when the PR is armed). Evidence: check runs incl. CANCELLED, run IDs. Fix owner: repo (rerun).
 - Step 7, **F5 / F6**: Artifact update failure: APM lock (latest APM) or npm `EALLOWREMOTE` (latest npm). Evidence: `renovate/artifacts`, Renovate artifact comment, Mend log. Fix owner: repo, then central preset.
 - Step 7, **F11**: Renovate PR bumps `DevSecNinja/.github`, a central `lint / ...` job fails, a config-sync PR is still open. Evidence: body table, open config-sync PRs. Fix owner: owner (merge config-sync first).
 - Step 7, **F15**: Non-major update fails in a setup step; the fix may live in a pending major. Evidence: check annotations, open major PRs. Fix owner: owner (merge the major first).
-- Step 7, **CHECKS**: Other failing checks (only required ones when auto-merge is armed or the PR is queued). Evidence: latest check run per name. Fix owner: repo.
+- Step 7, **CHECKS**: Other failing checks (only required ones when auto-merge is armed). Steps 1, 4 and 7 skip a queued PR: the merge queue runs the required checks on its merge group, not the head. Evidence: latest check run per name. Fix owner: repo.
 - Step 7, **PENDING**: Armed and waiting for required checks, or for required contexts that haven't reported yet while other checks still run. Evidence: pending check runs, unreported required contexts. Fix owner: none (wait).
 - Step 8, **F3**: "Allow auto-merge" off in the repo settings. Evidence: `autoMergeAllowed`, Mend `not enabled in repo settings`. Fix owner: owner.
 - Step 8, **F2**: No required status check and no required approving review, so GitHub refuses auto-merge. Evidence: `rules/branches/<base>` (all pages), Mend `required protected branch rules`. Fix owner: repo-steward ruleset.
 - Step 9, **FALLBACK**: Clean, green, not armed: Renovate merges on its next run, or in its next automergeSchedule window when the Mend log says it's off schedule (SCHEDULED) (else UNARMED: read the Mend log; a Mend automerge failure or "has been modified" refusal also gives UNARMED). Evidence: `mergeStateStatus = CLEAN`, `autoMergeRequest = null`, Mend log. Fix owner: Renovate (next run).
 - Step 9, **UNKNOWN_MARKER**: Renovate PR without a readable `Automerge:` marker and no auto-merge request: never assumed enabled. Evidence: body marker, `autoMergeRequest`. Fix owner: owner (read the Mend log).
-- Step 10, **QUEUED**: In GitHub's merge queue: GitHub merges it when the queue's checks pass. Evidence: `isInMergeQueue`. Fix owner: none.
+- Step 10, **QUEUED**: In GitHub's merge queue: GitHub merges it when the queue's checks pass (else **QUEUE_FAIL**: the queue entry is `UNMERGEABLE`). Evidence: `isInMergeQueue`, `mergeQueueEntry` state and position. Fix owner: none (QUEUE_FAIL: author / repo).
 - Step 10, **ARMED**: Armed and the required checks passed (or F12: armed but BLOCKED with no rule explaining it). Evidence: `autoMergeRequest`, `mergeStateStatus`. Fix owner: none.
 
 Notes (non-blocking): F14 red non-required checks that GitHub will merge past,
+red head checks on a queued PR (QUEUE),
 lint-only required gates and SKIPPED required checks (count as passed); F7
 branch automerge rejected by rulesets; F4 digest `v` prefix and F9
 `releaseTimestamp` warnings from the Mend log; a Copilot review that isn't on the

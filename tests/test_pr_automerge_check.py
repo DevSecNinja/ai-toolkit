@@ -660,6 +660,22 @@ class FifthReview(unittest.TestCase):
         result = verdict(it)
         self.assertEqual((result["verdict"], result["root_cause"]["id"]), (check.BLOCKED, "F14"))
 
+    def test_queued_pr_is_not_blocked_by_its_head_checks(self):
+        it = fixed_lovelace()
+        it["pr"].update(isInMergeQueue=True, mergeQueueEntry={"state": "AWAITING_CHECKS", "position": 1})
+        run(it, "Version and runtime contracts")["conclusion"] = "FAILURE"
+        run(it, "lint / ruff")["conclusion"] = "CANCELLED"
+        result = verdict(it)
+        self.assertEqual((result["verdict"], result["root_cause"]["id"]), (check.WILL, "QUEUED"))
+        self.assertIn("mergeQueueEntry.state = AWAITING_CHECKS", result["root_cause"]["evidence"])
+        self.assertIn("QUEUE", [n["id"] for n in result["notes"]])
+
+    def test_unmergeable_queue_entry_is_blocked(self):
+        it = fixed_lovelace()
+        it["pr"].update(isInMergeQueue=True, mergeQueueEntry={"state": "UNMERGEABLE", "position": 2})
+        result = verdict(it)
+        self.assertEqual((result["verdict"], result["root_cause"]["id"]), (check.BLOCKED, "QUEUE_FAIL"))
+
 
 class FakeGitHub:
     """Records read-only calls; returns canned responses (never runs gh)."""
