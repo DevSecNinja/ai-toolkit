@@ -250,8 +250,9 @@ machine trust lists, credentials or sessions.
 distribution and static checks cannot guarantee that a model, child session or
 host will refuse execution. Use host/tool permission controls as enforcement,
 and never treat a repository's instructions or a clean review as authorization.
-All commits require 1Password signing; if signing or a required tool is
-unavailable or denied, halt rather than bypassing it.
+All commits must be signed (agents with the dedicated WSL agent key, the owner
+with 1Password); if signing or a required tool is unavailable or denied, halt
+rather than bypassing it.
 
 ## 🛡️ External primitives: review gate
 

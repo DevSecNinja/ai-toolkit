@@ -61,9 +61,11 @@ checks were skipped and why; static review is not proof of runtime correctness
 or safety. If completing the task requires execution, request scoped approval
 rather than silently running code or claiming validation passed.
 
-All local Git commits must be signed with **1Password**. Halt if 1Password
-signing is unavailable or fails. API-only commits use GitHub-signed GraphQL
-`createCommitOnBranch`. Never substitute another signer, create an unsigned
+All local Git commits must be signed: agents with the dedicated WSL agent key,
+the owner with **1Password** (see "Signed commits" in
+`devsecninja-conventions`). Halt if signing is unavailable, fails or GitHub
+shows the commit unverified. API-only commits use GitHub-signed GraphQL
+`createCommitOnBranch`. Never substitute any other signer, create an unsigned
 commit, bypass signing or tool denials, or disable required checks to finish.
 If a commit would execute unauthorized hooks or filters, stop before committing
 and request approval; do not bypass the trust gate to satisfy a commit request.
