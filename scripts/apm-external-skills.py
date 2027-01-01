@@ -37,6 +37,11 @@ class LockError(Exception):
 
 def parse_lock(text):
     """Return {dependency: (resolved commit, [deployed file, ...])} from apm.lock.yaml text."""
+    return {dep: (record.get("resolved_commit"), record["files"]) for dep, record in lock_records(text).items()}
+
+
+def lock_records(text):
+    """Return {dependency: {top-level key: value, ..., "files": [deployed file, ...]}} from apm.lock.yaml text."""
     deps, current, in_deps, in_files = {}, None, False, False
     for number, line in enumerate(text.splitlines(), 1):
         if not line.strip():
@@ -61,10 +66,7 @@ def parse_lock(text):
             current[key] = value.strip()
     if not deps:
         raise LockError(f"{LOCK}: no dependencies found")
-    return {
-        "/".join(filter(None, (dep["repo_url"], dep.get("virtual_path")))): (dep.get("resolved_commit"), dep["files"])
-        for dep in deps.values()
-    }
+    return {"/".join(filter(None, (dep["repo_url"], dep.get("virtual_path")))): dep for dep in deps.values()}
 
 
 def locked_dependencies(text):

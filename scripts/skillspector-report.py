@@ -43,13 +43,31 @@ def github_url(*parts: str) -> str | None:
     return "/".join((server, quote(repository, safe="/"), *parts))
 
 
-def source_link(path: str, line: int | None = None) -> str:
+def pinned_source(path: str, pins: list[dict]) -> tuple[dict, str] | None:
+    """Return (pin, upstream path) when `path` was scanned from an apm.yml pin (scripts/apm-pins.py)."""
+    for pin in pins:
+        deployed = pin["deployed"]
+        if path == deployed or path.startswith(deployed + "/"):
+            return pin, pin["path"] + path[len(deployed):]
+    return None
+
+
+def source_link(path: str, line: int | None = None, pins: list[dict] = ()) -> str:
     label = cell(path + (f":{line}" if line else ""), 200)
     revision = os.environ.get("GITHUB_SHA")
     # Archive members ('outer!/member') link to the archive file; member lines have no blob anchor.
     path, member = path.partition("!/")[::2]
     line = None if member else line
-    url = github_url("blob", quote(revision or "", safe=""), quote(path, safe="/")) if revision else None
+    pinned = pinned_source(path, pins)
+    if pinned:
+        # Not materialized yet: the checkout still holds the locked copy, so link the scanned upstream file.
+        pin, upstream = pinned
+        if path in pin.get("shifted", ()):
+            line = None
+        base = pin.get("url") or ""
+        url = base[:len(base) - len(pin["path"])] + quote(upstream, safe="/") if base.startswith("https://") else None
+    else:
+        url = github_url("blob", quote(revision or "", safe=""), quote(path, safe="/")) if revision else None
     if not url:
         return label
     return f"[{label}]({url}{f'#L{line}' if line else ''})"
@@ -77,7 +95,7 @@ def count_table(summary: dict) -> list[str]:
     return lines
 
 
-def finding_table(items: list[dict], limit: int) -> list[str]:
+def finding_table(items: list[dict], limit: int, pins: list[dict] = ()) -> list[str]:
     lines = ["| Severity | Rule | Location | Finding | Status |", "| --- | --- | --- | --- | --- |"]
     for item in items[:limit]:
         detail = item["title"] + (f": {item['evidence']}" if item["evidence"] else "")
@@ -86,13 +104,28 @@ def finding_table(items: list[dict], limit: int) -> list[str]:
         else:
             status = "**Blocking**" if item["severity"] in BLOCKING else "Advisory"
         lines.append(f"| {item['severity']} | {cell(item['rule'], 64)} | "
-                     f"{source_link(item['path'], item['line'])} | {cell(detail)} | {status} |")
+                     f"{source_link(item['path'], item['line'], pins)} | {cell(detail)} | {status} |")
     if len(items) > limit:
         lines.append(f"\nShowing {limit} of {len(items)} findings, blocking first; see Code Scanning for all.")
     return lines
 
 
-def render(summary: dict, limit: int) -> str:
+def pin_table(pins: list[dict]) -> list[str]:
+    lines = ["### apm.yml pins scanned before materialize", "",
+             "The checkout still holds the locked copy of these dependencies, so the scan used their upstream "
+             "files at the apm.yml pin instead.", "",
+             "| Dependency | Locked | Scanned pin | Scanned as | Files |", "| --- | --- | --- | --- | ---: |"]
+    for pin in pins:
+        locked = f"`{pin['locked_commit'][:12]}`" if pin.get("locked_commit") else "not locked"
+        commit = cell(pin["commit"][:12], 12)
+        if (pin.get("url") or "").startswith("https://"):
+            commit = f"[{commit}]({pin['url']})"
+        lines.append(f"| {cell(pin['dependency'], 200)} | {locked} | {commit} | {cell(pin['deployed'], 200)} | "
+                     f"{int(pin['files'])} |")
+    return lines
+
+
+def render(summary: dict, limit: int, pins: list[dict] = ()) -> str:
     code = summary["exit_code"]
     version = summary.get("skillspector_version") or "unknown"
     revision = (os.environ.get("GITHUB_SHA") or "")[:7]
@@ -106,9 +139,11 @@ def render(summary: dict, limit: int) -> str:
         "",
         *count_table(summary),
     ]
+    if pins:
+        lines.extend(["", *pin_table(pins)])
     items = findings(summary)
     if items:
-        lines.extend(["", "### Findings", "", *finding_table(items, limit)])
+        lines.extend(["", "### Findings", "", *finding_table(items, limit, pins)])
     if summary["errors"]:
         lines.extend(["", "### Errors", ""])
         lines.extend(f"- {cell(item['target'], 120)}: {cell(item['error'], 600)}" for item in summary["errors"][:limit])
@@ -121,7 +156,7 @@ def render(summary: dict, limit: int) -> str:
         lines.extend(["", f"<details><summary>Analysis limitations ({len(limitations)})</summary>", "",
                       "| Target | Location | Reason | Status |", "| --- | --- | --- | --- |"])
         for item in limitations[:limit]:
-            location = source_link(item["path"], item["line"]) if item["path"] else "-"
+            location = source_link(item["path"], item["line"], pins) if item["path"] else "-"
             if item["accepted"]:
                 status = f"Accepted: {cell(item['accepted'], 160)}"
             else:
@@ -145,7 +180,7 @@ def render(summary: dict, limit: int) -> str:
     return "\n".join(lines) + "\n"
 
 
-def build_sarif(summary: dict) -> dict:
+def build_sarif(summary: dict, pins: list[dict] = ()) -> dict:
     rules = {}
     results = []
     for item in findings(summary):
@@ -164,8 +199,13 @@ def build_sarif(summary: dict) -> dict:
             },
         }
         archive, member = item["path"].partition("!/")[::2]
+        pinned = pinned_source(archive, pins)
         message = "\n\n".join(text for text in (
             f"Accepted {item['severity']} finding: {item['accepted']}" if accepted else "",
+            f"Scanned from {pinned[0]['repository']}/{pinned[1]} at {pinned[0]['commit']} (apm.yml pin, "
+            "not yet materialized; " + ("apm-overrides.json changed its line count, so line numbers refer to the "
+                                        "scanned copy)." if archive in pinned[0].get("shifted", ())
+                                        else "line numbers refer to that file).") if pinned else "",
             f"Archive member: {member} (line {item['line']})" if member else "",
             item["title"], item["explanation"],
             f"Evidence: {item['evidence']}" if item["evidence"] else "",
@@ -227,16 +267,18 @@ def main() -> int:
     parser.add_argument("summary", type=Path, help="summary.json written by scan-skills.py")
     parser.add_argument("--markdown", type=Path, help="Append the detailed Markdown summary here.")
     parser.add_argument("--sarif", type=Path, help="Write SARIF 2.1.0 for GitHub Code Scanning here.")
+    parser.add_argument("--pins", type=Path, help="apm-pins.json from scripts/apm-pins.py materialize.")
     args = parser.parse_args()
     try:
         if not args.summary.is_file():
             raise ValueError(f"No summary at {args.summary}.")
         summary = json.loads(args.summary.read_text(encoding="utf-8"))
+        pins = json.loads(args.pins.read_text(encoding="utf-8"))["pins"] if args.pins else []
         if args.markdown:
             with args.markdown.open("a", encoding="utf-8") as stream:
-                stream.write(render(summary, limit=100))
+                stream.write(render(summary, limit=100, pins=pins))
         if args.sarif:
-            args.sarif.write_text(json.dumps(build_sarif(summary), indent=2) + "\n", encoding="utf-8")
+            args.sarif.write_text(json.dumps(build_sarif(summary, pins), indent=2) + "\n", encoding="utf-8")
     except (OSError, KeyError, ValueError) as error:
         print(f"SkillSpector report failed: {error}", file=sys.stderr)
         return 2

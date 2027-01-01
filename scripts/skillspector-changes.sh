@@ -4,9 +4,9 @@
 set -euo pipefail
 
 pattern='^((\.apm|\.agents|\.github/(agents|prompts|instructions|hooks)|scripts/(git-push-approval|tool-guardian))(/|$)'
-pattern+='|apm\.yml$|apm\.lock\.yaml$|\.github/skillspector-accepted\.json$|\.github/workflows/skillspector\.yml$'
-pattern+='|scripts/(scan-skills\.py|skillspector-report\.py|skillspector-changes\.sh)$'
-pattern+='|tests/(test_skillspector|test_skillspector_report|smoke-skillspector)\.py$)'
+pattern+='|apm\.yml$|apm\.lock\.yaml$|apm-overrides\.json$|\.github/skillspector-accepted\.json$|\.github/workflows/skillspector\.yml$'
+pattern+='|scripts/(scan-skills\.py|skillspector-report\.py|skillspector-changes\.sh|apm-pins\.py|apm-external-skills\.py|apply-apm-overrides\.py)$'
+pattern+='|tests/(test_skillspector|test_skillspector_report|smoke-skillspector|test_apm_pins)\.py$)'
 
 relevant=true
 # Anything other than a pull request merge commit scans everything (fail closed).

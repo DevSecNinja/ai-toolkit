@@ -4,6 +4,9 @@ name: SkillSpector
 # Static NVIDIA SkillSpector scan of every AI primitive. "Scan AI primitives"
 # reports on every PR so it can be a required check; it only builds and scans
 # when the PR touches AI primitives or the scanner (scripts/skillspector-changes.sh).
+# It scans a copy of the primitives in which each apm.yml dependency whose pin
+# isn't materialized yet (a Renovate bump) holds its upstream files at that pin
+# (scripts/apm-pins.py), so a bump is scanned before it merges.
 # Findings surface as checks only: this job's gate, the Code Scanning "SkillSpector"
 # check from the SARIF upload, and the run summary. Nothing is posted as a PR comment.
 on:
@@ -49,7 +52,17 @@ jobs:
 
       - name: Test scan gate and report
         if: steps.changes.outputs.relevant == 'true'
-        run: python3 -m unittest discover -s tests -p 'test_skillspector*.py'
+        run: |-
+          python3 -m unittest discover -s tests -p 'test_skillspector*.py'
+          python3 -m unittest discover -s tests -p 'test_apm_pins.py'
+
+      - name: Resolve apm.yml pins
+        # Fails the job when a pin can't be fetched, so a bump is never left unscanned. On a PR (merge
+        # commit), HEAD^1 is the base: a moved pin whose deployed files also change there is refused.
+        if: steps.changes.outputs.relevant == 'true'
+        env:
+          SINCE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: python3 scripts/apm-pins.py materialize --output "$RUNNER_TEMP/skillspector-scan-root" --since "${SINCE}"
 
       - name: Checkout pinned SkillSpector
         if: steps.changes.outputs.relevant == 'true'
@@ -72,7 +85,9 @@ jobs:
       - name: Scan and enforce severity gate
         id: scan
         if: steps.changes.outputs.relevant == 'true'
-        run: python3 scripts/scan-skills.py --output-dir "$RUNNER_TEMP/skillspector-reports/repository"
+        run: >-
+          python3 scripts/scan-skills.py --root "$RUNNER_TEMP/skillspector-scan-root"
+          --accepted .github/skillspector-accepted.json --output-dir "$RUNNER_TEMP/skillspector-reports/repository"
 
       - name: Render summary and SARIF
         id: report
@@ -80,6 +95,7 @@ jobs:
         run: >-
           python3 scripts/skillspector-report.py "$RUNNER_TEMP/skillspector-reports/repository/summary.json"
           --markdown "$GITHUB_STEP_SUMMARY" --sarif "$RUNNER_TEMP/skillspector-reports/repository/findings.sarif"
+          --pins "$RUNNER_TEMP/skillspector-scan-root/apm-pins.json"
 
       - name: Publish findings to Code Scanning
         if: ${{ !cancelled() && steps.report.outcome == 'success' }}
