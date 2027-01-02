@@ -1,5 +1,5 @@
 name: ai-toolkit
-version: 0.14.0 # x-release-please-version
+version: 0.15.0 # x-release-please-version
 description: >-
   A curated, multi-harness toolkit of AI primitives (prompts, instructions,
   agents and hooks) installable via APM.

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0](https://github.com/DevSecNinja/ai-toolkit/compare/v0.14.0...v0.15.0) (2027-01-02)
+
+
+### Features
+
+* **skills:** add the pr-automerge-check skill and PR Merge Check agent ([#341](https://github.com/DevSecNinja/ai-toolkit/issues/341)) ([5d94fc5](https://github.com/DevSecNinja/ai-toolkit/commit/5d94fc567f86e6f4321c072c06d53d4d2b177d1b))
+
+
+### Bug Fixes
+
+* **scripts:** stop piping into grep -q under pipefail (SC2337) ([#349](https://github.com/DevSecNinja/ai-toolkit/issues/349)) ([e9ae523](https://github.com/DevSecNinja/ai-toolkit/commit/e9ae52361946d6b105c53e0af849f1c2b5a718cf))
+
 ## [0.14.0](https://github.com/DevSecNinja/ai-toolkit/compare/v0.13.1...v0.14.0) (2026-12-26)
 
 
